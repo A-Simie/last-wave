@@ -95,5 +95,5 @@ export const SIGNAL_BOX = {
     size: [0.9, 1.2, 0.9],
     label: 'Signal box',
     radius: 2.3,
-    message: 'Signal box checked. The interaction is working.'
+    message: 'The signal box hums steadily. A maintenance note is taped inside the panel.'
 } satisfies BoxDefinition & { label: string; radius: number; message: string };

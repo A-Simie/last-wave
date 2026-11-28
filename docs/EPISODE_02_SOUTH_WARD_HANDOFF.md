@@ -1,8 +1,8 @@
 # Episode Two South Ward prototype handoff
 
-**Date:** 2026-11-27  
-**Scope:** Episode One after-blackout handoff through the South Ward service exit.  
-**Status:** Playable interior prototype. It is not the South Ward plus Lantern Hub feasibility slice.
+**Date:** 2026-11-28<br />
+**Scope:** Episode One after-blackout handoff through the redesigned South Ward service exit.<br />
+**Status:** Playable decayed-ward interior with live floor-map navigation. It is not the South Ward plus Lantern Hub feasibility slice.
 
 ## Delivered route
 
@@ -20,17 +20,25 @@
 
 There is no hospital chase, later clue, multiplayer, backend or second zone.
 
+## Visual and navigation redesign
+
+South Ward follows the user-supplied abandoned-hospital composition without changing the story route. Patient 017 wakes between high barred windows and a raised clinical bed, with an active monitor, IV stand, bedside locker and partly drawn curtain. Dark green lower walls, peeling/damp patches, dirty floor areas, exposed ceiling rails and rusted services carry through the corridor. The former waiting bay reads as an abandoned procedure station with a table, twin surgical lamp, anaesthesia machine, instrument trolley and service column. Desktop uses two shadowed window beams and SSAO; compact devices retain the lighting direction with fewer shadows and dressing pieces.
+
+The old narrative card is replaced only in South Ward by a 30 × 13 live floor map. Floor-height wall segments come from the same layout as collision; lintels are omitted so doorways remain visibly open. The player marker, canonical next-objective marker, route line, room labels and rounded distance update from live world coordinates. The original text navigation remains available to assistive technology. Episode One does not receive the map.
+
 ## Ownership
 
-- `src/core/HospitalAssets.ts`: lazy 13-container/eight-texture load, settle-before-cleanup retry handling and application-lifetime release.
+- `src/core/HospitalAssets.ts`: lazy 23-container/eight-texture load, settle-before-cleanup retry handling and application-lifetime release.
 - `src/data/hospitalModels.ts`: prepared file names, decoded bounds, real-world fit and surface sets.
 - `src/episodes/episode-02/hospital.ts`: Clues 01–03, inventory definitions, interaction IDs and **Patient Unknown** quest data.
-- `src/episodes/episode-02/hospitalLayout.ts`: shell, doorways, prop placements, shared solids, spawn, prototype threshold and checkpoint-valid geometry.
+- `src/episodes/episode-02/hospitalLayout.ts`: shell, doorways, prop placements, shared solids, spawn, prototype threshold, canonical objective stations, floor-cut map definition and checkpoint-valid geometry.
 - `src/episodes/episode-02/hospitalPower.ts`: canonical security/service-door circuits and harmless overload result.
-- `src/episodes/episode-02/HospitalWard.ts`: rendering, lighting fixtures, signs, security screen, interactions, breaker feedback, final-objective exit gate and service-door animation.
+- `src/episodes/episode-02/HospitalWard.ts`: decayed shell/dressing, clinical and procedure props, high windows/daylight, live patient/security screens, interactions, breaker feedback, final-objective exit gate and service-door animation.
 - `src/episodes/episode-02/ClueViewer.ts` and `src/ui/CluePanel.ts`: readable clue state and modal presentation.
 - `src/episodes/episode-02/HospitalState.ts`: separate Episode Two version-1 checkpoint.
-- `src/scenes/HospitalScene.ts`: player/camera/system composition and South Ward runtime adapter.
+- `src/scenes/HospitalScene.ts`: player/camera/system composition, live map payload and South Ward runtime adapter.
+- `src/scenes/FoundationScene.ts`: shared navigation label/distance plus optional map definition/player/target contract.
+- `src/ui/GameHud.ts` and `src/ui/game.css`: hospital-only SVG floor map, accessible text status and responsive/reduced-motion presentation.
 - `src/scenes/interiorLighting.ts`: reference-counted ambient/fog ownership across hospital replacement.
 - `src/ui/SliceEndPanel.ts`: explicit prototype boundary and save/stay/restart actions.
 - `src/core/Game.ts`: transition, scene replacement, modal exclusivity, separate save routing and teardown.
@@ -59,12 +67,15 @@ A valid existing Episode Two checkpoint resumes when the player continues from t
 
 ## Assets and licensing
 
-`public/assets/hospital/` contains 13 GLBs and eight JPEG maps, totaling 1,933,721 bytes. All files ship in full and commercial policies.
+`public/assets/hospital/` contains 23 GLBs and eight JPEG maps, totaling 2,248,865 bytes. All files ship in full and commercial policies.
 
-- Eleven Kenney Furniture Kit 2.0 props, CC0.
+- Eleven Kenney Furniture Kit 2.0 props, CC0, retained as reusable ward/office dressing.
+- Ten texture-free **Hospital Wards and Clinic Operations** clinical props by 3D Assets, CC0: two ward beds, patient monitor, IV stand, curtain, surgical lamp, operating table, anaesthesia machine, instrument trolley and theatre service column. The source catalogue reports AI assistance by Claude Fable 5.1.
 - Quaternius First Aid Kit, CC0, placed on the ward desk.
 - Poly by Google Wheelchair, CC BY 3.0, byte-preserved; placement and scale are runtime-only.
 - Poly Haven `interior_tiles`, `concrete_wall_003` and `white_stucco` maps, CC0, re-encoded to 1024 × 1024 JPEG without pixel edits.
+
+The proposed tris.blend Sketchfab bed is not deployed because the official download requires authentication and no file was supplied. The proposed heyheythere free-sampler URL returned 404 while the parent currently exposes the paid full pack; it is not deployed. Individual CC0 components from the supplied operating-theatre family provide the replacement medical set.
 
 `scripts/hospital.prepared.json` records sizes, hashes, bounds, authors, licences, sources and texture download records. `scripts/prepare-hospital-assets.mjs` reproduces outputs from the ignored local source library and external offline glTF/Sharp tools. Keep prepared runtime files, manifest, script, `docs/ASSET_LICENSES.md` and `public/assets/credits.html` versioned.
 
@@ -91,12 +102,12 @@ Final repository results:
 - TypeScript passed.
 - 134/134 tests passed.
 - Full and commercial production builds passed when run sequentially.
-- All 21 prepared hospital output hashes matched the manifest.
+- All 31 prepared hospital output hashes matched the manifest.
 - Diff whitespace passed.
 
-The browser smoke runner is intentionally local-only at `verification.local/verify-hospital-smoke.mjs`; it is not a checked-in acceptance test. It uses production preview, muted isolated Chrome and CDP port 9223. The final report at `verification.local/hospital/report.json` records 12/12 passing groups and zero unexpected issues. It deliberately blocks `bed.glb`, verifies retry/back, then blocks `floor_diff.jpg` and verifies texture-failure cleanup while preserving the ending. After unblocking both, it verifies a successful clean retry. It also covers clue modal pause/focus, incomplete-evidence exit gating, the supported prototype threshold, partial/completed Episode Two save/load, Episode One raw-slot preservation, portrait/coarse-pointer/reduced-motion clue layout, breaker behavior, neutral casebook contents, J suppression on the end card, exit completion and teardown. The runner closes Chrome in `finally`; the preview was stopped after the run.
+The browser smoke runner is intentionally local-only at `verification.local/verify-hospital-smoke.mjs`; it is not a checked-in acceptance test. It uses production preview, muted isolated Chrome and CDP port 9223. The final report at `verification.local/hospital/report.json` records 12/12 passing groups and zero unexpected issues. It deliberately blocks `wardBedRaised.glb`, verifies retry/back, then blocks `floor_diff.jpg` and verifies texture-failure cleanup while preserving the ending. After unblocking both, it verifies a successful clean retry. It also covers the map remaining absent in Episode One; hospital wall/room construction; live player movement; objective-marker advancement; rounded distance; desktop, portrait, short-landscape and reduced-motion map fit; clue modal pause/focus; incomplete-evidence exit gating; the supported prototype threshold; partial/completed Episode Two save/load; Episode One raw-slot preservation; breaker behavior; neutral casebook contents; J suppression on the end card; exit completion and teardown. The runner closes Chrome in `finally`; the preview was stopped after the run.
 
-The headless frame sample in the local report is diagnostic only. It is not a representative device result and must not be used to pass the feasibility gate.
+The headless frame sample in the local report measured 20.94 ms mean / 25.80 ms p95 with 34 draw calls and 243 render components. It is diagnostic only, not a representative device result, and must not be used to pass the feasibility gate.
 
 ## Known limits and story decisions
 
@@ -109,7 +120,7 @@ The current prototype does not fully enact the story draft:
 - The service exit ends at a card rather than hospital grounds and an exterior daylight reveal.
 - No South Ward exterior, Lantern Hub, Clue 04 or city route exists.
 - No named representative phone/laptop budget or physical-device frame-time, memory or load-time evidence exists.
-- Short landscape, Safari/Firefox, hardware audio and gamepad behavior remain unverified for this slice.
+- Safari/Firefox, hardware audio and gamepad behavior remain unverified for this slice.
 
 Do not silently expand these substitutions. Review them against `EPISODE_02_STORY_DRAFT.md` before changing the prototype.
 

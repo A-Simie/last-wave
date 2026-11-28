@@ -20,6 +20,16 @@ const fit = (file: string, { min, max }: Bounds, size: number, yaw = 0) =>
 
 export const HOSPITAL_MODELS = {
     bed: fit('bed.glb', { min: [0.385, 0, -1.125], max: [0.956, 0.375, 0] }, 0.7),
+    wardBed: fit('wardBed.glb', { min: [-0.475, 0, -1.035], max: [0.475, 0.98, 1.035] }, 0.98),
+    wardBedRaised: fit('wardBedRaised.glb', { min: [-0.475, 0, -1.035], max: [0.475, 0.98, 1.035] }, 0.98),
+    patientMonitor: fit('patientMonitor.glb', { min: [-0.22, 0, -0.209], max: [0.22, 1.44, 0.209] }, 1.44),
+    ivStand: fit('ivStand.glb', { min: [-0.303, 0, -0.313], max: [0.303, 1.85, 0.313] }, 1.85),
+    privacyCurtain: fit('privacyCurtain.glb', { min: [-1.185, 0, -1.092], max: [1.188, 1.94, 1.091] }, 1.94),
+    surgicalLamp: fit('surgicalLamp.glb', { min: [-0.36, 0, -1.177], max: [0.36, 1.086, 1.177] }, 1.08),
+    operatingTable: fit('operatingTable.glb', { min: [-0.761, 0, -1], max: [0.761, 1.075, 1] }, 1.02),
+    anaesthesiaMachine: fit('anaesthesiaMachine.glb', { min: [-0.34, 0, -0.385], max: [0.34, 1.76, 0.385] }, 1.68),
+    instrumentTrolley: fit('instrumentTrolley.glb', { min: [-0.315, 0, -0.3], max: [0.315, 1.105, 0.3] }, 1.05),
+    theatreColumn: fit('theatreColumn.glb', { min: [-0.39, 0, -0.875], max: [0.39, 1.545, 0.874] }, 1.5),
     bedsideTable: fit('bedsideTable.glb', { min: [-0.01, 0, -0.205], max: [0.256, 0.263, 0.012] }, 0.62),
     tableLamp: fit('tableLamp.glb', { min: [-0.016, 0, -0.148], max: [0.136, 0.314, 0.028] }, 0.38),
     deskChair: fit('deskChair.glb', { min: [0, 0, -0.314], max: [0.335, 0.608, 0] }, 0.95),

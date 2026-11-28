@@ -6,7 +6,7 @@ export const SIGNAL_CHECK_QUEST = {
     objectives: [
         {
             id: 'speak-to-guide',
-            text: 'Talk to the purple guide and offer to check the signal box.',
+            text: 'Talk to the guide and offer to check the signal box.',
             event: { type: 'dialogue-choice', dialogueId: 'foundation-guide', nodeId: 'signal', choiceId: 'accept' }
         },
         {

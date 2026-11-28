@@ -6,11 +6,11 @@ import { PLAYER_POSE_HEIGHTS } from '../data/characterModels';
 import { StreetEntryProgress } from '../episodes/episode-01/StreetEntryProgress';
 import { ClueViewer } from '../episodes/episode-02/ClueViewer';
 import { HOSPITAL_ITEMS, HOSPITAL_QUEST } from '../episodes/episode-02/hospital';
-import { isHospitalPosition } from '../episodes/episode-02/hospitalLayout';
+import { HOSPITAL_MAP, HOSPITAL_STATIONS, isHospitalPosition } from '../episodes/episode-02/hospitalLayout';
 import { HospitalPower } from '../episodes/episode-02/hospitalPower';
 import { copyHospitalSnapshot, isHospitalSnapshot } from '../episodes/episode-02/HospitalState';
 import type { HospitalSnapshot } from '../episodes/episode-02/HospitalState';
-import { HOSPITAL_STATIONS, createHospitalWard } from '../episodes/episode-02/HospitalWard';
+import { createHospitalWard } from '../episodes/episode-02/HospitalWard';
 import { createAnimatedCharacter } from '../player/AnimatedCharacter';
 import { createCamera } from '../player/CameraController';
 import { addCharacterCollision } from '../player/CharacterModel';
@@ -63,7 +63,7 @@ export const createHospitalScene = (
     player.addChild(model);
 
     const camera = createCamera(root, player.getPosition());
-    camera.camera!.clearColor = new Color(0.02, 0.03, 0.03);
+    camera.camera!.clearColor = new Color(0.012, 0.016, 0.014);
     camera.camera!.nearClip = 0.05;
     camera.camera!.farClip = 60;
     camera.camera!.toneMapping = TONEMAP_ACES;
@@ -71,17 +71,17 @@ export const createHospitalScene = (
     const animation = model.addComponent('script')!.create(PlayerAnimation, { properties: { character, isGrounded } })!;
 
     const app = camera.camera!.system.app;
-    releaseLighting = applyInteriorLighting(app, new Color(0.1, 0.13, 0.14));
+    releaseLighting = applyInteriorLighting(app, new Color(0.082, 0.087, 0.075));
     // HDR grading, SSAO for contact shadows and a light bloom on the fixtures. Phones keep the plain pipeline.
     let frame: CameraFrame | null = null;
     if (!compact) {
         frame = new CameraFrame(app, camera.camera!);
         frame.rendering.toneMapping = TONEMAP_ACES;
         frame.ssao.type = SSAOTYPE_LIGHTING;
-        frame.ssao.intensity = 0.55;
-        frame.ssao.radius = 1.4;
-        frame.bloom.intensity = 0.012;
-        frame.vignette.intensity = 0.55;
+        frame.ssao.intensity = 0.72;
+        frame.ssao.radius = 1.15;
+        frame.bloom.intensity = 0.008;
+        frame.vignette.intensity = 0.68;
         frame.update();
     }
     root.once('destroy', () => {
@@ -175,7 +175,12 @@ export const createHospitalScene = (
             const position = player.getPosition();
             return {
                 label: station.label,
-                distance: Math.hypot(station.position[0] - position.x, station.position[2] - position.z)
+                distance: Math.round(Math.hypot(station.position[0] - position.x, station.position[2] - position.z)),
+                map: {
+                    definition: HOSPITAL_MAP,
+                    player: [position.x, position.z],
+                    target: [station.position[0], station.position[2]]
+                }
             };
         },
         getScreenAnchors: () => ({

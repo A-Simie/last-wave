@@ -34,8 +34,8 @@ export const WRISTBAND: ClueDefinition = {
     summary:
         'A hospital wristband identifying you as Patient 017. Your name is missing. Someone has marked a pairing status as active, but the band gives no explanation.',
     body: ['KIROWEEN MEDICAL RESEARCH DIVISION', 'PATIENT 017', 'NAME: ______________', 'PAIR STATUS: ACTIVE'],
-    observed: 'Someone assigned you a number and a pairing notation.',
-    uncertain: 'Whether the number is truthful, and what the pairing means.',
+    observed: 'They gave you a number instead of a name, and marked you as paired with someone.',
+    uncertain: 'Whether the number is even yours, and who you are supposed to be paired with.',
     nextStep: 'The same emblem is printed above the ward office door.',
     reaction: 'A number. They gave me a number.'
 };
@@ -46,7 +46,7 @@ export const PATIENT_FILE: ClueDefinition = {
     title: 'Restricted patient file',
     found: 'Ward office desk, South Ward',
     summary:
-        'A restricted file claiming that Patient 017 underwent a memory-related procedure. It links your record to Subject 018 and forbids contact. Pages are missing, and the document’s claims remain unverified.',
+        'A restricted file says Patient 017 was put through a memory procedure. It ties your record to Subject 018 and forbids any contact between you. Several pages have been torn out.',
     body: [
         'KIROWEEN MEDICAL RESEARCH DIVISION',
         'PATIENT 017 — RECOVERED',
@@ -57,9 +57,9 @@ export const PATIENT_FILE: ClueDefinition = {
         'DO NOT PERMIT CONTACT BETWEEN SUBJECTS 017 AND 018',
         '— handwritten: “Regained consciousness earlier than expected.” Several pages removed.'
     ],
-    observed: 'A document links your record to a Subject 018 and orders that you never meet.',
-    uncertain: 'A claim in a file is not a diagnosis. Who 018 is, and who wrote this, is unknown.',
-    nextStep: 'A handwritten reference sends staff to the security desk for a transfer record.',
+    observed: 'The file ties your record to someone called Subject 018, and orders that you never meet.',
+    uncertain: 'Who 018 is, who signed this, and what the torn-out pages said.',
+    nextStep: 'A note in the margin sends staff to the security desk for the transfer record.',
     reaction: 'Subject 018? …Who is that?'
 };
 
@@ -69,16 +69,16 @@ export const TRANSFER_RECORDING: ClueDefinition = {
     title: 'Earlier transfer recording',
     found: 'Security station, South Ward',
     summary:
-        'Security footage labels two transferred patients as 017 and 018. The displayed date is earlier than your remembered beach evacuation. The clock, labels, recording or memory may be unreliable.',
+        'Security footage of two patients being wheeled away, labelled 017 and 018. The date on the screen is earlier than the day the wave came.',
     body: [
         'CAMERA 04 — CORRIDOR B',
         'TRANSFER 017 / 018',
         'Two occupied beds pass beneath the ceiling camera. Faces are obscured.',
-        'The timestamp is earlier than the beach incident you remember.'
+        'The timestamp is earlier than the day the wave came.'
     ],
-    observed: 'Two patients were moved under the labels 017 and 018, on a date before the wave.',
-    uncertain: 'Either the clock, the footage or your memory is wrong. The figure from the blackout is not shown.',
-    nextStep: 'A damaged recorder and a service keycard were stored with the security equipment.',
+    observed: 'Two covered beds went down Corridor B as 017 and 018, before the day you remember.',
+    uncertain: 'The faces stay hidden, and the camera clock disagrees with your own memory of the beach.',
+    nextStep: 'A damaged recorder and a service keycard sit with the rest of the security gear.',
     reaction: 'That can’t be right. We were at the beach…'
 };
 
@@ -89,9 +89,9 @@ export const clueDescription = (clue: ClueDefinition): string =>
         `CLUE ${String(clue.number).padStart(2, '0')} OF ${CLUE_TOTAL}`,
         clue.summary,
         clue.body.join('\n'),
-        `Observed: ${clue.observed}`,
-        `Uncertain: ${clue.uncertain}`,
-        `Next step: ${clue.nextStep}`
+        `What you saw: ${clue.observed}`,
+        `What doesn’t fit: ${clue.uncertain}`,
+        `Where to look next: ${clue.nextStep}`
     ].join('\n\n');
 
 const clueItem = (clue: ClueDefinition): InventoryItemDefinition => ({

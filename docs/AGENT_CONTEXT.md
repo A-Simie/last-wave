@@ -1,5 +1,15 @@
 # Contributor handoff
 
+## South Ward visual and map redesign - 2026-11-28
+
+The user rejected the clean placeholder ward and supplied an abandoned-hospital reference plus medical-asset links. South Ward now leads with a decayed recovery room and shadowed corridor: three high barred windows, directional daylight, dark green lower walls, water/peeling stains, floor grime, rusted ceiling services, two clinical beds, live Patient 017 monitor, IV stand and curtain. The former waiting bay is a visible procedure station with an operating table, surgical lamp, anaesthesia machine, instrument trolley, service column and curtain. Story interactions, room footprints and checkpoint version remain unchanged.
+
+Ten new texture-free clinical GLBs come from the supplied **Hospital Wards and Clinic Operations** family on 3dassets.dev under CC0. The hospital boundary is now 23 GLBs plus eight JPEG maps / 2,248,865 bytes. The catalogue identifies those models as AI-assisted with Claude Fable 5.1; manifest and credits retain that disclosure, exact source/CDN URLs and hashes. The tris.blend Sketchfab bed was not downloaded because the official API requires authentication and no source file was supplied. The heyheythere free-sampler URL returned 404; its paid parent pack was not used.
+
+The Patient Unknown card is now a live floor map. `hospitalLayout.ts` derives wall rectangles below lintel height, labels rooms and owns canonical objective stations. `HospitalScene` returns rounded distance plus live player/target points through the optional `NavigationHint.map` contract. `GameHud` builds one SVG definition, updates markers/route only, hides the old hospital quest copy and preserves an accessible text status. Episode One still uses its original cards. Portrait, short-landscape and reduced-motion map paths pass the local muted production run.
+
+Final checks: lint, typecheck, 134/134 tests, full/commercial builds, scoped formatting, diff whitespace and 31/31 hospital hashes pass. The ignored muted production smoke run passes 12/12 groups with no unexpected console/network issues and closes Chrome; evidence is in `verification.local/hospital/`. Local captures include the entry room, procedure bay, long corridor, desktop map, portrait map and short-landscape map. Do not implement hospital grounds or Lantern Hub. Representative-device performance remains the feasibility blocker.
+
 ## Episode Two South Ward interior prototype - 2026-11-27
 
 A playable but bounded South Ward prototype now continues from the Episode One after-blackout ending. `Game.ts` lazy-loads the hospital set and commits `HospitalScene.ts` through `SceneManager`; blocked assets expose retry/back without replacing the beach. `HospitalWard.ts` builds a 30 × 13 m interior with Clues 01–03, readable clue modals/journal entries, the facilities note, three-switch breaker panel, security recording, keycard and service exit. The end card states that grounds, Lantern Hub and the rest of Kiroween are not built.

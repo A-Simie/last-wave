@@ -11,7 +11,7 @@ import type { SaveResult } from '../systems/SaveSystem';
 const SLOT_MESSAGES = {
     missing: 'No checkpoint saved yet.',
     invalid: 'This checkpoint contains invalid or damaged game data. Save a new checkpoint to replace it.',
-    incompatible: 'This checkpoint uses an unsupported version or scene. Save a new checkpoint to replace it.',
+    incompatible: 'This checkpoint was made by a different version of Last Wave. Save a new checkpoint to replace it.',
     unavailable: 'Browser storage is unavailable. Check your browser settings and try again.'
 };
 

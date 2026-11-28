@@ -42,17 +42,6 @@ import {
 import { BREAKER_LABELS } from './hospitalPower';
 import type { BreakerId, HospitalPower } from './hospitalPower';
 
-export type HospitalStation = { readonly id: string; readonly label: string; readonly position: Vector3Tuple };
-
-/** Next-objective markers for the HUD compass, in the order a first-time player is most likely to meet them. */
-export const HOSPITAL_STATIONS: Record<string, HospitalStation> = {
-    wristband: { id: 'wristband', label: 'Hospital bed', position: [3.0, 0.4, 1.35] },
-    file: { id: 'file', label: 'Ward office', position: [12.5, 0.4, 0.65] },
-    power: { id: 'power', label: 'Breaker panel', position: [12.0, 1.5, 12.78] },
-    recording: { id: 'recording', label: 'Security station', position: [20.0, 0.4, 0.65] },
-    exit: { id: 'exit', label: 'Service exit', position: [29.9, 1.3, 6.5] }
-};
-
 type Options = {
     app: AppBase;
     root: Entity;
@@ -73,6 +62,36 @@ type FlickerMode = 'steady' | 'faulty' | 'dying';
 /** Faces a canvas panel toward a yaw (0 = +z, 90 = +x, 180 = -z, 270 = -x) so its text reads correctly from the front. */
 const facePanel = (panel: Entity, yaw: number) =>
     panel.setLocalRotation(new Quat().setFromEulerAngles(0, yaw, 0).mul(new Quat().setFromEulerAngles(90, 0, 0)));
+
+const drawVitals = (context: CanvasRenderingContext2D, w: number, h: number, time: number) => {
+    context.fillStyle = '#030b0a';
+    context.fillRect(0, 0, w, h);
+    context.strokeStyle = '#54e99a';
+    context.lineWidth = 3;
+    context.beginPath();
+    const pulse = (x: number) => {
+        const phase = (((x / 72 + time * 0.65) % 1) + 1) % 1;
+        if (phase < 0.42) return 0;
+        if (phase < 0.48) return (phase - 0.42) * 55;
+        if (phase < 0.53) return 3.3 - (phase - 0.48) * 100;
+        if (phase < 0.59) return -1.7 + (phase - 0.53) * 28;
+        return 0;
+    };
+    for (let x = 0; x <= w; x += 2) {
+        const y = h * 0.48 - pulse(x) * h * 0.055;
+        if (x === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+    }
+    context.stroke();
+    context.fillStyle = '#9cf7c4';
+    context.font = 'bold 22px ui-monospace, monospace';
+    context.fillText('017', 12, 26);
+    context.font = 'bold 36px ui-monospace, monospace';
+    context.fillText('72', w - 62, 40);
+    context.fillStyle = '#d8b978';
+    context.font = '14px ui-monospace, monospace';
+    context.fillText('PAIR ACTIVE', 12, h - 12);
+};
 
 const drawFootage = (context: CanvasRenderingContext2D, w: number, h: number, time: number, powered: boolean) => {
     context.fillStyle = '#04070a';
@@ -131,8 +150,8 @@ const drawWindow = (canvas: HTMLCanvasElement) => {
     const context = canvas.getContext('2d')!;
     const { width, height } = canvas;
     const sky = context.createLinearGradient(0, 0, 0, height);
-    sky.addColorStop(0, '#d8efe7');
-    sky.addColorStop(1, '#8fb9a8');
+    sky.addColorStop(0, '#e5e0bd');
+    sky.addColorStop(1, '#81947e');
     context.fillStyle = sky;
     context.fillRect(0, 0, width, height);
     let seed = 20261118;
@@ -149,6 +168,14 @@ const drawWindow = (canvas: HTMLCanvasElement) => {
     context.fillStyle = '#10241a';
     context.fillRect(width * 0.12, 0, 14, height);
     context.fillRect(width * 0.66, 0, 20, height);
+    context.strokeStyle = 'rgba(58,48,35,0.18)';
+    context.lineWidth = 2;
+    for (let x = 20; x < width; x += 46) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.bezierCurveTo(x - 8, height * 0.3, x + 10, height * 0.65, x - 2, height);
+        context.stroke();
+    }
 };
 
 export const createHospitalWard = ({
@@ -223,14 +250,14 @@ export const createHospitalWard = ({
         material.update();
         return material;
     };
-    const steel = solid('hospital-steel', [0.2, 0.23, 0.23], 0.6);
-    const dark = solid('hospital-dark', [0.05, 0.06, 0.06], 0.4);
+    const steel = solid('hospital-steel', [0.13, 0.15, 0.14], 0.35);
+    const dark = solid('hospital-dark', [0.025, 0.032, 0.03], 0.22);
 
     // ---- Shell ---------------------------------------------------------------------------------------
     const floor = createStaticBox(
         world,
         HOSPITAL_GROUND,
-        surface('floor', HOSPITAL_GROUND.size[0], HOSPITAL_GROUND.size[2], new Color(0.78, 0.86, 0.82), 0.85)
+        surface('floor', HOSPITAL_GROUND.size[0], HOSPITAL_GROUND.size[2], new Color(0.38, 0.4, 0.34), 0.3)
     );
     floor.name = 'hospital-floor';
     createStaticBox(
@@ -240,13 +267,13 @@ export const createHospitalWard = ({
             'ceiling',
             HOSPITAL_CEILING_SLAB.size[0],
             HOSPITAL_CEILING_SLAB.size[2],
-            new Color(0.82, 0.84, 0.82),
-            0.3
+            new Color(0.46, 0.44, 0.39),
+            0.12
         )
     );
     for (const wall of HOSPITAL_WALLS) {
         const length = Math.max(wall.size[0], wall.size[2]);
-        createStaticBox(world, wall, surface('wall', length, wall.size[1], new Color(0.8, 0.92, 0.86), 0.4));
+        createStaticBox(world, wall, surface('wall', length, wall.size[1], new Color(0.48, 0.54, 0.46), 0.18));
     }
     for (const { name, axis, line, gap } of DOORWAYS) {
         for (const edge of gap) {
@@ -261,6 +288,104 @@ export const createHospitalWard = ({
         }
     }
 
+    // ---- Decay layers --------------------------------------------------------------------------------
+    const dado = solid('hospital-dado', [0.12, 0.2, 0.16], 0.08);
+    const damp = solid('hospital-damp', [0.08, 0.105, 0.085], 0.03);
+    const peeled = solid('hospital-peeled-plaster', [0.33, 0.32, 0.27], 0.04);
+    const rust = solid('hospital-rust', [0.28, 0.115, 0.045], 0.12);
+    const dust = solid('hospital-floor-dust', [0.17, 0.18, 0.15], 0.02);
+    const wallStrip = (name: string, x: number, z: number, width: number, depth: number) =>
+        createBoxVisual(world, name, [x, 0.68, z], [width, 1.26, depth], dado);
+    // Keep every real opening readable while giving the corridor the reference image's dark green lower wall.
+    for (const [name, x, z, width, depth] of [
+        ['patient-dado', 4, 0.115, 7.72, 0.025],
+        ['office-dado', 12, 0.115, 7.72, 0.025],
+        ['security-dado', 20, 0.115, 7.72, 0.025],
+        ['corridor-north-a', 1.65, 5.115, 3.1, 0.025],
+        ['corridor-north-b', 8, 5.115, 6.4, 0.025],
+        ['corridor-north-c', 16, 5.115, 6.4, 0.025],
+        ['corridor-north-d', 25.3, 5.115, 9.1, 0.025],
+        ['corridor-south-a', 7.2, 7.885, 1.4, 0.025],
+        ['corridor-south-b', 9.7, 7.885, 2.9, 0.025],
+        ['corridor-south-c', 21.3, 7.885, 17.3, 0.025],
+        ['procedure-dado', 4, 12.885, 7.72, 0.025],
+        ['maintenance-dado', 12, 12.885, 7.72, 0.025]
+    ] as const)
+        wallStrip(name, x, z, width, depth);
+
+    const stain = (
+        name: string,
+        position: readonly [number, number, number],
+        size: readonly [number, number, number],
+        material = damp
+    ) => {
+        const patch = createBoxVisual(world, name, [...position], [...size], material);
+        patch.render!.castShadows = false;
+        return patch;
+    };
+    for (const [index, [position, size]] of (
+        [
+            [
+                [0.125, 1.75, 2.2],
+                [0.025, 1.6, 0.48]
+            ],
+            [
+                [0.125, 2.25, 10.8],
+                [0.025, 1.05, 0.7]
+            ],
+            [
+                [7.875, 1.9, 3.8],
+                [0.025, 1.35, 0.42]
+            ],
+            [
+                [16.125, 2.15, 2.2],
+                [0.025, 0.95, 0.62]
+            ],
+            [
+                [23.875, 1.7, 3.6],
+                [0.025, 1.5, 0.44]
+            ],
+            [
+                [10.5, 2.65, 5.12],
+                [0.72, 0.3, 0.025]
+            ],
+            [
+                [21.8, 2.5, 5.12],
+                [1.15, 0.36, 0.025]
+            ],
+            [
+                [13.8, 2.4, 7.88],
+                [0.65, 0.5, 0.025]
+            ],
+            [
+                [4.8, 2.55, 12.88],
+                [1.4, 0.28, 0.025]
+            ]
+        ] as const
+    ).entries())
+        stain(`wall-damp-${index}`, position, size, index % 3 === 0 ? peeled : damp);
+
+    for (const [index, [x, z, w, d]] of (
+        [
+            [3.8, 3.65, 1.9, 0.55],
+            [11.2, 6.45, 2.6, 0.42],
+            [18.8, 6.7, 3.2, 0.48],
+            [5.2, 10.4, 1.5, 0.55],
+            [12.8, 10.8, 1.9, 0.5],
+            [26.5, 6.25, 1.2, 0.38]
+        ] as const
+    ).entries())
+        stain(`floor-grime-${index}`, [x, 0.014, z], [w, 0.012, d], dust);
+    // Exposed ceiling rails and a rusted pipe pull the eye through the long corridor.
+    for (const [index, x] of [3, 9, 15, 21, 27].entries())
+        stain(`ceiling-crossbar-${index}`, [x, 3.04, 6.5], [0.09, 0.08, 2.75], index % 2 ? rust : steel);
+    stain('corridor-pipe', [15, 2.91, 7.35], [27.5, 0.07, 0.07], rust);
+    if (!compact) {
+        stain('fallen-plaster-a', [7.25, 0.08, 4.25], [0.34, 0.12, 0.26], peeled);
+        stain('fallen-plaster-b', [14.6, 0.07, 6.15], [0.48, 0.1, 0.22], peeled);
+        stain('fallen-plaster-c', [1.1, 0.09, 9.0], [0.4, 0.14, 0.32], peeled);
+    }
+
     // ---- Props ---------------------------------------------------------------------------------------
     const bodies = new Map<string, Entity>();
     for (const prop of HOSPITAL_PROPS) {
@@ -269,7 +394,7 @@ export const createHospitalWard = ({
         if (prop.decor) {
             world.addChild(model.root);
             model.root.setPosition(prop.at[0], prop.y ?? 0, prop.at[1]);
-            model.root.setEulerAngles(0, prop.yaw, 0);
+            model.root.setEulerAngles(prop.pitch ?? 0, prop.yaw, prop.roll ?? 0);
             continue;
         }
         const body = createStaticBody(world, box);
@@ -279,46 +404,69 @@ export const createHospitalWard = ({
         bodies.set(prop.name, body);
     }
 
-    // A made bed gets a pale blanket; the bed model itself ships with a flat colour.
+    // Patient 017's bed looks recently used; the second bed remains colder and more clinical.
     for (const name of ['bed-017', 'bed-018']) {
         const body = bodies.get(name)!;
-        const blanket = createBoxVisual(
-            body,
-            `${name}-blanket`,
-            [0, 0.03, 0.2],
-            [0.95, 0.06, 1.2],
-            solid('hospital-blanket', name === 'bed-017' ? [0.62, 0.78, 0.76] : [0.7, 0.72, 0.78], 0.2)
+        const blanketMaterial = solid(
+            `${name}-blanket-material`,
+            name === 'bed-017' ? [0.19, 0.31, 0.33] : [0.32, 0.36, 0.35],
+            0.08
         );
-        blanket.setLocalPosition(0, 0.35, 0.2);
+        createBoxVisual(body, `${name}-blanket`, [0, 0.39, 0.22], [0.82, 0.055, 1.22], blanketMaterial);
+        if (name === 'bed-017') {
+            createBoxVisual(body, `${name}-blanket-fold-a`, [-0.22, 0.43, 0.13], [0.12, 0.04, 1.06], blanketMaterial);
+            createBoxVisual(body, `${name}-blanket-fold-b`, [0.18, 0.425, 0.28], [0.09, 0.035, 0.92], blanketMaterial);
+        }
     }
 
-    // ---- Windows (patient room, over the beds) -------------------------------------------------------
-    const windowCanvas = document.createElement('canvas');
-    windowCanvas.width = 420;
-    windowCanvas.height = 380;
-    drawWindow(windowCanvas);
-    const patientWindow = createCanvasPanel(world, device, 'patient-window', windowCanvas, 1.4, 1.26);
-    world.addChild(patientWindow.panel);
-    patientWindow.panel.setLocalPosition(4.7, 1.8, 0.11);
-    facePanel(patientWindow.panel, 0);
-    createBoxVisual(world, 'window-frame-top', [4.7, 2.46, 0.12], [1.56, 0.08, 0.06], steel);
-    createBoxVisual(world, 'window-frame-bottom', [4.7, 1.14, 0.12], [1.56, 0.08, 0.06], steel);
-    createBoxVisual(world, 'window-frame-left', [3.96, 1.8, 0.12], [0.08, 1.3, 0.06], steel);
-    createBoxVisual(world, 'window-frame-right', [5.44, 1.8, 0.12], [0.08, 1.3, 0.06], steel);
-    createBoxVisual(world, 'window-sill', [4.7, 1.1, 0.2], [1.7, 0.05, 0.2], steel);
+    const vitalsCanvas = document.createElement('canvas');
+    vitalsCanvas.width = 256;
+    vitalsCanvas.height = 150;
+    const vitalsContext = vitalsCanvas.getContext('2d')!;
+    const vitalsScreen = createCanvasPanel(world, device, 'patient-vitals', vitalsCanvas, 0.25, 0.145);
+    world.addChild(vitalsScreen.panel);
+    vitalsScreen.panel.setLocalPosition(1.35, 1.38, 1.36);
+    facePanel(vitalsScreen.panel, -12);
+    let vitalsClock = 0;
+    let vitalsRedraw = 0;
+    const redrawVitals = () => {
+        drawVitals(vitalsContext, vitalsCanvas.width, vitalsCanvas.height, steady ? 2.1 : vitalsClock);
+        vitalsScreen.redraw();
+    };
+    redrawVitals();
 
-    // Roots press through the wall around the window and in the waiting bay. They stay within 0.2 m of the wall
-    // so the character never visibly clips them.
-    const bark = solid('hospital-root', [0.2, 0.14, 0.09], 0.15);
-    const moss = solid('hospital-moss', [0.08, 0.17, 0.07], 0.05);
+    // ---- High ward windows ---------------------------------------------------------------------------
+    const windowCanvas = document.createElement('canvas');
+    windowCanvas.width = 512;
+    windowCanvas.height = 220;
+    drawWindow(windowCanvas);
+    for (const [index, x] of [1.55, 3.85, 6.15].entries()) {
+        const panel = createCanvasPanel(world, device, `patient-window-${index}`, windowCanvas, 1.72, 0.72);
+        world.addChild(panel.panel);
+        panel.panel.setLocalPosition(x, 2.36, 0.108);
+        facePanel(panel.panel, 0);
+        createBoxVisual(world, `window-${index}-top`, [x, 2.76, 0.12], [1.88, 0.08, 0.07], steel);
+        createBoxVisual(world, `window-${index}-bottom`, [x, 1.96, 0.12], [1.88, 0.08, 0.07], steel);
+        createBoxVisual(world, `window-${index}-left`, [x - 0.9, 2.36, 0.12], [0.08, 0.84, 0.07], steel);
+        createBoxVisual(world, `window-${index}-right`, [x + 0.9, 2.36, 0.12], [0.08, 0.84, 0.07], steel);
+        for (const offset of [-0.58, -0.29, 0, 0.29, 0.58])
+            createBoxVisual(world, `window-${index}-bar`, [x + offset, 2.36, 0.085], [0.025, 0.78, 0.025], steel);
+    }
+    createBoxVisual(world, 'window-sill', [3.85, 1.9, 0.22], [6.55, 0.08, 0.24], steel);
+    // Pale floor patches make the window direction readable even on compact devices without shadows.
+    const windowGlow = emissive('hospital-window-glow', new Color(0.43, 0.55, 0.45), 0.18);
+    for (const [index, x] of [1.55, 3.85, 6.15].entries())
+        createBoxVisual(world, `window-light-patch-${index}`, [x + 0.35, 0.018, 3.55], [1.25, 0.012, 2.2], windowGlow);
+
+    // A little growth still ties South Ward to wooded Kiroween, but decay and medical equipment lead the image.
+    const bark = solid('hospital-root', [0.12, 0.085, 0.052], 0.08);
+    const moss = solid('hospital-moss', [0.045, 0.09, 0.04], 0.03);
     const roots: [Vector3Tuple, Vector3Tuple, number][] = [
-        [[3.78, 2.0, 0.16], [0.07, 1.5, 0.09], 8],
-        [[5.62, 1.55, 0.16], [0.09, 1.9, 0.1], -10],
-        [[5.7, 2.85, 0.14], [0.06, 0.9, 0.08], 32],
-        [[0.17, 1.4, 11.2], [0.1, 2.2, 0.1], 0],
-        [[0.15, 2.4, 9.6], [0.07, 1.1, 0.07], 0]
+        [[7.76, 1.28, 0.16], [0.055, 1.45, 0.06], -7],
+        [[7.72, 2.48, 0.14], [0.04, 0.72, 0.045], 28],
+        [[0.16, 1.2, 11.8], [0.065, 1.55, 0.07], 0]
     ];
-    for (const [index, [position, scale, tilt]] of roots.slice(0, compact ? 3 : roots.length).entries()) {
+    for (const [index, [position, scale, tilt]] of roots.slice(0, compact ? 2 : roots.length).entries()) {
         const root3 = new Entity(`root-${index}`);
         world.addChild(root3);
         root3.setLocalPosition(...position);
@@ -326,8 +474,8 @@ export const createHospitalWard = ({
         root3.setLocalEulerAngles(0, 0, tilt);
         root3.addComponent('render', { type: 'capsule', material: bark, castShadows: false });
     }
-    createBoxVisual(world, 'moss-patch-a', [4.2, 0.012, 0.35], [1.2, 0.02, 0.4], moss);
-    createBoxVisual(world, 'moss-patch-b', [0.32, 0.012, 11.6], [0.4, 0.02, 1.4], moss);
+    createBoxVisual(world, 'moss-patch-a', [7.45, 0.012, 0.35], [0.75, 0.02, 0.32], moss);
+    createBoxVisual(world, 'moss-patch-b', [0.32, 0.012, 11.75], [0.34, 0.02, 0.95], moss);
 
     // ---- Lights --------------------------------------------------------------------------------------
     type Lamp = { light: Entity; base: number; mode: FlickerMode; seed: number; scale: () => number };
@@ -351,7 +499,7 @@ export const createHospitalWard = ({
     };
     const warm = new Color(1, 0.9, 0.74);
     const cool = new Color(0.72, 0.9, 0.95);
-    const fixtureMaterial = emissive('ceiling-fixture', new Color(1, 0.96, 0.86), 1.4);
+    const fixtureMaterial = emissive('ceiling-fixture', new Color(0.78, 0.75, 0.62), 0.58);
     const fixture = (x: number, z: number) =>
         createBoxVisual(world, 'ceiling-fixture', [x, HOSPITAL_CEILING - 0.04, z], [1.3, 0.05, 0.3], fixtureMaterial);
     for (const [index, x] of [3, 9, 15, 21, 27].entries()) {
@@ -361,43 +509,64 @@ export const createHospitalWard = ({
             `corridor-light-${index}`,
             [x, HOSPITAL_CEILING - 0.35, 6.5],
             index < 2 ? warm : cool,
-            index === 2 ? 0.85 : 1.15,
-            8.5,
-            index === 2 ? 'faulty' : index === 4 ? 'dying' : 'steady'
+            index === 0 ? 0.62 : index === 2 ? 0.38 : 0.3,
+            6,
+            index === 2 ? 'faulty' : index >= 3 ? 'dying' : 'steady'
         );
     }
     fixture(4, 2.5);
-    lamp('patient-light', [4, HOSPITAL_CEILING - 0.4, 2.5], warm, 0.9, 7);
+    lamp('patient-light', [4, HOSPITAL_CEILING - 0.4, 2.5], warm, 0.48, 5.5);
+    lamp('ward-daylight-fill', [4, 2.3, 1.9], new Color(0.82, 0.8, 0.62), 0.95, 7.2);
     fixture(12, 2.6);
-    lamp('office-light', [12, HOSPITAL_CEILING - 0.4, 2.6], warm, 1.0, 7);
+    lamp('office-light', [12, HOSPITAL_CEILING - 0.4, 2.6], warm, 0.42, 5.5);
     fixture(12, 10.5);
-    lamp('maintenance-light', [12, HOSPITAL_CEILING - 0.4, 10.5], warm, 0.95, 7, 'faulty');
+    lamp('maintenance-light', [12, HOSPITAL_CEILING - 0.4, 10.5], warm, 0.3, 5.2, 'faulty');
     fixture(4, 10.5);
-    lamp('waiting-light', [4, HOSPITAL_CEILING - 0.4, 10.5], cool, 0.8, 7);
+    lamp('procedure-fill', [4, HOSPITAL_CEILING - 0.4, 10.5], cool, 0.28, 4.5, 'dying');
+    lamp('procedure-surgical-fill', [4, 2.25, 10.5], new Color(0.72, 0.86, 0.8), 0.92, 4.6);
+    lamp('corridor-fill-west', [8, 2.1, 6.5], new Color(0.62, 0.66, 0.55), 0.22, 9);
+    lamp('corridor-fill-east', [21, 2.1, 6.5], new Color(0.56, 0.62, 0.55), 0.2, 9);
     const securityFixture = emissive('security-fixture', new Color(0.85, 1, 0.9), 0);
     createBoxVisual(world, 'security-fixture', [20, HOSPITAL_CEILING - 0.04, 2.5], [1.3, 0.05, 0.3], securityFixture);
     let securityGlow = power.isOn('security') ? 1 : 0;
-    lamp('security-light', [20, HOSPITAL_CEILING - 0.4, 2.5], cool, 1.2, 7.5, 'steady', () => securityGlow);
-    lamp('bedside-lamp-light', [4.55, 1.2, 0.7], new Color(1, 0.78, 0.5), 0.8, 3.6);
+    lamp('security-light', [20, HOSPITAL_CEILING - 0.4, 2.5], cool, 0.58, 6, 'steady', () => securityGlow);
+    lamp('bedside-lamp-light', [4.55, 1.2, 0.7], new Color(1, 0.7, 0.4), 0.42, 3.2);
     const exitLamp = lamp('exit-light', [28.6, 2.3, 6.5], new Color(0.7, 1, 0.8), 0.35, 5);
 
-    // Cool daylight through the window, with shadows from the beds and bedside tables.
-    const sun = new Entity('window-light');
-    world.addChild(sun);
-    sun.setLocalPosition(4.7, 2.3, 0.5);
-    sun.setLocalEulerAngles(-62, 0, 0);
-    sun.addComponent('light', {
-        type: 'spot',
-        color: new Color(0.76, 0.95, 0.9),
-        intensity: 1.7,
-        range: 8,
-        innerConeAngle: 35,
-        outerConeAngle: 62,
-        castShadows: !compact,
-        shadowResolution: 1024,
-        shadowBias: 0.05,
-        normalOffsetBias: 0.04
-    });
+    // Hard daylight through the clerestory windows, plus a focused pool over the abandoned procedure table.
+    const spot = (
+        name: string,
+        position: Vector3Tuple,
+        euler: Vector3Tuple,
+        color: Color,
+        intensity: number,
+        range: number,
+        inner: number,
+        outer: number,
+        shadows: boolean
+    ) => {
+        const light = new Entity(name);
+        world.addChild(light);
+        light.setLocalPosition(...position);
+        light.setLocalEulerAngles(...euler);
+        light.addComponent('light', {
+            type: 'spot',
+            color,
+            intensity,
+            range,
+            innerConeAngle: inner,
+            outerConeAngle: outer,
+            castShadows: shadows,
+            shadowResolution: 1024,
+            shadowBias: 0.05,
+            normalOffsetBias: 0.04
+        });
+        return light;
+    };
+    spot('window-light-west', [2.0, 2.75, 0.55], [-64, 8, 0], new Color(0.76, 0.86, 0.72), 2.1, 9, 25, 48, !compact);
+    if (!compact)
+        spot('window-light-east', [5.9, 2.75, 0.55], [-66, -8, 0], new Color(0.72, 0.84, 0.7), 1.7, 8, 24, 44, true);
+    spot('procedure-light', [4.0, 2.85, 10.55], [-88, 0, 0], new Color(0.75, 0.88, 0.82), 1.55, 5.2, 24, 42, !compact);
 
     // ---- Notice board --------------------------------------------------------------------------------
     const noticeBody = createStaticBody(world, NOTICE_BOARD);
@@ -661,7 +830,7 @@ export const createHospitalWard = ({
                     interactions.say(
                         known
                             ? 'Restore SECURITY, then SERVICE DOOR. Leave WARD LIGHTS off.'
-                            : 'Notice taken: the breaker panel is in the maintenance room.'
+                            : 'You take the notice with you. The breaker panel is in the maintenance room.'
                     );
                 }
             }
@@ -708,7 +877,9 @@ export const createHospitalWard = ({
                     } else if (!inventory.state.items.some(({ id }) => id === SERVICE_KEYCARD.id)) {
                         interactions.say('The reader wants a service keycard. Security may have one.');
                     } else if (quest.state.remainingObjectives.some(({ id }) => id !== 'exit')) {
-                        interactions.say('The exit is ready, but your patient evidence is still incomplete.');
+                        interactions.say(
+                            'The reader is ready, but there is still evidence in this ward you have not found.'
+                        );
                     } else {
                         openDoor();
                         quest.handle({ type: 'interaction', targetId: HOSPITAL_TARGETS.exit });
@@ -741,7 +912,7 @@ export const createHospitalWard = ({
             }
             const target = power.isOn('security') ? 1 : 0;
             securityGlow += (target - securityGlow) * Math.min(1, dt * 3);
-            securityFixture.emissiveIntensity = 1.4 * securityGlow;
+            securityFixture.emissiveIntensity = 0.72 * securityGlow;
             securityFixture.update();
             for (const item of lamps) {
                 let factor = 1;
@@ -755,6 +926,14 @@ export const createHospitalWard = ({
                 doorProgress = Math.min(1, doorProgress + dt / 1.4);
                 const eased = doorProgress * doorProgress * (3 - 2 * doorProgress);
                 doorVisual.setLocalPosition(0, DOOR_TRAVEL * eased, 0);
+            }
+            if (!steady) {
+                vitalsClock += dt;
+                vitalsRedraw += dt;
+                if (vitalsRedraw > 0.16) {
+                    vitalsRedraw = 0;
+                    redrawVitals();
+                }
             }
             if (!steady && power.isOn('security')) {
                 footageClock += dt;

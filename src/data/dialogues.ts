@@ -7,7 +7,7 @@ export const GUIDE_DIALOGUE = {
     start: 'greeting',
     nodes: {
         greeting: {
-            text: 'Welcome to the test area. What would you like to try?',
+            text: 'Afternoon. You look new along this stretch of the seafront. What can I help you with?',
             choices: [
                 { id: 'movement', label: 'How do I move around?', next: 'movement' },
                 { id: 'signal', label: 'What should I investigate?', next: 'signal' },
@@ -67,7 +67,7 @@ const GUIDE_REPORT_DIALOGUE = {
         },
         movement: GUIDE_DIALOGUE.nodes.movement,
         thanks: {
-            text: 'Good work. You checked the signal box and reported back. The signal check is complete. You can keep exploring the test area.',
+            text: 'Good work. You checked the signal box and reported back, so that is the signal check done. Keep exploring the seafront as long as you like.',
             choices: [{ id: 'goodbye', label: 'Thanks. I will keep exploring.', next: null }]
         }
     }

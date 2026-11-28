@@ -1,5 +1,5 @@
 {
-    "generated": "2026-11-26T15:47:25.894Z",
+    "generated": "2026-11-28T14:51:38.423Z",
     "models": [
         {
             "id": "bed",
@@ -15,6 +15,196 @@
             "bounds": {
                 "min": [0.38500000250536454, 3.311768719503616e-14, -1.125],
                 "max": [0.9559999920426173, 0.375, 0]
+            }
+        },
+        {
+            "id": "wardBed",
+            "file": "wardBed.glb",
+            "title": "Adjustable Ward Bed (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-adjustable-ward-b-007092c8",
+            "download": "https://cdn.3dassets.dev/assets/23588/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/adjustable-ward-bed.glb",
+            "bytes": 30880,
+            "sha256": "79bf3d7eb6c0b6d40dc13434f17f98f6d0b9def58803ec1661773c7b5faf5bea",
+            "bounds": {
+                "min": [-0.47507247549863146, -0.000028953669719999908, -1.034999966621399],
+                "max": [0.47507247549863146, 0.9799694946621191, 1.034999966621399]
+            }
+        },
+        {
+            "id": "wardBedRaised",
+            "file": "wardBedRaised.glb",
+            "title": "Ward Bed Head Raised (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-ward-bed-head-rai-dced629d",
+            "download": "https://cdn.3dassets.dev/assets/23591/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/ward-bed-head-raised.glb",
+            "bytes": 32052,
+            "sha256": "1d0b87082d4ed03a80723249227f19b2032cef787bbfe8be4955f4308afd4301",
+            "bounds": {
+                "min": [-0.47507247549863146, -0.000028953669719999908, -1.034999966621399],
+                "max": [0.47507247549863146, 0.980133171115268, 1.034999966621399]
+            }
+        },
+        {
+            "id": "patientMonitor",
+            "file": "patientMonitor.glb",
+            "title": "Patient Monitor (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-patient-monitor-af189b00",
+            "download": "https://cdn.3dassets.dev/assets/23589/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/patient-monitor.glb",
+            "bytes": 20616,
+            "sha256": "ce35ca5544a5273fc33a3a9991fc560784459f5de12e4b7a14c94267242d4a35",
+            "bounds": {
+                "min": [-0.22001130812757563, 0, -0.20920743074612697],
+                "max": [0.22001130812757563, 1.440000057220459, 0.20920743074612697]
+            }
+        },
+        {
+            "id": "ivStand",
+            "file": "ivStand.glb",
+            "title": "IV Stand (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-iv-stand-b8bbdf52",
+            "download": "https://cdn.3dassets.dev/assets/23594/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/iv-stand.glb",
+            "bytes": 23908,
+            "sha256": "25252cfb06a846aa8186323e38b70bb0e47d7e4e022c6b802a750cf6b50710a6",
+            "bounds": {
+                "min": [-0.30336192577770804, 0.000002357079861646516, -0.31302976608276367],
+                "max": [0.30336192577770804, 1.850000023841858, 0.31302976608276367]
+            }
+        },
+        {
+            "id": "privacyCurtain",
+            "file": "privacyCurtain.glb",
+            "title": "Curtain Rail With Drape (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-curtain-rail-with-219d2fc4",
+            "download": "https://cdn.3dassets.dev/assets/23597/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/curtain-rail-drape.glb",
+            "bytes": 41996,
+            "sha256": "ebd06b7f2c05eb07978e48e6258af409231bd19585b296f4d3b16183ab56bbf8",
+            "bounds": {
+                "min": [-1.1847485303878784, -0.0000039363367991818166, -1.09229962120968],
+                "max": [1.187506079673767, 1.940005596761581, 1.0910871151485584]
+            }
+        },
+        {
+            "id": "surgicalLamp",
+            "file": "surgicalLamp.glb",
+            "title": "Surgical Lamp (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-surgical-lamp-8bc7fd9e",
+            "download": "https://cdn.3dassets.dev/assets/23611/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/surgical-lamp.glb",
+            "bytes": 45056,
+            "sha256": "9f5029ebf8b22554b05d6bbd7a8b4c3fbcdf97017e3d7ecaeff78227d5212546",
+            "bounds": {
+                "min": [-0.36000001430511475, -8.826923606868042e-7, -1.1767406463623047],
+                "max": [0.36000001430511475, 1.0859818449382463, 1.176740642888752]
+            }
+        },
+        {
+            "id": "operatingTable",
+            "file": "operatingTable.glb",
+            "title": "Operating Table (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-operating-table-8a6f0838",
+            "download": "https://cdn.3dassets.dev/assets/23610/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/operating-table.glb",
+            "bytes": 28840,
+            "sha256": "4615838114ac8ab055973ec3efc1871f879d920302234a304da7943c318e77d1",
+            "bounds": {
+                "min": [-0.7611487980971903, -0.000007323928230329457, -1],
+                "max": [0.7611487980971903, 1.075367038294744, 1]
+            }
+        },
+        {
+            "id": "anaesthesiaMachine",
+            "file": "anaesthesiaMachine.glb",
+            "title": "Anaesthesia Machine (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-anaesthesia-machi-35f6ab34",
+            "download": "https://cdn.3dassets.dev/assets/23612/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/anaesthesia-machine.glb",
+            "bytes": 39128,
+            "sha256": "768fa542860484fa8c2f1930784cb63ee6cbc86105f9ecc68d927ca7919d3798",
+            "bounds": {
+                "min": [-0.3400000035762787, 0, -0.38499999046325684],
+                "max": [0.3400000035762787, 1.7599999904632568, 0.385010644918115]
+            }
+        },
+        {
+            "id": "instrumentTrolley",
+            "file": "instrumentTrolley.glb",
+            "title": "Instrument Trolley (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-instrument-trolle-933c0844",
+            "download": "https://cdn.3dassets.dev/assets/23613/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/instrument-trolley.glb",
+            "bytes": 19840,
+            "sha256": "b0a625de475dfac53f790ce35cc4c802271558f830099ae58faa9ffc60efe29c",
+            "bounds": {
+                "min": [-0.3149999976158142, -0.000013619505632302825, -0.3003108287460073],
+                "max": [0.3149999976158142, 1.1050000190734863, 0.3003108287460073]
+            }
+        },
+        {
+            "id": "theatreColumn",
+            "file": "theatreColumn.glb",
+            "title": "Theatre Light Column (Hospital Wards and Clinic Operations)",
+            "author": "3D Assets (3dassets.dev)",
+            "license": "CC0 1.0",
+            "source": "https://3dassets.dev/assets/hospital-wards-and-clinic-operations-theatre-light-col-c0495ec7",
+            "download": "https://cdn.3dassets.dev/assets/23616/v1/model.glb",
+            "aiGenerated": true,
+            "aiModel": "Claude Fable 5.1",
+            "modified": false,
+            "sourceFile": "asset-library/hospital/originals/theatre-light-column.glb",
+            "bytes": 32828,
+            "sha256": "2f18daf808b654fe44314946b2866710f6f23e9907cf62f0cfdc5619b8d5729c",
+            "bounds": {
+                "min": [-0.3899899218639019, -0.00004863503447360973, -0.875],
+                "max": [0.3899900894720648, 1.5450485921191293, 0.8738010730579475]
             }
         },
         {
@@ -108,10 +298,7 @@
             "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/bookcaseClosed.glb",
             "bytes": 23132,
             "sha256": "9d210448de5e1179541da895450bbc7a39f4cd673d677654cd6b134e4ea0e047",
-            "bounds": {
-                "min": [0, 0, -0.25],
-                "max": [0.4000000059604645, 0.8499999642372131, 0]
-            }
+            "bounds": { "min": [0, 0, -0.25], "max": [0.4000000059604645, 0.8499999642372131, 0] }
         },
         {
             "id": "bin",
@@ -156,10 +343,7 @@
             "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/loungeChair.glb",
             "bytes": 9648,
             "sha256": "ddfe6bc4b3451bca61666d7b614552d6ed2a03d82fc76244b72ae3155874dc6c",
-            "bounds": {
-                "min": [0, 0, -0.4100000262260437],
-                "max": [0.4899999797344208, 0.46000000834465027, 0]
-            }
+            "bounds": { "min": [0, 0, -0.4100000262260437], "max": [0.4899999797344208, 0.46000000834465027, 0] }
         },
         {
             "id": "sideTable",
@@ -333,5 +517,5 @@
         }
     ],
     "notes": "Poly Haven (https://polyhaven.com) - CC0 1.0",
-    "totalBytes": 1933721
+    "totalBytes": 2248865
 }

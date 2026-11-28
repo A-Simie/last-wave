@@ -63,7 +63,7 @@ export class ForestLogin {
                         <label for="forest-password">Password</label>
                         <div class="forest-password"><input id="forest-password" name="password" type="password" autocomplete="current-password" required placeholder="Keep it close" />
                             <button type="button" data-forest-password aria-controls="forest-password" aria-pressed="false" aria-label="Show password">Show</button></div>
-                        <p class="forest-feedback" data-forest-feedback role="status" aria-live="polite">${authentication ? 'Sign in to continue your story.' : 'Accounts are not connected yet. Continue locally to play.'}</p>
+                        <p class="forest-feedback" data-forest-feedback role="status" aria-live="polite">${authentication ? 'Sign in to continue your story.' : 'Online accounts are coming soon. Continue locally to play.'}</p>
                         <button class="forest-enter" type="submit">SIGN IN <span aria-hidden="true">→</span></button>
                     </form>
                     <button class="forest-local" type="button" data-forest-local>Continue locally <span aria-hidden="true">↗</span></button>
@@ -160,7 +160,7 @@ export class ForestLogin {
         listen('[data-forest-account]', () => {
             if (this.busy) return;
             if (authentication?.createAccount) authentication.createAccount();
-            else this.setFeedback('Account creation is not connected yet. You can continue locally.');
+            else this.setFeedback('Online accounts are coming soon. You can continue locally.');
         });
         this.form.addEventListener(
             'submit',
@@ -188,7 +188,7 @@ export class ForestLogin {
     private async login() {
         if (this.busy || !this.ready || !this.form.reportValidity()) return;
         if (!this.authentication) {
-            this.setFeedback('Sign-in is not connected to an account service yet. Choose Continue locally to play.');
+            this.setFeedback('Online accounts are coming soon. Choose Continue locally to play.');
             return;
         }
         this.busy = true;

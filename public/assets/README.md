@@ -57,6 +57,12 @@ The wave uses procedural surface/foam, gull, evacuation-route and falling-sign g
 
 The shared game set is **42 containers: 28 props, 13 rigs and one car**, totaling **30,716,532 GLB bytes**. Only two rigs preload for the forest; local entry loads the rest and reuses those registered resources. All models remain self-contained without decoder/runtime dependencies and remain app-owned across area changes.
 
+## Episode Two South Ward hospital
+
+`hospital/` contains **23 self-contained GLBs and eight JPEG PBR maps / 2,248,865 bytes**. They load only after **Continue to Episode 2** and ship in both full and commercial policies. The ten clinical additions come from [Hospital Wards and Clinic Operations](https://3dassets.dev/assets/hospital-wards-and-clinic-operations-operating-theatre-83f50a06) under CC0: two ward beds, patient monitor, IV stand, privacy curtain, surgical lamp, operating table, anaesthesia machine, instrument trolley and service column. The catalogue reports AI assistance by Claude Fable 5.1. The older Kenney/Quaternius/Poly by Google/Poly Haven sources remain documented in the shipped [credits](credits.html).
+
+`hospitalModels.ts` owns decoded bounds and fit. `hospitalLayout.ts` owns stable colliders independently of replacement visuals, so version-1 Episode Two saves remain valid. `hospital.prepared.json` records all 31 output hashes, source files, exact source/CDN URLs and licensing. `prepare-hospital-assets.mjs` copies GLBs byte-for-byte and recreates the eight Poly Haven maps with the existing offline tools.
+
 ## Choosing additional art
 
 The design reference calls for stylized third-person 3D. A polished stylized café with human-shaped, animated characters is a suitable target; choose reference images and a consistent palette/proportion style before collecting packs. Photorealistic assets need their own browser-performance evaluation.

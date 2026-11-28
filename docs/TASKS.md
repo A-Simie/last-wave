@@ -1,5 +1,20 @@
 # Last Wave — Task tracker
 
+## South Ward visual and navigation redesign - 2026-11-28
+
+The South Ward now follows the supplied abandoned-hospital reference while preserving the Patient 017 story route and version-1 checkpoint geometry. The bright placeholder room was replaced with a darker, decayed ward: high barred windows and directional daylight, green dado walls, water/peeling stains, floor grime, exposed rails and rusted pipework, clinical beds, a live Patient 017 monitor and IV stand, privacy curtains, and an abandoned procedure bay with an operating table, twin surgical lamp, anaesthesia machine, instrument trolley and ceiling service column. Clues, breaker logic, service-exit gating and all quest positions remain unchanged.
+
+- [x] Added ten directly downloadable CC0 clinical GLBs from the user-supplied **Hospital Wards and Clinic Operations** source family. The prepared hospital set is now 23 GLBs plus eight PBR JPEGs, **2,248,865 bytes**. Exact source/CDN URLs, catalogue AI disclosure, sizes, bounds and SHA-256 hashes are in `hospital.prepared.json`; full and commercial policies use the same set.
+- [x] Replaced the hospital objective card with a clean live South Ward floor map. It derives walls and room labels from `hospitalLayout.ts`, keeps real door gaps open, tracks player and canonical next-objective positions, draws a route line and retains an accessible rounded distance label. Episode One keeps its existing quest/navigation UI.
+- [x] Preserved save compatibility: replacement beds keep the prior authored collision envelope; new medical dressing and decay layers add no checkpoint solids. `last-wave.episode2.checkpoint` remains version 1.
+- [x] Added desktop, portrait and short-landscape map behavior. Reduced motion removes target pulsing; compact devices retain fewer shadow lights/decay details.
+
+Asset selection limitation: Sketchfab confirms the proposed tris.blend bed as CC Attribution, but its official download requires an authenticated account and no file was supplied. The supplied free heyheythere sampler URL returned 404 while its parent currently exposes the paid full pack. Neither is deployed. The redesign uses the supplied operating-theatre source and its individual CC0 ward components instead.
+
+Verification on supported Node 22.23.4: `pnpm lint`, `pnpm typecheck`, **134/134 tests**, full and commercial production builds, scoped formatting, diff whitespace and **31/31 prepared hospital hashes** passed. The muted production Chrome flow passed **12/12 groups** with zero unexpected issues and closed its isolated browser. It verifies that Episode One has no ward map, the hospital map tracks a teleported player and advances targets, fault recovery still works with the expanded 23-container set, portrait/short-landscape/reduced-motion layouts fit, all clues/power/exit/save paths remain intact, and teardown is clean. Entry-room, procedure-bay, corridor, desktop-map, portrait-map and short-landscape captures were inspected. Diagnostic headless desktop timing was 20.94 ms mean / 25.80 ms p95 with 34 draw calls and 243 render components; this is not target-device acceptance. Final semantic review is **APPROVED** after checking `AssetListLoader` terminal-event semantics against the installed PlayCanvas 2.23.3 source.
+
+Remaining: the feasibility gate still requires representative phone/laptop frame time, memory and load time. Hospital grounds, Lantern Hub and later Episode Two zones remain out of scope.
+
 ## Episode Two South Ward interior prototype - 2026-11-27
 
 A bounded Episode Two prototype now continues from the completed Episode One blackout. It lazy-loads a 30 × 13 m South Ward interior, Clues 01–03, the free-order **Patient Unknown** investigation, a readable casebook, a facilities note, a harmless ward-light overload, security/service-door breakers, a keycard-gated exit and an honest end-of-slice card. No hospital grounds, Lantern Hub, multiplayer, backend or later clue is included. Ownership and reproduction details are in [EPISODE_02_SOUTH_WARD_HANDOFF.md](EPISODE_02_SOUTH_WARD_HANDOFF.md).

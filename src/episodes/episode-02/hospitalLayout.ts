@@ -140,6 +140,11 @@ export type PropPlacement = {
     /** Footprint centre on the floor. */
     readonly at: readonly [number, number];
     readonly yaw: number;
+    /** Optional ceiling/wall orientation for decorative models. */
+    readonly pitch?: number;
+    readonly roll?: number;
+    /** Stable authored collider when a replacement visual must not invalidate version-1 saves. */
+    readonly collisionSize?: Vector3Tuple;
     /** Lift above the floor (items resting on furniture). */
     readonly y?: number;
     /** Decorative only: no collision (small items resting on furniture). */
@@ -147,15 +152,23 @@ export type PropPlacement = {
 };
 
 export const HOSPITAL_PROPS: readonly PropPlacement[] = [
-    // Patient room: two made beds under the north wall, bedside tables and a visitor chair.
-    { id: 'bed', name: 'bed-017', at: [3.0, 1.35], yaw: 0 },
-    { id: 'bed', name: 'bed-018', at: [6.4, 1.35], yaw: 0 },
+    // Patient room: two clinical beds, bedside furniture and recently used monitoring equipment.
+    {
+        id: 'wardBedRaised',
+        name: 'bed-017',
+        at: [3.0, 1.35],
+        yaw: 0,
+        collisionSize: [1.07, 0.7, 2.1]
+    },
+    { id: 'wardBed', name: 'bed-018', at: [6.4, 1.35], yaw: 0, collisionSize: [1.07, 0.7, 2.1] },
+    { id: 'patientMonitor', name: 'patient-monitor', at: [1.35, 1.15], yaw: -12, decor: true },
+    { id: 'ivStand', name: 'patient-iv-stand', at: [4.25, 1.05], yaw: 12, decor: true },
+    { id: 'privacyCurtain', name: 'patient-curtain', at: [7.2, 1.9], yaw: 0, decor: true },
     { id: 'bedsideTable', name: 'bedside-left', at: [4.55, 0.55], yaw: 0 },
     { id: 'bedsideTable', name: 'bedside-right', at: [7.5, 0.55], yaw: 0 },
     { id: 'tableLamp', name: 'bedside-lamp', at: [4.55, 0.55], yaw: 0, y: 0.62, decor: true },
     { id: 'waitingChair', name: 'visitor-chair', at: [1.2, 3.9], yaw: 140 },
     { id: 'bin', name: 'patient-bin', at: [7.4, 4.4], yaw: 0 },
-    { id: 'plant', name: 'patient-plant', at: [0.75, 0.75], yaw: 0 },
     // Ward office: desk under the north wall, file cabinets along the east wall.
     { id: 'desk', name: 'ward-desk', at: [12.5, 0.65], yaw: 0 },
     { id: 'firstAid', name: 'ward-first-aid', at: [12.85, 0.65], yaw: 0, y: 0.78, decor: true },
@@ -173,13 +186,31 @@ export const HOSPITAL_PROPS: readonly PropPlacement[] = [
     { id: 'fileCabinet', name: 'maintenance-shelf-a', at: [8.6, 9.0], yaw: 90 },
     { id: 'fileCabinet', name: 'maintenance-shelf-b', at: [8.6, 10.1], yaw: 90 },
     { id: 'bin', name: 'maintenance-bin', at: [15.2, 9.0], yaw: 0 },
-    // Waiting bay (open to the corridor).
-    { id: 'waitingChair', name: 'waiting-chair-a', at: [1.6, 12.4], yaw: 180 },
-    { id: 'waitingChair', name: 'waiting-chair-b', at: [2.8, 12.4], yaw: 180 },
-    { id: 'waitingChair', name: 'waiting-chair-c', at: [4.0, 12.4], yaw: 180 },
-    { id: 'waitingChair', name: 'waiting-chair-d', at: [5.2, 12.4], yaw: 180 },
-    { id: 'plant', name: 'waiting-plant', at: [0.8, 8.9], yaw: 0 },
-    { id: 'wheelchair', name: 'wheelchair', at: [6.9, 10.4], yaw: 25 },
+    // Former waiting bay: an abandoned procedure station visible from the corridor.
+    { id: 'operatingTable', name: 'procedure-table', at: [4.0, 10.65], yaw: 0, decor: true },
+    { id: 'anaesthesiaMachine', name: 'procedure-anaesthesia', at: [6.5, 10.2], yaw: -18, decor: true },
+    { id: 'instrumentTrolley', name: 'procedure-trolley', at: [2.0, 10.35], yaw: 18, decor: true },
+    {
+        id: 'surgicalLamp',
+        name: 'procedure-surgical-lamp',
+        at: [4.0, 10.55],
+        yaw: 12,
+        pitch: 180,
+        y: HOSPITAL_CEILING - 0.08,
+        decor: true
+    },
+    {
+        id: 'theatreColumn',
+        name: 'procedure-service-column',
+        at: [6.25, 10.9],
+        yaw: -20,
+        pitch: 180,
+        y: HOSPITAL_CEILING - 0.08,
+        decor: true
+    },
+    { id: 'privacyCurtain', name: 'procedure-curtain', at: [1.25, 10.4], yaw: 0, decor: true },
+    { id: 'waitingChair', name: 'waiting-chair-abandoned', at: [6.7, 12.25], yaw: 155 },
+    { id: 'wheelchair', name: 'wheelchair', at: [0.85, 12.0], yaw: 25 },
     // Corridor dressing.
     { id: 'wheelchair', name: 'corridor-wheelchair', at: [26.5, 7.3], yaw: 90 },
     { id: 'bin', name: 'corridor-bin', at: [17.4, 7.6], yaw: 0 }
@@ -197,7 +228,7 @@ export const propFootprint = (id: HospitalModelId, yaw: number): Vector3Tuple =>
 };
 
 export const propSolid = (prop: PropPlacement): BoxDefinition => {
-    const size = propFootprint(prop.id, prop.yaw);
+    const size = prop.collisionSize ?? propFootprint(prop.id, prop.yaw);
     return { name: prop.name, position: [prop.at[0], (prop.y ?? 0) + size[1] / 2, prop.at[1]], size };
 };
 
@@ -213,6 +244,51 @@ export const NOTICE_BOARD: BoxDefinition = {
     name: 'maintenance-board',
     position: [6.3, 1.6, 5.14],
     size: [1.4, 0.9, 0.08]
+};
+
+export type HospitalStation = { readonly id: string; readonly label: string; readonly position: Vector3Tuple };
+const propStation = (name: string, id: string, label: string): HospitalStation => {
+    const prop = HOSPITAL_PROPS.find((item) => item.name === name);
+    if (!prop) throw new Error(`Missing hospital station prop: ${name}`);
+    return { id, label, position: [prop.at[0], 0.4, prop.at[1]] };
+};
+
+/** Canonical next-objective positions shared by navigation, the map and tests. */
+export const HOSPITAL_STATIONS: Record<string, HospitalStation> = {
+    wristband: propStation('bed-017', 'wristband', 'Patient 017 bed'),
+    file: propStation('ward-desk', 'file', 'Ward office'),
+    power: { id: 'power', label: 'Breaker panel', position: [12.0, 1.5, 12.78] },
+    recording: propStation('security-desk', 'recording', 'Security station'),
+    exit: { id: 'exit', label: 'Service exit', position: [29.9, 1.3, 6.5] }
+};
+
+export type HospitalMapDefinition = {
+    readonly bounds: { readonly x: readonly [number, number]; readonly z: readonly [number, number] };
+    readonly walls: readonly {
+        readonly x: number;
+        readonly z: number;
+        readonly width: number;
+        readonly depth: number;
+    }[];
+    readonly rooms: readonly { readonly label: string; readonly x: number; readonly z: number }[];
+};
+
+/** Floor-cut projection: lintels are excluded so every real doorway stays open on the HUD map. */
+export const HOSPITAL_MAP: HospitalMapDefinition = {
+    bounds: { x: [0, 30], z: [0, 13] },
+    walls: HOSPITAL_WALLS.filter(({ position }) => position[1] < 2).map(({ position, size }) => ({
+        x: position[0],
+        z: position[2],
+        width: size[0],
+        depth: size[2]
+    })),
+    rooms: [
+        { label: 'PATIENT 017', x: 4, z: 2.7 },
+        { label: 'WARD OFFICE', x: 12, z: 2.7 },
+        { label: 'SECURITY', x: 20, z: 2.7 },
+        { label: 'PROCEDURE', x: 4, z: 10.7 },
+        { label: 'MAINTENANCE', x: 12, z: 10.7 }
+    ]
 };
 
 export const HOSPITAL_SOLIDS: readonly BoxDefinition[] = [

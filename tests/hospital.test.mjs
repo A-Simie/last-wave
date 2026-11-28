@@ -76,8 +76,8 @@ test('South Ward clues are numbered, unique and keep observation separate from u
         assert.ok(clue.body.length > 2);
         const text = clueDescription(clue);
         assert.match(text, new RegExp(`CLUE 0${clue.number} OF 10`));
-        assert.match(text, /Observed:/);
-        assert.match(text, /Uncertain:/);
+        assert.match(text, /What you saw:/);
+        assert.match(text, /What doesn’t fit:/);
     }
     assert.equal(new Set(HOSPITAL_ITEMS.map(({ id }) => id)).size, HOSPITAL_ITEMS.length);
     assert.equal(HOSPITAL_ITEMS.filter(({ kind }) => kind === 'clue').length, 3);

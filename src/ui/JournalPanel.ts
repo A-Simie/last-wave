@@ -23,14 +23,14 @@ export class JournalPanel {
         this.root.innerHTML = `
             <div class="journal-heading">
                 <p class="eyebrow">Inventory</p>
-                <button type="button" data-journal-close>Close journal</button>
+                <button type="button" data-journal-close>Close</button>
             </div>
             <h2 id="journal-title">Clue journal</h2>
             <p id="journal-summary"></p>
             <p data-journal-empty>No clues collected yet. Inspect the amber signal box to find one.</p>
             <div class="journal-entries" data-journal-entries></div>
             <p class="journal-hint desktop-controls">J or Esc closes. Click the scene to resume play.</p>
-            <p class="journal-hint touch-controls">Close the journal to resume exploring.</p>
+            <p class="journal-hint touch-controls">Close to resume exploring.</p>
         `;
         this.summary = this.root.querySelector<HTMLElement>('#journal-summary')!;
         this.title = this.root.querySelector<HTMLElement>('#journal-title')!;
@@ -56,19 +56,12 @@ export class JournalPanel {
         const { items } = state;
         const belongings = items.filter((item) => item.kind === 'quest').length;
         const clues = items.length - belongings;
-        this.title.textContent =
-            episode === 2
-                ? belongings
-                    ? 'Casebook & items'
-                    : 'Casebook'
-                : belongings
-                  ? 'Bag & clue journal'
-                  : 'Clue journal';
+        this.title.textContent = episode === 2 ? 'Casebook' : belongings ? 'Bag & clue journal' : 'Clue journal';
         this.summary.textContent = `${clues} ${clues === 1 ? 'clue' : 'clues'} collected.${
             belongings
                 ? episode === 2
                     ? ` ${belongings} ${belongings === 1 ? 'item' : 'items'} collected.`
-                    : ` ${belongings} protected story ${belongings === 1 ? 'item' : 'items'}.`
+                    : ` ${belongings} ${belongings === 1 ? 'item' : 'items'} in your bag.`
                 : ''
         }`;
         this.empty.textContent = emptyHint;
@@ -83,7 +76,7 @@ export class JournalPanel {
                 title.textContent = item.title;
                 const source = document.createElement('p');
                 source.textContent = `${
-                    item.kind === 'quest' ? (episode === 2 ? 'Item · ' : 'Story item · ') : ''
+                    item.kind === 'quest' ? (episode === 2 ? 'Item · ' : 'Belongings · ') : ''
                 }Found at: ${item.source}`;
                 const description = document.createElement('p');
                 description.className = 'journal-description';

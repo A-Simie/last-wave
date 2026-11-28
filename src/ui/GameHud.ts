@@ -1,6 +1,7 @@
 import type { BeachAudioState } from '../episodes/episode-01/BeachAudio';
 import { EVACUATION_CALL, SEPARATION_CALL } from '../episodes/episode-01/wave';
 import type { WaveState } from '../episodes/episode-01/WaveProgress';
+import type { NavigationHint, NavigationMapDefinition } from '../scenes/FoundationScene';
 import type { ScreenPoint } from '../scenes/ScreenProjection';
 import type { InteractionState } from '../systems/InteractionSystem';
 import type { InventoryState } from '../systems/InventorySystem';
@@ -26,6 +27,16 @@ export class GameHud {
     private readonly eyebrow: HTMLElement;
     private readonly clueNotice: HTMLElement;
     private readonly navigation: HTMLElement;
+    private readonly wardMap: HTMLElement;
+    private readonly wardMapSvg: SVGSVGElement;
+    private readonly wardMapWalls: SVGGElement;
+    private readonly wardMapRooms: SVGGElement;
+    private readonly wardMapRoute: SVGLineElement;
+    private readonly wardMapPlayer: SVGCircleElement;
+    private readonly wardMapTarget: SVGCircleElement;
+    private readonly wardMapLabel: HTMLElement;
+    private readonly wardMapDistance: HTMLElement;
+    private currentMap: NavigationMapDefinition | null = null;
     private readonly waveCaption: HTMLElement;
     private waveKey = '';
     private hasTarget = false;
@@ -69,7 +80,7 @@ export class GameHud {
                                 <p class="desktop-controls"><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump</p>
                                 <p class="desktop-controls">Mouse to look · Scroll to zoom · <kbd>E</kbd> interact · <kbd>J</kbd> journal</p>
                                 <p class="touch-controls">Drag left to move, right to look. Drag farther to sprint. Double-tap right to jump.</p>
-                                <button type="button" data-reset>Restart café</button>
+                                <button type="button" data-reset>Restart the café</button>
                             </div>
                         </details>
                     </div>
@@ -85,6 +96,20 @@ export class GameHud {
                         <p class="objective" data-quest-objective></p>
                         <p class="quest-progress" data-quest-progress></p>
                         <p class="navigation-hint" data-navigation hidden></p>
+                        <div class="ward-map" data-ward-map hidden>
+                            <svg data-ward-map-svg role="img" aria-label="South Ward floor map">
+                                <g class="ward-map-walls" data-ward-map-walls></g>
+                                <g class="ward-map-rooms" data-ward-map-rooms></g>
+                                <line class="ward-map-route" data-ward-map-route />
+                                <circle class="ward-map-target" data-ward-map-target r="0.34" />
+                                <circle class="ward-map-player" data-ward-map-player r="0.3" />
+                            </svg>
+                            <div class="ward-map-next" aria-hidden="true">
+                                <span>Next</span>
+                                <strong data-ward-map-label></strong>
+                                <b data-ward-map-distance></b>
+                            </div>
+                        </div>
                         <p class="optional-quest" data-optional-quest hidden></p>
                     </div>
                 </section>
@@ -116,6 +141,15 @@ export class GameHud {
         this.eyebrow = this.root.querySelector<HTMLElement>('[data-mode]')!;
         this.clueNotice = this.root.querySelector<HTMLElement>('[data-clue-notice]')!;
         this.navigation = this.root.querySelector<HTMLElement>('[data-navigation]')!;
+        this.wardMap = this.root.querySelector<HTMLElement>('[data-ward-map]')!;
+        this.wardMapSvg = this.root.querySelector<SVGSVGElement>('[data-ward-map-svg]')!;
+        this.wardMapWalls = this.root.querySelector<SVGGElement>('[data-ward-map-walls]')!;
+        this.wardMapRooms = this.root.querySelector<SVGGElement>('[data-ward-map-rooms]')!;
+        this.wardMapRoute = this.root.querySelector<SVGLineElement>('[data-ward-map-route]')!;
+        this.wardMapPlayer = this.root.querySelector<SVGCircleElement>('[data-ward-map-player]')!;
+        this.wardMapTarget = this.root.querySelector<SVGCircleElement>('[data-ward-map-target]')!;
+        this.wardMapLabel = this.root.querySelector<HTMLElement>('[data-ward-map-label]')!;
+        this.wardMapDistance = this.root.querySelector<HTMLElement>('[data-ward-map-distance]')!;
         this.waveCaption = this.root.querySelector<HTMLElement>('[data-wave-caption]')!;
         this.interactButton.addEventListener('click', onInteract);
         this.resetButton.addEventListener('click', onReset);
@@ -195,13 +229,7 @@ export class GameHud {
 
     renderInventory({ items }: InventoryState, hospital = false) {
         const hasBelongings = items.some((item) => item.kind === 'quest');
-        const label = hospital
-            ? hasBelongings
-                ? 'Casebook / items'
-                : 'Casebook'
-            : hasBelongings
-              ? 'Bag / journal'
-              : 'Journal';
+        const label = hospital ? 'Casebook' : hasBelongings ? 'Bag & journal' : 'Journal';
         this.journalButton.textContent = `${label}${items.length ? ` (${items.length})` : ''}`;
         const latest = items.at(-1);
         this.clueNotice.hidden = !latest;
@@ -217,6 +245,12 @@ export class GameHud {
         this.root.dataset.ready = String(!started);
         this.storyButton.hidden = !state;
         this.storyButton.textContent = started ? 'Replay intro' : 'Play story';
+        this.resetButton.textContent =
+            area === 'hospital'
+                ? 'Restart the ward'
+                : area === 'beach-arrival'
+                  ? 'Restart the beach'
+                  : 'Restart the café';
         this.eyebrow.textContent =
             area === 'hospital'
                 ? 'Episode 02 · South Ward'
@@ -257,10 +291,53 @@ export class GameHud {
         if (this.waveCaption.textContent !== text) this.waveCaption.textContent = text;
     }
 
-    renderNavigation(hint: { label: string; distance: number } | null) {
+    private renderMapDefinition(definition: NavigationMapDefinition) {
+        const [x0, x1] = definition.bounds.x;
+        const [z0, z1] = definition.bounds.z;
+        this.wardMapSvg.setAttribute('viewBox', `${x0} ${z0} ${x1 - x0} ${z1 - z0}`);
+        const svg = 'http://www.w3.org/2000/svg';
+        this.wardMapWalls.replaceChildren(
+            ...definition.walls.map((wall) => {
+                const rect = document.createElementNS(svg, 'rect');
+                rect.setAttribute('x', String(wall.x - wall.width / 2));
+                rect.setAttribute('y', String(wall.z - wall.depth / 2));
+                rect.setAttribute('width', String(wall.width));
+                rect.setAttribute('height', String(wall.depth));
+                return rect;
+            })
+        );
+        this.wardMapRooms.replaceChildren(
+            ...definition.rooms.map((room) => {
+                const text = document.createElementNS(svg, 'text');
+                text.setAttribute('x', String(room.x));
+                text.setAttribute('y', String(room.z));
+                text.textContent = room.label;
+                return text;
+            })
+        );
+        this.currentMap = definition;
+    }
+
+    renderNavigation(hint: NavigationHint | null) {
         this.navigation.hidden = !hint;
         const text = hint ? `${hint.label} · ${hint.distance} m` : '';
         if (this.navigation.textContent !== text) this.navigation.textContent = text;
+        const map = hint?.map;
+        this.wardMap.hidden = !map;
+        if (!map || !hint) return;
+        if (this.currentMap !== map.definition) this.renderMapDefinition(map.definition);
+        const [px, pz] = map.player;
+        const [tx, tz] = map.target;
+        this.wardMapPlayer.setAttribute('cx', String(px));
+        this.wardMapPlayer.setAttribute('cy', String(pz));
+        this.wardMapTarget.setAttribute('cx', String(tx));
+        this.wardMapTarget.setAttribute('cy', String(tz));
+        this.wardMapRoute.setAttribute('x1', String(px));
+        this.wardMapRoute.setAttribute('y1', String(pz));
+        this.wardMapRoute.setAttribute('x2', String(tx));
+        this.wardMapRoute.setAttribute('y2', String(tz));
+        this.wardMapLabel.textContent = hint.label;
+        this.wardMapDistance.textContent = `${hint.distance} m`;
     }
 
     setCutsceneActive(active: boolean) {

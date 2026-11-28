@@ -88,8 +88,9 @@ export const loadHospitalAssets = async (app: AppBase): Promise<HospitalAssets> 
                 textures[surface][map] = texture;
             });
         });
-        // Do not fail fast: every started request must settle so catch can destroy every successful sibling
-        // before a retry creates another texture set.
+        // AssetListLoader calls back only after its internal loading set is empty: every model has emitted
+        // either load (with resource assigned) or error. allSettled then holds model cleanup until every texture
+        // request is terminal too, so releaseModels cannot race a successful sibling still loading.
         const results = await Promise.allSettled([modelsLoaded, ...textureLoads]);
         for (const result of results) if (result.status === 'rejected') throw result.reason;
     } catch (error) {

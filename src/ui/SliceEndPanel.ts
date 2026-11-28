@@ -13,8 +13,8 @@ export class SliceEndPanel {
             <img class="startup-brand" src="${import.meta.env.BASE_URL}assets/last-wave-logo.svg" width="360" height="103" alt="Last Wave" />
             <p class="eyebrow">Episode 02 · South Ward</p>
             <h2 id="slice-end-title">Daylight, and a city that should not be there</h2>
-            <p>You have three of ten clues, a damaged recorder and a way out. The hospital grounds, Lantern Hub
-                and the rest of Kiroween are the next parts to be built.</p>
+            <p>Three of ten clues, a damaged recorder and an open door behind you. Beyond the hospital grounds
+                the lanterns of Kiroween are already lit, and somewhere out there is Subject 018. To be continued.</p>
             <div class="wave-ending-actions">
                 <button type="button" data-slice-save>Save Episode 2 checkpoint</button>
                 <button type="button" data-slice-stay>Stay in the ward</button>

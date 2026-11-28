@@ -38,6 +38,27 @@ import { createMaterial as material, createStaticBox } from './primitives';
 import { ScreenProjection } from './ScreenProjection';
 import type { ScreenPoint } from './ScreenProjection';
 
+export type NavigationMapDefinition = {
+    readonly bounds: { readonly x: readonly [number, number]; readonly z: readonly [number, number] };
+    readonly walls: readonly {
+        readonly x: number;
+        readonly z: number;
+        readonly width: number;
+        readonly depth: number;
+    }[];
+    readonly rooms: readonly { readonly label: string; readonly x: number; readonly z: number }[];
+};
+
+export type NavigationHint = {
+    readonly label: string;
+    readonly distance: number;
+    readonly map?: {
+        readonly definition: NavigationMapDefinition;
+        readonly player: readonly [number, number];
+        readonly target: readonly [number, number];
+    };
+};
+
 export type FoundationScene = {
     interactions: InteractionSystem;
     dialogue: DialogueSystem;
@@ -52,7 +73,7 @@ export type FoundationScene = {
     cutscene: CutsceneSystem;
     present: (state: CutsceneState | null, steady: boolean) => void;
     update: (dt: number) => void;
-    getNavigation: () => { label: string; distance: number } | null;
+    getNavigation: () => NavigationHint | null;
     setControlsEnabled: (enabled: boolean, presentationPaused: boolean) => void;
     getSnapshot: () => FoundationSnapshot;
     getScreenAnchors: () => { speaker: ScreenPoint | null; interaction: ScreenPoint | null };

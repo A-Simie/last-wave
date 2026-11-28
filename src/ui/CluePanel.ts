@@ -27,16 +27,16 @@ export class CluePanel {
             </div>
             <h2 id="clue-title"></h2>
             <p class="clue-found" data-clue-found></p>
-            <div class="clue-document" data-clue-document role="group" aria-label="Readable text"></div>
+            <div class="clue-document" data-clue-document role="group" aria-label="Document text"></div>
             <p data-clue-summary></p>
             <dl class="clue-notes">
-                <dt>Observed</dt><dd data-clue-observed></dd>
-                <dt>Uncertain</dt><dd data-clue-uncertain></dd>
-                <dt>Next step</dt><dd data-clue-next></dd>
+                <dt>What you saw</dt><dd data-clue-observed></dd>
+                <dt>What doesn’t fit</dt><dd data-clue-uncertain></dd>
+                <dt>Where to look next</dt><dd data-clue-next></dd>
             </dl>
             <p class="clue-reaction" data-clue-reaction></p>
-            <p class="clue-hint desktop-controls">Enter or Esc closes. The clue stays in your journal (J).</p>
-            <p class="clue-hint touch-controls">The clue stays in your journal.</p>
+            <p class="clue-hint desktop-controls">Enter or Esc closes. This page stays in your casebook (J).</p>
+            <p class="clue-hint touch-controls">This page stays in your casebook.</p>
         `;
         this.closeButton = this.root.querySelector<HTMLButtonElement>('[data-clue-close]')!;
         this.root.addEventListener('cancel', this.onCancel);

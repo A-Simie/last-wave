@@ -199,6 +199,106 @@ input:focus-visible {
     color: #b9d7b8;
     font-size: 11px;
 }
+.ward-map {
+    width: 100%;
+}
+.ward-map svg {
+    display: block;
+    width: 100%;
+    aspect-ratio: 30 / 13;
+    overflow: visible;
+    border: 1px solid #d9c89d42;
+    border-radius: 7px;
+    background:
+        linear-gradient(#0c1716c9, #111c1aeb), repeating-linear-gradient(90deg, transparent 0 2.9%, #d9c89d0a 3% 3.2%);
+    box-shadow: inset 0 0 28px #0008;
+}
+.ward-map-walls rect {
+    fill: #d8d0bd;
+    opacity: 0.78;
+}
+.ward-map-rooms text {
+    fill: #9baaa3;
+    font-size: 0.44px;
+    font-weight: 650;
+    letter-spacing: 0.05em;
+    text-anchor: middle;
+    dominant-baseline: middle;
+}
+.ward-map-route {
+    stroke: #dcb66d;
+    stroke-width: 0.12;
+    stroke-dasharray: 0.35 0.28;
+    opacity: 0.55;
+}
+.ward-map-player {
+    fill: #d7f5ea;
+    stroke: #14352e;
+    stroke-width: 0.12;
+}
+.ward-map-target {
+    fill: #efad4e;
+    stroke: #fff0c7;
+    stroke-width: 0.1;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ward-map-pulse 1.7s ease-in-out infinite;
+}
+.ward-map-next {
+    display: grid;
+    grid-template-columns: max-content 1fr max-content;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 8px;
+    color: #f4e7c9;
+}
+.ward-map-next span {
+    color: #d3aa68;
+    font-size: 9px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+.ward-map-next strong {
+    overflow: hidden;
+    font-size: 12px;
+    font-weight: 620;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ward-map-next b {
+    color: #b8d3c8;
+    font-size: 11px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+.hud[data-area='hospital'] .quest-tracker {
+    width: min(390px, calc(100vw - 40px));
+    padding: 10px;
+    border-color: #d7c99a2e;
+    background: #101a18e8;
+    box-shadow: 0 12px 32px #0005;
+}
+.hud[data-area='hospital'] .quest-heading,
+.hud[data-area='hospital'] .objective,
+.hud[data-area='hospital'] .quest-progress,
+.hud[data-area='hospital'] [data-quest-status],
+.hud[data-area='hospital'] .optional-quest {
+    display: none;
+}
+.hud[data-area='hospital'] .navigation-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+@keyframes ward-map-pulse {
+    50% {
+        scale: 1.45;
+        opacity: 0.72;
+    }
+}
 .optional-quest {
     padding-top: 8px;
     border-top: 1px solid #fff2;
@@ -966,6 +1066,9 @@ input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .clue-panel.clue-reveal[open],
     .clue-panel.clue-reveal[open] .clue-document {
+        animation: none;
+    }
+    .ward-map-target {
         animation: none;
     }
 }

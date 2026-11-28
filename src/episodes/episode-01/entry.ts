@@ -11,7 +11,7 @@ export const BEACH_PASSES: InventoryItemDefinition = {
     title: 'Two beach day passes',
     source: 'Seafront Beach ticket booth',
     description:
-        'Admit You + Friend. Ten credits paid from the beach money on your phone. Keep the passes together for the entrance queue.\n\nA protected story item: your passes stay with you across checkpoints and beach arrival.'
+        'Admit You + Friend. Ten credits paid from the beach money on your phone. Keep the passes together for the entrance queue.\n\nThey stay with you when you save and load, and all the way onto the sand.'
 };
 
 export const OFFICER_CUTSCENE: CutsceneDefinition = {
@@ -145,7 +145,7 @@ export const ENTRY_LESSONS: readonly EntryLesson[] = [
     {
         id: 'look',
         title: 'Find your way',
-        text: 'Now turn the camera and look for the open doorway. These hints advance when you try the control.',
+        text: 'Now turn the camera and find the open doorway. Have a look around and we will move on.',
         desktop: 'Click the scene, then move your mouse to look around. Esc releases the mouse. Gamepad: right stick.',
         touch: 'Drag on the right half of the scene to look around.'
     },

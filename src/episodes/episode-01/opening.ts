@@ -47,7 +47,7 @@ export const STARTER_BAG: InventoryItemDefinition = {
     title: 'Bag & phone',
     source: 'Coffee shop table',
     description:
-        'Your everyday bag, with your phone safely tucked inside. The phone has 10 credits reserved for two beach day passes.\n\nA protected story item: it stays with you when you save and load a checkpoint.'
+        'Your everyday bag, with your phone safely tucked inside. The phone has 10 credits reserved for two beach day passes.\n\nIt stays with you when you save and load a checkpoint.'
 };
 
 export const OPENING_QUEST: QuestDefinition = {

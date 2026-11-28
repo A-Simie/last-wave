@@ -1,6 +1,6 @@
 # Last Wave — Architecture
 
-Updated **2026-11-27**. Runtime: **PlayCanvas 2.23.3 + TypeScript + Vite + pnpm**. Episode One ends at the recoverable blackout. The first Episode Two South Ward interior prototype is implemented; Lantern Hub and the measured two-zone feasibility gate are not.
+Updated **2026-11-28**. Runtime: **PlayCanvas 2.23.3 + TypeScript + Vite + pnpm**. Episode One ends at the recoverable blackout. Episode Two's redesigned South Ward interior and live floor map are implemented; Lantern Hub and the measured two-zone feasibility gate are not.
 
 ## Forest entry ownership
 
@@ -33,7 +33,7 @@ last-wave/
 │       ├── characters/              # Nine café rigs, four swimwear rigs, relaxed locomotion/story clips
 │       ├── animations/
 │       ├── environments/
-│       ├── hospital/                  # 13 South Ward props and eight prepared PBR maps
+│       ├── hospital/                  # 23 South Ward props and eight prepared PBR maps
 │       ├── props/tideline/          # 28 prepared, licensed prop GLBs
 │       ├── vehicles/                # Calibrated, licensed Porsche traffic GLB
 │       ├── credits.html             # Shipped art and media attribution
@@ -423,7 +423,7 @@ The single localStorage key is **`last-wave.checkpoint`**. New saves use version
 
 `AssetManager.ts` owns `loadPhysics`, `loadForestCharacters` and `loadGameAssets`. These return typed maps of loaded `ContainerResource` objects backed by the app registry. Forest startup preloads two rigs; local entry completes the **42-container** Episode One game set before synchronous scene construction. Reset, area transition and checkpoint loads reuse it. Prior S004 registry observations counted **564 assets**. Tideline observations are **130 bodies/colliders / 2,144 renders / 40 animations / 171 textures**; the beach has **92 bodies/colliders / 944 renders / 37 animations / four targets**. These are observations, not hard-coded limits.
 
-`HospitalAssets.ts` is a separate lazy boundary. It loads 13 hospital containers and eight scene surfaces only after the player chooses **Continue to Episode 2**. Every started model/texture request settles before failure cleanup; all attempted models and every successful sibling texture are then released before retry. This prevents undefined partial containers and late texture completions from leaking into the next attempt. Successful assets stay cached across South Ward reset/load and are released after the scene during application teardown. The prepared hospital set is 1,933,721 bytes and ships under both asset policies; `hospital.prepared.json`, `ASSET_LICENSES.md` and the shipped credits retain hashes and attribution.
+`HospitalAssets.ts` is a separate lazy boundary. It loads 23 hospital containers and eight scene surfaces only after the player chooses **Continue to Episode 2**. Every started model/texture request settles before failure cleanup; all attempted models and every successful sibling texture are then released before retry. This prevents undefined partial containers and late texture completions from leaking into the next attempt. Successful assets stay cached across South Ward reset/load and are released after the scene during application teardown. The prepared hospital set is 2,248,865 bytes and ships under both asset policies; `hospital.prepared.json`, `ASSET_LICENSES.md` and the shipped credits retain hashes, exact source/CDN URLs and the catalogue's AI-assistance disclosure.
 
 Repeated city replacement retained **12,026,396 vertex bytes / 2,207,796 index bytes**, disposing retired traffic/steering/paint resources. Repeated beach replay/recovery retained **93 persistent textures / 538 geometry buffers / 10,302,532 vertex bytes / 1,923,324 index bytes**. Engine skin palettes and dynamic batches can be recreated/repartitioned on root activation. Recovery checks therefore verify persistent texture identity, live palette ownership and geometry memory rather than requiring transient total buffer counts to match.
 
@@ -439,11 +439,13 @@ All 30 originally supplied files remain byte-preserved in `asset-library/catalog
 
 `HospitalScene.ts` composes the existing player/controller/camera, interaction, inventory, quest and projection systems around a South Ward-specific runtime. It returns the shared `FoundationScene` surface so `Game.ts` can keep one lifecycle coordinator; its `hospital` extension supplies clue-view state, breaker state, completion and Episode Two snapshots. The temporary `StreetEntryProgress` instance exists only to satisfy that shared surface and grants no Episode One progress. Do not widen this adapter for later zones without first defining a small episode-neutral scene contract.
 
+`FoundationScene.NavigationHint` keeps Episode One's label/distance contract and adds an optional map payload: one immutable definition plus live player/target x-z coordinates. South Ward attaches `HOSPITAL_MAP`, rounds distance at the scene boundary and updates only marker/route SVG attributes each frame. `GameHud` constructs wall/room SVG nodes once per definition, hides the narrative quest copy only for `data-area='hospital'`, keeps a text status for assistive technology and leaves every Episode One card unchanged. Reduced motion disables the target pulse.
+
 South Ward ownership is split as follows:
 
 - `hospital.ts` owns Clues 01–03, inspectable items, interaction IDs and the free-order **Patient Unknown** quest.
-- `hospitalLayout.ts` owns the 30 × 13 m interior shell, doorways, props, solids, spawn, checkpoint-valid positions and the invisible threshold behind the unbuilt exterior. Rendering and persistence consume the same geometry data.
-- `HospitalWard.ts` owns shell/prop rendering, lights, readable signs, security footage, world interactions, the breaker panel and service-door animation. It accepts the exit only after every non-exit objective is complete; the threshold keeps the player on supported ward geometry after the door opens.
+- `hospitalLayout.ts` owns the 30 × 13 m interior shell, doorways, props, solids, spawn, checkpoint-valid positions, the invisible threshold behind the unbuilt exterior, canonical objective stations and the floor-cut map definition. Map walls are derived from floor-height collision walls, excluding lintels so real door gaps remain open. Rendering, persistence and navigation consume the same layout data.
+- `HospitalWard.ts` owns shell/prop rendering, high barred windows, directional daylight, decay layers, clinical/procedure dressing, live patient/security screens, room lights, world interactions, the breaker panel and service-door animation. It accepts the exit only after every non-exit objective is complete; the threshold keeps the player on supported ward geometry after the door opens.
 - `hospitalPower.ts` owns canonical security/service-door state; the ward-light switch overloads without changing saved state.
 - `ClueViewer.ts` owns modal clue presentation state. `CluePanel.ts` renders accessible text, reduced-motion behavior and keyboard/touch close controls. Shared HUD/journal rendering receives Episode Two context so quest items read as casebook items rather than Episode One bag contents.
 - `interiorLighting.ts` reference-counts app-wide ambient/fog overrides because replacement constructs a new hospital scene before destroying the old one.
