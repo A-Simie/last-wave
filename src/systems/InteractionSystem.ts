@@ -88,6 +88,13 @@ export class InteractionSystem extends Script {
         this.onStateChange?.(this.state);
     }
 
+    /** Shows a short HUD message (for example the result of a gated interaction). */
+    say(message: string) {
+        this.message = message;
+        this.messageTime = 4;
+        this.onStateChange?.(this.state);
+    }
+
     setSuspended(suspended: boolean) {
         if (this.suspended === suspended) return;
         this.suspended = suspended;

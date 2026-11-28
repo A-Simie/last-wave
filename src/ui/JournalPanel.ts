@@ -42,7 +42,11 @@ export class JournalPanel {
         document.body.append(this.root);
     }
 
-    render(state: InventoryState | null) {
+    render(
+        state: InventoryState | null,
+        emptyHint = 'No clues collected yet. Inspect the amber signal box to find one.',
+        episode: 1 | 2 = 1
+    ) {
         if (!state) {
             this.root.close();
             this.entries.replaceChildren();
@@ -52,8 +56,22 @@ export class JournalPanel {
         const { items } = state;
         const belongings = items.filter((item) => item.kind === 'quest').length;
         const clues = items.length - belongings;
-        this.title.textContent = belongings ? 'Bag & clue journal' : 'Clue journal';
-        this.summary.textContent = `${clues} ${clues === 1 ? 'clue' : 'clues'} collected.${belongings ? ` ${belongings} protected story item.` : ''}`;
+        this.title.textContent =
+            episode === 2
+                ? belongings
+                    ? 'Casebook & items'
+                    : 'Casebook'
+                : belongings
+                  ? 'Bag & clue journal'
+                  : 'Clue journal';
+        this.summary.textContent = `${clues} ${clues === 1 ? 'clue' : 'clues'} collected.${
+            belongings
+                ? episode === 2
+                    ? ` ${belongings} ${belongings === 1 ? 'item' : 'items'} collected.`
+                    : ` ${belongings} protected story ${belongings === 1 ? 'item' : 'items'}.`
+                : ''
+        }`;
+        this.empty.textContent = emptyHint;
         this.empty.hidden = items.length !== 0;
         this.entries.hidden = items.length === 0;
         this.entries.replaceChildren(
@@ -64,7 +82,9 @@ export class JournalPanel {
                 const title = document.createElement('h3');
                 title.textContent = item.title;
                 const source = document.createElement('p');
-                source.textContent = `${item.kind === 'quest' ? 'Story item · ' : ''}Found at: ${item.source}`;
+                source.textContent = `${
+                    item.kind === 'quest' ? (episode === 2 ? 'Item · ' : 'Story item · ') : ''
+                }Found at: ${item.source}`;
                 const description = document.createElement('p');
                 description.className = 'journal-description';
                 description.textContent = item.description;

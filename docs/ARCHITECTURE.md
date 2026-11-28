@@ -1,6 +1,6 @@
 # Last Wave — Architecture
 
-Updated **2026-11-16**. Runtime: **PlayCanvas 2.23.3 + TypeScript + Vite + pnpm**. Current story milestone: **LW-S004 — Wave, panic, and blackout**. LW-UI001 adds a forest entry presentation before gameplay.
+Updated **2026-11-27**. Runtime: **PlayCanvas 2.23.3 + TypeScript + Vite + pnpm**. Episode One ends at the recoverable blackout. The first Episode Two South Ward interior prototype is implemented; Lantern Hub and the measured two-zone feasibility gate are not.
 
 ## Forest entry ownership
 
@@ -33,6 +33,7 @@ last-wave/
 │       ├── characters/              # Nine café rigs, four swimwear rigs, relaxed locomotion/story clips
 │       ├── animations/
 │       ├── environments/
+│       ├── hospital/                  # 13 South Ward props and eight prepared PBR maps
 │       ├── props/tideline/          # 28 prepared, licensed prop GLBs
 │       ├── vehicles/                # Calibrated, licensed Porsche traffic GLB
 │       ├── credits.html             # Shipped art and media attribution
@@ -44,7 +45,8 @@ last-wave/
 │   ├── core/
 │   │   ├── Game.ts                   # Native AppBase bootstrap, background/input/UI coordination, teardown
 │   │   ├── SceneManager.ts           # Stages and commits scene-root replacement
-│   │   └── AssetManager.ts           # Ammo and registry-backed prop/character/vehicle preload
+│   │   ├── AssetManager.ts           # Ammo and registry-backed Episode One preload
+│   │   └── HospitalAssets.ts         # Lazy retry-safe South Ward models and surfaces
 │   ├── player/
 │   │   ├── PlayerController.ts       # Stock controller adapter and ledge probes
 │   │   ├── PlayerAnimation.ts        # Post-physics locomotion, grounding and smooth visual height
@@ -68,7 +70,16 @@ last-wave/
 │   │   ├── createModelInstance.ts    # Calibrated, shared-container visual instances
 │   │   ├── ScreenProjection.ts       # Active-camera world-to-screen anchors
 │   │   ├── createCanvasPanel.ts      # Owned, redrawable canvas texture/material
-│   │   └── createTextSign.ts          # Static canvas-texture signs
+│   │   ├── createTextSign.ts         # Static canvas-texture signs
+│   │   ├── HospitalScene.ts          # South Ward player/systems/runtime composition
+│   │   └── interiorLighting.ts       # Reference-counted app-wide interior light/fog override
+│   ├── episodes/episode-02/
+│   │   ├── hospital.ts               # Clues 01–03, items, targets and free-order quest
+│   │   ├── hospitalLayout.ts         # Interior geometry, props, solids and save validation
+│   │   ├── hospitalPower.ts          # Breaker state and canonical persisted circuits
+│   │   ├── HospitalState.ts          # Separate version-1 Episode Two checkpoint
+│   │   ├── HospitalWard.ts           # South Ward rendering, interactions and exit puzzle
+│   │   └── ClueViewer.ts             # Readable clue modal state
 │   ├── episodes/episode-01/
 │   │   ├── opening.ts                # Source-based opening, conversations, bag, quest
 │   │   ├── openingLayout.ts          # Story station geometry, route and camera shots
@@ -112,13 +123,16 @@ last-wave/
 │   │   ├── TutorialPanel.ts
 │   │   ├── TransitionPanel.ts
 │   │   ├── WaveEndPanel.ts
-│   │   └── game.css
+│   │   ├── game.css                  # Shared responsive/modal presentation
+│   │   ├── CluePanel.ts              # Episode Two readable evidence view
+│   │   └── SliceEndPanel.ts           # Honest South Ward prototype boundary
 │   ├── data/
 │   │   ├── foundation.ts             # Layout and interaction definitions
 │   │   ├── cafeModels.ts             # Per-asset vertex bounds, scale, pivot and facing
 │   │   ├── characterModels.ts        # Rig calibration, clip catalogs and animated support heights
 │   │   ├── locomotion.ts             # Measured clip speeds and gait hysteresis
 │   │   ├── vehicleModels.ts          # Porsche calibration, wheels, driver fit and paint palette
+│   │   ├── hospitalModels.ts         # South Ward prop bounds, scale and surface sets
 │   │   ├── modelTuning.ts            # Shared uniform calibration calculations
 │   │   ├── dialogues.ts              # Progress-aware guide conversations
 │   │   ├── quests.ts                 # Authored objectives and completion events
@@ -148,6 +162,7 @@ last-wave/
 │   ├── companion-route.test.mjs       # Corner progress and continuous static-route clearance
 │   ├── beach.test.mjs                 # Free-order progress, v4 migration and beach navigation
 │   ├── wave.test.mjs                  # Ordered warning/evacuation, blackout timing and v5 boundaries
+│   ├── hospital.test.mjs              # South Ward clues, layout, power and separate save slot
 │   ├── world-layout.test.mjs          # Expanded geometry and historical-position migration
 │   └── scene-manager.test.mjs         # Staging, rollback, reentrancy, destruction
 ├── package.json / pnpm-lock.yaml
@@ -402,11 +417,13 @@ The single localStorage key is **`last-wave.checkpoint`**. New saves use version
 
 `CheckpointPanel` is a native modal with slot timestamp/progress, missing/invalid/incompatible/storage feedback, and save/load/delete controls. P or the HUD opens it; P, Escape, or **Close** closes it. Load stays open to show the result and keep controls suspended. The menu follows the same exclusive input/focus policy as dialogue and journal, scrolls within short viewports, and retains ≥44 px buttons. `Game.ts` coordinates actions, binds restored HUD state, and handles scene-failure feedback.
 
-`pnpm test` runs **126 tests**, including forest timeline/captions, deployed soundtrack integrity/voice/scare metadata, eye-origin bat paths, doorway clearance, all six discovery orders/eight subsets, v1–v5 migration/invariants, historical geometry, ordered wave gates/blackout timing, candidate rollback and navigation regressions. Scene tests use real Engine entities with a minimal enabled application root; browser acceptance exercises rendering, joint animation, decoded media, physics, input, restoration and teardown. Commands and evidence are in [TASKS.md](TASKS.md).
+`pnpm test` runs **134 tests**, including forest timeline/captions, deployed soundtrack integrity/voice/scare metadata, eye-origin bat paths, doorway clearance, all six beach-discovery orders/eight subsets, South Ward clue/power/layout/checkpoint invariants, v1–v5 Episode One migration/invariants, historical geometry, ordered wave gates/blackout timing, candidate rollback and navigation regressions. Scene tests use real Engine entities with a minimal enabled application root; browser acceptance exercises rendering, joint animation, decoded media, physics, input, restoration and teardown. Commands and evidence are in [TASKS.md](TASKS.md).
 
 ## Asset and content boundaries
 
-`AssetManager.ts` owns `loadPhysics`, `loadForestCharacters` and `loadGameAssets`. These return typed maps of loaded `ContainerResource` objects backed by the app registry. Forest startup preloads two rigs; local entry completes the **42-container** game set before synchronous scene construction. Reset, area transition and checkpoint loads reuse it. Prior S004 registry observations counted **564 assets**. Tideline observations are **130 bodies/colliders / 2,144 renders / 40 animations / 171 textures**; the beach has **92 bodies/colliders / 944 renders / 37 animations / four targets**. These are observations, not hard-coded limits.
+`AssetManager.ts` owns `loadPhysics`, `loadForestCharacters` and `loadGameAssets`. These return typed maps of loaded `ContainerResource` objects backed by the app registry. Forest startup preloads two rigs; local entry completes the **42-container** Episode One game set before synchronous scene construction. Reset, area transition and checkpoint loads reuse it. Prior S004 registry observations counted **564 assets**. Tideline observations are **130 bodies/colliders / 2,144 renders / 40 animations / 171 textures**; the beach has **92 bodies/colliders / 944 renders / 37 animations / four targets**. These are observations, not hard-coded limits.
+
+`HospitalAssets.ts` is a separate lazy boundary. It loads 13 hospital containers and eight scene surfaces only after the player chooses **Continue to Episode 2**. Every started model/texture request settles before failure cleanup; all attempted models and every successful sibling texture are then released before retry. This prevents undefined partial containers and late texture completions from leaking into the next attempt. Successful assets stay cached across South Ward reset/load and are released after the scene during application teardown. The prepared hospital set is 1,933,721 bytes and ships under both asset policies; `hospital.prepared.json`, `ASSET_LICENSES.md` and the shipped credits retain hashes and attribution.
 
 Repeated city replacement retained **12,026,396 vertex bytes / 2,207,796 index bytes**, disposing retired traffic/steering/paint resources. Repeated beach replay/recovery retained **93 persistent textures / 538 geometry buffers / 10,302,532 vertex bytes / 1,923,324 index bytes**. Engine skin palettes and dynamic batches can be recreated/repartitioned on root activation. Recovery checks therefore verify persistent texture identity, live palette ownership and geometry memory rather than requiring transient total buffer counts to match.
 
@@ -416,16 +433,48 @@ The 28 props total **1,741,332 bytes**; nine café characters **19,147,644**; fo
 
 All 30 originally supplied files remain byte-preserved in `asset-library/catalog.json` destinations. Preparation scripts/manifests track source archives, calibrated models, appearance/animation variants and media. Café/beach preparation share `casual_animation.py`; `beach_clothing.py` fits skinned swimwear. `prepare-traffic-assets.mjs` and `traffic-{preparation,inspection}.json` record the Porsche adaptation, with its original and attribution under `asset-library/source/`. `video/preparation.json` keeps the attribution URL and a separate original-file size/SHA-256 record. Downloaded packs must be restored before offline regeneration; normal Vite builds only need prepared runtime files. See `asset-library/README.md` and `public/assets/README.md`.
 
+## Episode Two South Ward prototype
+
+`Game.ts` exposes **Continue to Episode 2** only from a completed Episode One blackout. It lazily loads the hospital asset set, stages a black **Waking up** handoff and commits `HospitalScene` through the same rollback-safe `SceneManager`. Retry/back keeps the Episode One ending. The wave ending is hidden while the checkpoint menu is open and restored after close, preventing a newly loaded after-blackout ending from covering the menu with a second modal dialog.
+
+`HospitalScene.ts` composes the existing player/controller/camera, interaction, inventory, quest and projection systems around a South Ward-specific runtime. It returns the shared `FoundationScene` surface so `Game.ts` can keep one lifecycle coordinator; its `hospital` extension supplies clue-view state, breaker state, completion and Episode Two snapshots. The temporary `StreetEntryProgress` instance exists only to satisfy that shared surface and grants no Episode One progress. Do not widen this adapter for later zones without first defining a small episode-neutral scene contract.
+
+South Ward ownership is split as follows:
+
+- `hospital.ts` owns Clues 01–03, inspectable items, interaction IDs and the free-order **Patient Unknown** quest.
+- `hospitalLayout.ts` owns the 30 × 13 m interior shell, doorways, props, solids, spawn, checkpoint-valid positions and the invisible threshold behind the unbuilt exterior. Rendering and persistence consume the same geometry data.
+- `HospitalWard.ts` owns shell/prop rendering, lights, readable signs, security footage, world interactions, the breaker panel and service-door animation. It accepts the exit only after every non-exit objective is complete; the threshold keeps the player on supported ward geometry after the door opens.
+- `hospitalPower.ts` owns canonical security/service-door state; the ward-light switch overloads without changing saved state.
+- `ClueViewer.ts` owns modal clue presentation state. `CluePanel.ts` renders accessible text, reduced-motion behavior and keyboard/touch close controls. Shared HUD/journal rendering receives Episode Two context so quest items read as casebook items rather than Episode One bag contents.
+- `interiorLighting.ts` reference-counts app-wide ambient/fog overrides because replacement constructs a new hospital scene before destroying the old one.
+- `HospitalState.ts` owns the separate checkpoint contract. Version 1 is stored under `last-wave.episode2.checkpoint`; Episode One remains version 5 under `last-wave.checkpoint`.
+
+The Episode Two snapshot currently accepts only `sceneId: 'hospital'`, `area: 'south-ward'`, one safe player position, the hospital quest, six known inventory items and the two canonical breaker IDs. Evidence/objective, power/recording and exit/keycard invariants are validated together. Saving, loading, deleting, restart and completed-slice recovery use only the Episode Two slot. Entry from a fresh state requires an Episode One `after-blackout` snapshot; an existing valid Episode Two slot resumes instead.
+
 ## Future structure
 
-These are reserved responsibilities, not implemented systems:
+These responsibilities remain reserved and unimplemented:
 
-| Location                                                          | First feature that should introduce it     |
-| ----------------------------------------------------------------- | ------------------------------------------ |
-| `episodes/episode-01/{CoffeeShop,Beach,Hospital,KiroweenCity}.ts` | The corresponding approved scene milestone |
-| `networking/`                                                     | A Colyseus shared-session proof            |
+| Location                                                                     | First feature that should introduce it                  |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `episodes/episode-02/{LanternHub,TransitGardens,CanalWorks,CrownHeights}.ts` | The approved feasibility slice, then each later zone    |
+| `episodes/episode-02/FestivalGrounds.ts`                                     | The approved Episode Two finale                         |
+| `episodes/episode-02/{clues,quests,zones}.ts`                                | Shared data only when a second zone proves the boundary |
+| `networking/`                                                                | A Colyseus shared-session proof (adapter only)          |
 
-Future persistence uses NestJS/PostgreSQL outside browser rendering. The foundation hosts the opening story prototype; complete episode scenes, backend persistence, and multiplayer remain subsequent work. See [TASKS.md](TASKS.md) for verification status.
+Hospital and Kiroween City belong to Episode Two. Episode One (`episodes/episode-01/`) still ends at the implemented after-blackout screen. The South Ward prototype is the only implemented Episode Two area; hospital grounds, Lantern Hub and all later zones remain absent.
+
+### Episode 2 zones
+
+Each later zone is planned as its own scene built through `SceneManager`: lazy/preloaded assets, validated snapshot, rollback on failure and scene-owned resource release. A zone footprint stays within the proven 320 × 240 m, with a non-walkable backdrop for the wider wooded city. Zones join through short black or tram-ride handoffs modeled on the beach admission and hospital handoffs. Sizes and populations remain targets until the complete South Ward plus Lantern Hub slice is measured on a representative phone and laptop. See [EPISODE_02_STORY_DRAFT.md](EPISODE_02_STORY_DRAFT.md) for the proposal.
+
+### Episode 2 service boundary
+
+- **Local checkpoint.** The separate South Ward version-1 slot is now implemented. Do not widen Episode One version 5. A later zone contract must migrate the Episode Two slot deliberately while preserving valid South Ward saves and the independent Episode One ending.
+- **Separate services.** Colyseus (real-time sessions, matchmaking, reconnect, chat/report/block), NestJS (API) and PostgreSQL (accounts, saved characters, quest/inventory persistence, approved preferences) remain server-side services outside the browser bundle. The browser reaches them only through typed adapters that mirror the optional account adapter. The client holds no secrets or database access, and a failed or absent service must degrade to local single-player.
+- **Not implemented.** `package.json` has no Colyseus, NestJS or PostgreSQL dependency, and `src/networking/` holds only a reservation README.
+
+The foundation still owns Episode One. South Ward is a bounded Episode Two prototype; complete Episode Two scenes, backend persistence and multiplayer remain subsequent work. See [TASKS.md](TASKS.md) for verification status.
 
 ## API sources consulted
 

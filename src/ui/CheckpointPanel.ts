@@ -3,6 +3,9 @@ import { SIGNAL_CHECK_QUEST } from '../data/quests';
 import { BEACH_QUEST } from '../episodes/episode-01/beach';
 import { BEACH_PASSES, ENTRY_QUEST } from '../episodes/episode-01/entry';
 import { OPENING_QUEST, STARTER_BAG } from '../episodes/episode-01/opening';
+import { CLUE_TOTAL, HOSPITAL_CLUES, HOSPITAL_QUEST } from '../episodes/episode-02/hospital';
+import type { HospitalSaveResult, HospitalSnapshot } from '../episodes/episode-02/HospitalState';
+import type { FoundationSnapshot } from '../scenes/FoundationState';
 import type { SaveResult } from '../systems/SaveSystem';
 
 const SLOT_MESSAGES = {
@@ -46,7 +49,8 @@ export class CheckpointPanel {
             </div>
             <h2 id="checkpoint-title">Save / load</h2>
             <p id="checkpoint-policy">One checkpoint for this site in this browser. Saving replaces it.
-                Resetting or reloading starts a fresh area; load to restore your saved progress.</p>
+                Resetting or reloading starts a fresh area; load to restore your saved progress.
+                <span data-checkpoint-policy-episode></span></p>
             <section class="checkpoint-slot" aria-label="Saved checkpoint">
                 <h3 data-checkpoint-area>Episode 01</h3>
                 <p data-checkpoint-summary></p>
@@ -75,7 +79,7 @@ export class CheckpointPanel {
         document.body.append(this.root);
     }
 
-    render(slot: SaveResult | null, message = '') {
+    render(slot: SaveResult | HospitalSaveResult | null, message = '', episode: 1 | 2 = 1) {
         if (!slot) {
             this.root.close();
             return;
@@ -84,8 +88,19 @@ export class CheckpointPanel {
         this.root.dataset.status = slot.status;
         this.loadButton.disabled = slot.status !== 'ready';
         this.deleteButton.disabled = slot.status === 'missing' || slot.status === 'unavailable';
-        if (slot.status === 'ready') {
-            const { savedAt, state } = slot.save;
+        this.root.querySelector('[data-checkpoint-policy-episode]')!.textContent =
+            episode === 2
+                ? 'Episode 2 has its own checkpoint, separate from your Episode 1 save.'
+                : 'Episode 1 checkpoint. Episode 2 keeps a separate one.';
+        if (slot.status === 'ready' && slot.save.state.sceneId === 'hospital') {
+            const { savedAt } = slot.save;
+            const state = slot.save.state as HospitalSnapshot;
+            const clues = state.inventory.itemIds.filter((id) => HOSPITAL_CLUES.some((clue) => clue.id === id)).length;
+            this.root.querySelector('[data-checkpoint-area]')!.textContent = 'Episode 02 · South Ward';
+            this.summary.textContent = `Saved ${new Date(savedAt).toLocaleString()}. ${state.quest.completedObjectiveIds.length} / ${HOSPITAL_QUEST.objectives.length} objectives · ${clues} of ${CLUE_TOTAL} casebook clues.`;
+        } else if (slot.status === 'ready') {
+            const { savedAt } = slot.save;
+            const state = slot.save.state as FoundationSnapshot;
             const hasBag = state.inventory.itemIds.includes(STARTER_BAG.id);
             const clues = Number(state.inventory.itemIds.includes(SIGNAL_BOX_NOTE.id));
             const opening = state.opening.completedObjectiveIds.length;
@@ -101,7 +116,8 @@ export class CheckpointPanel {
             if (state.wave === 'after-blackout')
                 this.summary.textContent += ' Opens at the blackout ending, with replay available.';
         } else {
-            this.root.querySelector('[data-checkpoint-area]')!.textContent = 'Episode 01';
+            this.root.querySelector('[data-checkpoint-area]')!.textContent =
+                episode === 2 ? 'Episode 02' : 'Episode 01';
             this.summary.textContent = SLOT_MESSAGES[slot.status];
         }
         this.feedback.textContent = message;

@@ -33,6 +33,7 @@ import { QuestSystem } from '../systems/QuestSystem';
 
 import { FOUNDATION_SCENE_ID, isFoundationSnapshot } from './FoundationState';
 import type { FoundationSnapshot } from './FoundationState';
+import type { HospitalRuntime } from './HospitalScene';
 import { createMaterial as material, createStaticBox } from './primitives';
 import { ScreenProjection } from './ScreenProjection';
 import type { ScreenPoint } from './ScreenProjection';
@@ -42,7 +43,9 @@ export type FoundationScene = {
     dialogue: DialogueSystem;
     quest: QuestSystem;
     inventory: InventorySystem;
-    area: FoundationSnapshot['area'];
+    area: FoundationSnapshot['area'] | 'hospital';
+    /** Episode 2 South Ward runtime; null in every Episode 1 area. */
+    hospital: HospitalRuntime | null;
     opening: ReturnType<typeof createOpeningPrototype> | null;
     beach: ReturnType<typeof createBeachArrival> | null;
     entry: StreetEntryProgress;
@@ -238,6 +241,7 @@ export const createFoundationScene = (
         inventory,
         opening,
         beach,
+        hospital: null,
         area,
         entry,
         cutscene,

@@ -593,6 +593,7 @@ input:focus-visible {
 
 .dialogue-panel,
 .journal-panel,
+.clue-panel,
 .checkpoint-panel,
 .tutorial-panel {
     width: min(560px, calc(100% - 24px));
@@ -607,6 +608,7 @@ input:focus-visible {
 }
 .dialogue-panel::backdrop,
 .journal-panel::backdrop,
+.clue-panel::backdrop,
 .checkpoint-panel::backdrop,
 .tutorial-panel::backdrop {
     background: #040c0aa8;
@@ -879,4 +881,100 @@ input:focus-visible {
         bottom: 70px;
         font-size: 12px;
     }
+}
+
+/* Episode 2 · clue discovery view */
+.clue-panel {
+    border-color: #8fd0b866;
+    background: #101c19;
+}
+.clue-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.clue-panel h2 {
+    margin: 14px 0 4px;
+    font-size: 25px;
+}
+.clue-found {
+    margin: 0 0 14px;
+    color: #a9c9be;
+    font-size: 13px;
+}
+.clue-document {
+    padding: 14px 16px;
+    margin: 0 0 14px;
+    border: 1px solid #dfe9e233;
+    border-radius: 6px;
+    background: #e8e6d8;
+    color: #1c211f;
+    font:
+        13px/1.5 ui-monospace,
+        'SFMono-Regular',
+        Consolas,
+        monospace;
+    letter-spacing: 0.02em;
+}
+.clue-document p {
+    margin: 0 0 4px;
+    color: inherit;
+}
+.clue-notes {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 6px 14px;
+    margin: 14px 0;
+    font-size: 14px;
+}
+.clue-notes dt {
+    color: #f2d5a6;
+    font-weight: 600;
+}
+.clue-notes dd {
+    margin: 0;
+    color: #e3e9e1;
+}
+.clue-reaction {
+    color: #bfe3d2;
+    font-style: italic;
+}
+.clue-hint {
+    margin-top: 14px;
+    font-size: 12px;
+}
+.clue-panel.clue-reveal[open] {
+    animation: clue-rise 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.clue-panel.clue-reveal[open] .clue-document {
+    animation: clue-turn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transform-origin: 50% 100%;
+}
+@keyframes clue-rise {
+    from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.97);
+    }
+}
+@keyframes clue-turn {
+    from {
+        transform: perspective(700px) rotateX(-38deg) rotateY(14deg);
+        opacity: 0.4;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .clue-panel.clue-reveal[open],
+    .clue-panel.clue-reveal[open] .clue-document {
+        animation: none;
+    }
+}
+.wave-ending [data-wave-continue] {
+    grid-column: 1 / -1;
+    background: #f0d6ad;
+    color: #1d2d27;
+}
+.slice-end h2 {
+    font-size: 24px;
+    font-weight: 600;
 }

@@ -144,7 +144,7 @@ export class GameHud {
         );
     }
 
-    renderQuest(state: QuestState, openingPrompt = false) {
+    renderQuest(state: QuestState, openingPrompt = false, anyOrderProgress = 'beach moments shared') {
         this.quest.dataset.status = state.status;
         this.quest.dataset.order = state.order;
         this.questTitle.textContent = state.title;
@@ -164,7 +164,7 @@ export class GameHud {
                   : state.order === 'any'
                     ? state.remainingObjectives.map(({ text }) => text).join(' · ')
                     : state.objective.text;
-        this.questProgress.textContent = `${state.completedCount} / ${state.totalCount} ${state.order === 'any' ? 'beach moments shared' : 'objectives complete'}`;
+        this.questProgress.textContent = `${state.completedCount} / ${state.totalCount} ${state.order === 'any' ? anyOrderProgress : 'objectives complete'}`;
     }
 
     renderBeachAudio(state: BeachAudioState | null) {
@@ -193,17 +193,24 @@ export class GameHud {
             : '';
     }
 
-    renderInventory({ items }: InventoryState) {
+    renderInventory({ items }: InventoryState, hospital = false) {
         const hasBelongings = items.some((item) => item.kind === 'quest');
-        this.journalButton.textContent = `${hasBelongings ? 'Bag / journal' : 'Journal'}${items.length ? ` (${items.length})` : ''}`;
+        const label = hospital
+            ? hasBelongings
+                ? 'Casebook / items'
+                : 'Casebook'
+            : hasBelongings
+              ? 'Bag / journal'
+              : 'Journal';
+        this.journalButton.textContent = `${label}${items.length ? ` (${items.length})` : ''}`;
         const latest = items.at(-1);
         this.clueNotice.hidden = !latest;
         this.clueNotice.textContent = latest
-            ? `${latest.kind === 'quest' ? 'Packed' : 'Clue collected'}: ${latest.title}`
+            ? `${latest.kind === 'quest' ? (hospital ? 'Collected' : 'Packed') : 'Clue collected'}: ${latest.title}`
             : '';
     }
 
-    renderStory(state: QuestState | null, area: 'tideline' | 'beach-arrival') {
+    renderStory(state: QuestState | null, area: 'tideline' | 'beach-arrival' | 'hospital') {
         this.waveKey = '';
         const started = state?.status !== 'inactive';
         this.root.dataset.area = area;
@@ -211,13 +218,15 @@ export class GameHud {
         this.storyButton.hidden = !state;
         this.storyButton.textContent = started ? 'Replay intro' : 'Play story';
         this.eyebrow.textContent =
-            area === 'beach-arrival'
-                ? 'Episode 01 · Seafront Beach'
-                : state && state.completedCount >= 3
-                  ? 'Episode 01 · Seafront Avenue'
-                  : started
-                    ? 'Episode 01 · Tideline café'
-                    : 'Tideline café · Late afternoon';
+            area === 'hospital'
+                ? 'Episode 02 · South Ward'
+                : area === 'beach-arrival'
+                  ? 'Episode 01 · Seafront Beach'
+                  : state && state.completedCount >= 3
+                    ? 'Episode 01 · Seafront Avenue'
+                    : started
+                      ? 'Episode 01 · Tideline café'
+                      : 'Tideline café · Late afternoon';
     }
 
     renderWave(state: WaveState | null, ready: boolean, captions: boolean) {

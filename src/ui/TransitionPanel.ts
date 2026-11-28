@@ -15,7 +15,7 @@ export class TransitionPanel {
             <p data-transition-message role="status" aria-live="polite"></p>
             <div class="transition-actions" data-transition-actions hidden>
                 <button type="button" data-transition-retry>Retry entry</button>
-                <button type="button" data-transition-back>Back to the queue</button>
+                <button type="button" data-transition-back>Go back</button>
             </div>
         `;
         const options = { signal: this.events.signal };
@@ -32,7 +32,7 @@ export class TransitionPanel {
         document.body.append(this.root);
     }
 
-    render(phase: 'loading' | 'error' | null) {
+    render(phase: 'loading' | 'error' | null, kind: 'beach' | 'hospital' = 'beach') {
         if (!phase) {
             this.root.close();
             return;
@@ -42,12 +42,21 @@ export class TransitionPanel {
         this.root.setAttribute('aria-busy', String(!this.failed));
         this.root.querySelector<HTMLElement>('[data-transition-spinner]')!.hidden = this.failed;
         this.root.querySelector<HTMLElement>('[data-transition-actions]')!.hidden = !this.failed;
+        const hospital = kind === 'hospital';
         this.root.querySelector('#transition-title')!.textContent = this.failed
-            ? 'The beach could not be loaded'
-            : 'Walking down to the beach';
+            ? hospital
+                ? 'The hospital could not be loaded'
+                : 'The beach could not be loaded'
+            : hospital
+              ? 'Waking up'
+              : 'Walking down to the beach';
         this.root.querySelector('[data-transition-message]')!.textContent = this.failed
-            ? 'Your passes and current area are still available. Try again or return to the queue.'
-            : 'You and your friend · Seafront Beach';
+            ? hospital
+                ? 'Your Episode 1 ending is intact. Try again or go back.'
+                : 'Your passes and current area are still available. Try again or return to the queue.'
+            : hospital
+              ? 'Episode 02 · South Ward'
+              : 'You and your friend · Seafront Beach';
         if (!this.root.open) this.root.showModal();
         if (this.failed)
             this.root.querySelector<HTMLButtonElement>('[data-transition-retry]')!.focus({ preventScroll: true });

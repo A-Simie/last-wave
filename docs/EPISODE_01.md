@@ -4,6 +4,8 @@
 
 The planned sequence is coffee shop → beach/evacuation → hospital → Kiroween City. The source document owns dialogue, narrative guardrails, objectives, item placement, and proposed checkpoints. It remains a working draft requiring playtesting.
 
+**Episode boundary revision proposed 18 November 2026:** At the user's request, [the Episode Two story draft](EPISODE_02_STORY_DRAFT.md) now begins at hospital awakening and carries the Kiroween introduction into the first real-player meeting and a ten-clue investigation. It also proposes a much larger wooded city. The source DOCX and older episode allocations below remain historical references. Episode One still ends at the recoverable blackout; the application now offers a bounded Episode Two South Ward interior prototype from that ending. Hospital grounds, Kiroween City and later clues remain unimplemented.
+
 ## Implemented opening — LW-S001 / LW-A003
 
 ### Entrance presentation — LW-UI001
@@ -27,7 +29,7 @@ The woman and man have distinct bundled neural voices, with matching captions. I
 
 `OpeningPrototype.ts` builds the stage with the Tideline area; `OpeningActors.ts` owns seated presentation and the handoff to the solid `CompanionController`. `OpeningCamera.ts` owns framing, `OpeningMedia.ts` owns playback, and `CafeTelevision.ts` renders the footage. `openingLayout.ts` and `cafeLayout.ts` share colliders with checkpoint validation. Optional attendant/reminder text is draft flavor; the original DOCX files remain the narrative source.
 
-The room, animated cast, four fans, street population, cinematic UI, music, reporter playback, and pumpkin/bat/web branding are implemented. Later `CoffeeShop.ts`, `Beach.ts`, `Hospital.ts`, and `KiroweenCity.ts` scene modules are not implemented.
+The room, animated cast, four fans, street population, cinematic UI, music, reporter playback, and pumpkin/bat/web branding are implemented. Episode 1 is composed in the foundation scenes and ends at the after-blackout screen. A separate Episode Two South Ward interior prototype now continues from that boundary with Clues 01–03 and a service-exit puzzle; see [EPISODE_02_SOUTH_WARD_HANDOFF.md](EPISODE_02_SOUTH_WARD_HANDOFF.md). Hospital grounds, Kiroween City and later Episode Two zones are not implemented.
 
 ## Implemented guided street and admission — LW-S002
 
@@ -59,7 +61,7 @@ The HUD lists the remaining moments and nearest stop. Completed discoveries surv
 2. **Run for higher ground** or **Skip to evacuation** restores movement. Green arrows lead inland along the boardwalk and up the dune ramp. All 33 evacuees route around scenery and one another; the eight swimmers change from swimming to running as the exposed shore reaches them.
 3. The player passes three ordered route gates. At the dune approach, the crowd separates the friend, who calls **“HEY! WAIT! DON’T LEAVE ME!”** There is no chase timeout; route progress drives the sequence.
 4. A loose sign falls across the path. The rigged player falls, the camera lowers to ground level, and blinking eyelids reveal an approaching unidentified silhouette. Muffled rumble/wind and heartbeat accompany the loss of consciousness, followed by a black loading screen.
-5. The segment ends at a recoverable **after-blackout** boundary. The ending offers manual saving, wave replay, return to the calm beach and the save/load menu. Replay/recovery retain discoveries and paid admission; saves during evacuation restart safely before the warning. The hospital begins with a separate future story task.
+5. The segment ends at a recoverable **after-blackout** boundary. The ending offers manual saving, wave replay, return to the calm beach and the save/load menu. Replay/recovery retain discoveries and paid admission; saves during evacuation restart safely before the warning. Episode One ends here; **Continue to Episode 2** opens the bounded South Ward interior prototype described in [EPISODE_02_SOUTH_WARD_HANDOFF.md](EPISODE_02_SOUTH_WARD_HANDOFF.md).
 
 `WaveProgress.ts` owns state and checkpoint boundaries; `BeachWave.ts` coordinates the authored `wave.ts` beats with water, crowd, camera, actors and sound. Captions, shared mute, steady/reduced-motion presentation, pause and retry span the sequence. The warning and connective presentation copy remain implementation draft content; the unidentified figure supplies no canonical answer to the mystery.
 

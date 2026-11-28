@@ -1,0 +1,337 @@
+{
+    "generated": "2026-11-26T15:47:25.894Z",
+    "models": [
+        {
+            "id": "bed",
+            "file": "bed.glb",
+            "title": "Kenney Furniture Kit 2.0: bedSingle",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/bedSingle.glb",
+            "bytes": 18636,
+            "sha256": "ca00c63f9a12da3138d902b2f5f18e0360fb6e8a5ac42ccb4bc3f185724b65d1",
+            "bounds": {
+                "min": [0.38500000250536454, 3.311768719503616e-14, -1.125],
+                "max": [0.9559999920426173, 0.375, 0]
+            }
+        },
+        {
+            "id": "bedsideTable",
+            "file": "bedsideTable.glb",
+            "title": "Kenney Furniture Kit 2.0: cabinetBedDrawerTable",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/cabinetBedDrawerTable.glb",
+            "bytes": 12200,
+            "sha256": "fec6271639df5aff9f8ac75d6679385eab2abb7c8d2f51abeba3ed689ddb6f0d",
+            "bounds": {
+                "min": [-0.009999999776482582, 0, -0.20500001311302185],
+                "max": [0.25599998235702515, 0.26319998502731323, 0.012299999223480212]
+            }
+        },
+        {
+            "id": "tableLamp",
+            "file": "tableLamp.glb",
+            "title": "Kenney Furniture Kit 2.0: lampRoundTable",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/lampRoundTable.glb",
+            "bytes": 6604,
+            "sha256": "75bb644caaa3da003b4fcad7a931722dd61cd2858aab70cf660021d5061fa1b2",
+            "bounds": {
+                "min": [-0.016019709408283234, 0, -0.14778000116348267],
+                "max": [0.13601970672607422, 0.31424999237060547, 0.027779998257756233]
+            }
+        },
+        {
+            "id": "deskChair",
+            "file": "deskChair.glb",
+            "title": "Kenney Furniture Kit 2.0: chairDesk",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/chairDesk.glb",
+            "bytes": 39016,
+            "sha256": "46406619186034cbe92b19b79a5f1a8e3f442a17a70a7524ef2c0ad0f35095c6",
+            "bounds": {
+                "min": [-2.3841845164795927e-11, 0, -0.31429903566837314],
+                "max": [0.3349500000238419, 0.6075999760627746, -3.5762786898541066e-9]
+            }
+        },
+        {
+            "id": "desk",
+            "file": "desk.glb",
+            "title": "Kenney Furniture Kit 2.0: desk",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/desk.glb",
+            "bytes": 15048,
+            "sha256": "0164fe828f028b321730fb8c74502e353583f751be74da1682d42fff7d3c5a42",
+            "bounds": {
+                "min": [-0.009999999776482582, 0, -0.3799999952316284],
+                "max": [0.7244754433631897, 0.38440755009651184, 0.012299999223480212]
+            }
+        },
+        {
+            "id": "monitor",
+            "file": "monitor.glb",
+            "title": "Kenney Furniture Kit 2.0: computerScreen",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/computerScreen.glb",
+            "bytes": 6404,
+            "sha256": "5942cbad29a2d2b956619569926e81d50a4174403d592fece6556e57632dc643",
+            "bounds": {
+                "min": [-1.4438228216156449e-15, -8.014826700184745e-32, -0.10400399565696716],
+                "max": [0.39268800616264343, 0.29428520798683167, -5.414335713407566e-16]
+            }
+        },
+        {
+            "id": "fileCabinet",
+            "file": "fileCabinet.glb",
+            "title": "Kenney Furniture Kit 2.0: bookcaseClosed",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/bookcaseClosed.glb",
+            "bytes": 23132,
+            "sha256": "9d210448de5e1179541da895450bbc7a39f4cd673d677654cd6b134e4ea0e047",
+            "bounds": {
+                "min": [0, 0, -0.25],
+                "max": [0.4000000059604645, 0.8499999642372131, 0]
+            }
+        },
+        {
+            "id": "bin",
+            "file": "bin.glb",
+            "title": "Kenney Furniture Kit 2.0: trashcan",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/trashcan.glb",
+            "bytes": 6452,
+            "sha256": "e0ccc1fe50cbd05386477fdff527171d1cf7c0de2ba7ff3233f8d9561feb2561",
+            "bounds": {
+                "min": [-0.10384674055672745, -2.5062356547304757e-18, -0.11163647732263944],
+                "max": [0.10384674055672745, 0.42786596956182327, 0.1224877677452939]
+            }
+        },
+        {
+            "id": "plant",
+            "file": "plant.glb",
+            "title": "Kenney Furniture Kit 2.0: pottedPlant",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/pottedPlant.glb",
+            "bytes": 7576,
+            "sha256": "5b760eda2766f75fda36b2c5df652a1662f82981ef64cd8fa7fe7bcd386b3a15",
+            "bounds": {
+                "min": [-0.10602964, 0, -0.12073097376031036],
+                "max": [0.10602963431583405, 0.6540167939567566, 0.1207309738]
+            }
+        },
+        {
+            "id": "waitingChair",
+            "file": "waitingChair.glb",
+            "title": "Kenney Furniture Kit 2.0: loungeChair",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/loungeChair.glb",
+            "bytes": 9648,
+            "sha256": "ddfe6bc4b3451bca61666d7b614552d6ed2a03d82fc76244b72ae3155874dc6c",
+            "bounds": {
+                "min": [0, 0, -0.4100000262260437],
+                "max": [0.4899999797344208, 0.46000000834465027, 0]
+            }
+        },
+        {
+            "id": "sideTable",
+            "file": "sideTable.glb",
+            "title": "Kenney Furniture Kit 2.0: sideTable",
+            "author": "Kenney (www.kenney.nl)",
+            "license": "CC0 1.0",
+            "source": "https://kenney.nl/assets/furniture-kit",
+            "modified": false,
+            "sourceFile": "asset-library/source-packs/kenney_furniture-kit/Models/GLTF format/sideTable.glb",
+            "bytes": 8800,
+            "sha256": "8227810584f7d37582e4e9ec821c56f1dc54b99c88a8dc74242ea3b7402bc472",
+            "bounds": {
+                "min": [-0.009999999776482582, 0, -0.20999999344348907],
+                "max": [0.5244754552841187, 0.38440755009651184, 0.009999999776482582]
+            }
+        },
+        {
+            "id": "firstAid",
+            "file": "firstAid.glb",
+            "title": "Quaternius First Aid Kit",
+            "author": "Quaternius",
+            "license": "CC0 1.0",
+            "source": "https://poly.pizza/m/wP00rePSRD",
+            "modified": false,
+            "sourceFile": "asset-library/medical/first-aid-kit.glb",
+            "bytes": 44444,
+            "sha256": "69ba229801c2156228389ba4498f75ddc8663a768d794668e29780de4e803b5e",
+            "bounds": {
+                "min": [-0.7806687550498369, -0.6023205199147855, -0.3666526443667522],
+                "max": [0.7824423505812194, 0.7570457016607763, 0.3666526443667522]
+            }
+        },
+        {
+            "id": "wheelchair",
+            "file": "wheelchair.glb",
+            "title": "Poly by Google Wheelchair (unmodified)",
+            "author": "Poly by Google",
+            "license": "CC BY 3.0",
+            "source": "https://poly.pizza/m/eeoGDcg9a-a",
+            "modified": false,
+            "sourceFile": "asset-library/medical/wheelchair.glb",
+            "bytes": 787112,
+            "sha256": "fe07e22bd0e440911d65765b1220c0f2c05bcfde184a156140d2726578e15f0d",
+            "bounds": {
+                "min": [-12.14579963684082, -0.10899999737739563, -3.719899892807007],
+                "max": [10.730500221252441, 20.795000076293945, 8.109000205993652]
+            }
+        }
+    ],
+    "textures": [
+        {
+            "surface": "floor",
+            "map": "diff",
+            "file": "floor_diff.jpg",
+            "title": "interior_tiles (diff, 1k)",
+            "author": "Charlotte Baglioni",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/interior_tiles",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/interior_tiles/interior_tiles_diff_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 694562,
+            "sourceSha256": "f267c4357e629f5ca2ab86f30da4fb0ae8c655a566cec6d81278df8d78dcca4a",
+            "bytes": 95737,
+            "sha256": "34c771f88bd90a25c6f1a76fb4def1767ca045745582f93c047ec5c1dbb41661"
+        },
+        {
+            "surface": "floor",
+            "map": "nor_gl",
+            "file": "floor_nor_gl.jpg",
+            "title": "interior_tiles (nor_gl, 1k)",
+            "author": "Charlotte Baglioni",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/interior_tiles",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/interior_tiles/interior_tiles_nor_gl_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 414639,
+            "sourceSha256": "fdfb9fe192d438176508290fe873e181d88c5e6444a43bbab2ec156c9a78aa33",
+            "bytes": 35171,
+            "sha256": "cd04789fe3da13844a21950d85973e730175b24217b78fb43eccf41238d8805a"
+        },
+        {
+            "surface": "floor",
+            "map": "rough",
+            "file": "floor_rough.jpg",
+            "title": "interior_tiles (rough, 1k)",
+            "author": "Charlotte Baglioni",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/interior_tiles",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/interior_tiles/interior_tiles_rough_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 521038,
+            "sourceSha256": "478b5cad03a064b9b25369223f8334d26c1bdc2cba08e3398c16234a4b2a1aaf",
+            "bytes": 60082,
+            "sha256": "1efabefe42d0808d5674d890be11e99181585818d943a6225f7d7f4832f4e3cb"
+        },
+        {
+            "surface": "wall",
+            "map": "diff",
+            "file": "wall_diff.jpg",
+            "title": "concrete_wall_003 (diff, 1k)",
+            "author": "Dimitrios Savva, Rico Cilliers",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/concrete_wall_003",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_003/concrete_wall_003_diff_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 264756,
+            "sourceSha256": "7d1d4b9f5ed1aa3e6385ef3232e26e123a3dac5f364e44f9f34784e39bf8d6bb",
+            "bytes": 177751,
+            "sha256": "7596b5b82e217e7bbbb40df897ac2af372e68c072a57d13e266601f43ff33365"
+        },
+        {
+            "surface": "wall",
+            "map": "nor_gl",
+            "file": "wall_nor_gl.jpg",
+            "title": "concrete_wall_003 (nor_gl, 1k)",
+            "author": "Dimitrios Savva, Rico Cilliers",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/concrete_wall_003",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_003/concrete_wall_003_nor_gl_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 228062,
+            "sourceSha256": "9ab358a9d51aa2a361103cf6587ee0b598fa57ad8f38b40cccc8015b867938ac",
+            "bytes": 197669,
+            "sha256": "9c8829ecfdb04c4cab71a60867042790c3fc6611eaa7921771abbe1bc7a03992"
+        },
+        {
+            "surface": "wall",
+            "map": "rough",
+            "file": "wall_rough.jpg",
+            "title": "concrete_wall_003 (rough, 1k)",
+            "author": "Dimitrios Savva, Rico Cilliers",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/concrete_wall_003",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_003/concrete_wall_003_rough_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 258206,
+            "sourceSha256": "dca206a636ecca1ced60fb66bc0ec15d71b3c611179fec6ee5dad96786efcc25",
+            "bytes": 167406,
+            "sha256": "b947a83d96ea9c44222547a24c2eede813367604e94593f8e5516b32559c1047"
+        },
+        {
+            "surface": "ceiling",
+            "map": "diff",
+            "file": "ceiling_diff.jpg",
+            "title": "white_stucco (diff, 1k)",
+            "author": "Amal Kumar",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/white_stucco",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco/white_stucco_diff_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 557550,
+            "sourceSha256": "5f2d11f5675ffe679155d8e38ed8eaa9b9972126675641e4977c8a4f905f276b",
+            "bytes": 51482,
+            "sha256": "baa7aad0b3028841f46653ca807cd72cc9be53bd8086e3308c383a9713d3db58"
+        },
+        {
+            "surface": "ceiling",
+            "map": "nor_gl",
+            "file": "ceiling_nor_gl.jpg",
+            "title": "white_stucco (nor_gl, 1k)",
+            "author": "Amal Kumar",
+            "license": "CC0 1.0",
+            "source": "https://polyhaven.com/a/white_stucco",
+            "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_stucco/white_stucco_nor_gl_1k.jpg",
+            "modified": "Re-encoded as 1024x1024 JPEG; no pixel edits",
+            "sourceBytes": 932038,
+            "sourceSha256": "f0d4f34b30093ceca5e58d5168fc06c2f0cd0b81289708aa3eac7d0801bd069d",
+            "bytes": 163351,
+            "sha256": "bbcc48e664061f42c8b0cc72fba9389930446707980d94951230bfc82e33d1c2"
+        }
+    ],
+    "notes": "Poly Haven (https://polyhaven.com) - CC0 1.0",
+    "totalBytes": 1933721
+}

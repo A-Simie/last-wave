@@ -1,5 +1,45 @@
 # Last Wave — Task tracker
 
+## Episode Two South Ward interior prototype - 2026-11-27
+
+A bounded Episode Two prototype now continues from the completed Episode One blackout. It lazy-loads a 30 × 13 m South Ward interior, Clues 01–03, the free-order **Patient Unknown** investigation, a readable casebook, a facilities note, a harmless ward-light overload, security/service-door breakers, a keycard-gated exit and an honest end-of-slice card. No hospital grounds, Lantern Hub, multiplayer, backend or later clue is included. Ownership and reproduction details are in [EPISODE_02_SOUTH_WARD_HANDOFF.md](EPISODE_02_SOUTH_WARD_HANDOFF.md).
+
+- [x] Added rollback-safe **Continue to Episode 2** loading with retry/back recovery. Model and texture requests settle as a group; any failure removes/unloads every attempted model and destroys every successful sibling texture before retry. Production browser fault injection covers both failure types.
+- [x] Added a separate `last-wave.episode2.checkpoint` version-1 snapshot for South Ward position, quest, inventory and breaker state. Episode One remains `last-wave.checkpoint` version 5 and is byte-preserved through Episode Two save/load/delete/restart.
+- [x] Added 13 prepared hospital prop GLBs and eight PBR JPEGs (1,933,721 bytes), a reproducible manifest/script and shipped CC0/CC BY 3.0 credits. Both asset policies include the set; all 13 props are placed.
+- [x] Kept the unbuilt exterior safe: the service exit remains closed until the other four investigation objectives are complete, and an invisible prototype-boundary collider keeps the opened threshold on supported ward geometry.
+- [x] Prevented the after-blackout ending from opening over an active checkpoint menu; the ending now hides while that menu is open and returns after close. The slice-end card also owns the J shortcut instead of permitting a second journal modal.
+- [x] Corrected the hospital HUD progress label, neutral casebook/item language and clue-document text contrast.
+
+Verification on supported Node 22.23.4: `pnpm lint`, `pnpm typecheck` and **134/134 tests** passed. Full and commercial production builds passed sequentially; one earlier parallel build pair contended for the same `dist/` file and the commercial command was rerun alone. All 21 prepared hospital hashes passed. A local-only muted production Chrome smoke run passed **12/12 groups** with zero unexpected console/network issues and closed its isolated browser. It covered after-blackout entry; blocked-model and blocked-texture retry/back; lazy asset replacement; all three readable clues; incomplete-evidence exit gating and the supported prototype threshold; partial and completed Episode Two save/load while preserving Episode One; portrait/coarse-pointer/reduced-motion presentation; note and breaker behavior; neutral casebook/journal persistence; slice-end shortcut ownership; keycard/exit completion; and teardown. Final captures and the report are under ignored `verification.local/hospital/`. The final semantic follow-up is **APPROVED** in `semantic-review/2026-11-27-044034-pr-0.md`.
+
+Limitations: this is the ward interior prototype, not the two-zone feasibility slice. The draft's sit-up awakening, recovered prior belongings, flashlight, richer footage playback/transcript controls, hospital grounds and daylight exploration are not implemented. The protagonist currently starts standing with a fresh Episode Two inventory. No checked-in hospital browser runner exists. Headless desktop timing is diagnostic only; representative phone/laptop frame time, memory and load time, physical-device input, short landscape and hardware audio remain unaccepted. The private 017/018 timeline and route-writing pass is still unchecked.
+
+Next action: review the prototype against the story draft and decide the awakening/inventory/presentation substitutions. Then complete the checked writing pass. Do not start Lantern Hub or later zones until that review; the South Ward plus Lantern Hub feasibility gate still requires named target devices and measured budgets.
+
+## Episode Two scope correction - 2026-11-19
+
+Documentation only. Requested corrections: hospital/Kiroween belong to Episode 2, not Episode 1; the oversized city is cut to a feasible plan; the networked and database services are separate from the browser game.
+
+- [x] Moved the hospital, escape puzzle, Kiroween quests and closing transmission out of "Episode 1 — Story" into a new "Episode 2 — Story" roadmap group. Episode 1 now ends at after-blackout.
+- [x] Replaced the 2.4 x 1.8 km (4.3 km²) city with six streamed zone scenes, each at most the proven 320 x 240 m, about 0.25–0.3 km² walkable in total, plus a non-walkable skyline backdrop. The nine named districts are kept and mapped onto the zones. Walking route 1.5–2.5 km; duration 90–150 minutes. These are planning targets, gated by a measured vertical slice (South Ward plus Lantern Hub) on a representative phone and laptop.
+- [x] ARCHITECTURE.md: future module paths now name `episodes/episode-02/` (hospital, zones) and add an Episode 2 persistence/service boundary. EPISODE_01.md and AGENT_CONTEXT.md updated to match.
+- [x] Recorded that Colyseus, NestJS and PostgreSQL are separate services reached through typed adapters, and that the version-5 local checkpoint is unchanged.
+
+No source, asset or save-contract change; tests/browser runs not repeated. Next action unchanged: the writing pass above, then the feasibility slice.
+
+## Episode Two story draft - 2026-11-18
+
+- [x] Read the preserved Episode 01 story/design DOCX sources, EPISODE_01, GAME_DESIGN and current continuation context. Drafted [Episode Two — The City Beneath the Trees](EPISODE_02_STORY_DRAFT.md) as narrative only.
+- [x] Followed the user's revised boundary: Episode Two starts at hospital awakening, continues into a large wooded Kiroween City and introduces the first opt-in real-player encounter. The original sources placed hospital/city in Episode One; they remain preserved historical drafts.
+- [x] Included exactly ten major clues, their locations, evidence/uncertainty, animated readable discovery views, journal treatment, cooperative tasks, independent hospital escape, solo/partner recovery intentions, the four original city quests and a proposed finale. Proposed nine named districts (originally across about 2.4 x 1.8 km; reduced on 2026-11-19 to six streamed zones, see below), with transport, shortcuts and inhabited social spaces.
+
+Verification: compared narrative continuity against both original DOCX texts and the implemented blackout reference; confirmed exactly ten numbered major-clue sections. The draft is approximately 7,600 words. `pnpm lint`, `pnpm typecheck`, `npm run build`, scoped Prettier and `git -c core.autocrlf=false diff --check` passed. These checks used the available Node 22.20.0 / pnpm 10.32.1; pnpm warned that the project requires Node >=22.23.2, so this is not supported-runtime acceptance. No runtime files or architecture contracts changed; repository tests and browser gameplay checks were not repeated for this writing-only task. Reviewed the documentation diff and new draft; no commit or push performed.
+
+Limitations: new dialogue, supporting cast, clue specifics, ending and city dimensions are proposals. City feasibility, duration, multiplayer behavior and clue presentations are not implemented or playtested. Existing performance/device and runtime acceptance work remains open. The wave's cause, beach friend's fate and hospital claims remain unresolved.
+
+Next action: review the story draft, then refine complementary 017/018 perspectives, the private mystery timeline and a district route plan. Hospital/multiplayer implementation requires a separate task; the playable story still ends at blackout.
+
 ## Bridge rim wall clipping fix - 2026-11-17
 
 Reported: the two forest figures walked through stone walls to get on and off the bridge. Cause: each calibrated `dungeon-wall` is 4.8 m tall and its top 1.2 m is a vault spring curving away from the shaft. Three courses stacked from the 13.2 m pit floor (bases -13.2, -8.4, -3.6 m) left that spring 1.2 m above the ground along both rims, across both bridge approaches. The figures wait at the west rim from about 15 to 32 s and leave over the east rim, so they stood and walked inside it.
@@ -89,16 +129,29 @@ Checked items have working implementations and verification recorded below. Phys
 - [x] Beach exploration — both characters, white sand, umbrellas, loungers, swimwear-clad beachgoers/swimmers, chilled drinks, free-order discoveries and ambience verified under LW-S003.
 - [x] Wave and evacuation — retreat, fleeing birds, pointing crowds, wave reveal, playable evacuation, separation, fall, blinking blackout, and recoverable black ending under LW-S004.
 - [x] Expanded city/beach and relaxed locomotion — open beach access/shoreline, larger populations, licensed Porsche traffic and speed-matched rigged movement under LW-S004.
-- [ ] Hospital awakening and investigation.
-- [ ] Hospital escape puzzle.
-- [ ] Kiroween City quests.
-- [ ] Episode-ending transmission.
+
+Episode 1 ends at the recoverable after-blackout screen. The hospital, Kiroween City and the closing transmission moved to Episode 2 on 2026-11-18 (see [EPISODE_02_STORY_DRAFT.md](EPISODE_02_STORY_DRAFT.md)).
+
+### Episode 2 — Story and South Ward prototype
+
+Scope revised 2026-11-19: six streamed zone scenes (each at most the proven 320 × 240 m), about 0.25–0.3 km² walkable in total, ten clues and 90–150 minutes. Only the South Ward interior prototype exists. Build order remains gated by the measured two-zone slice.
+
+- [x] Narrative proposal — [EPISODE_02_STORY_DRAFT.md](EPISODE_02_STORY_DRAFT.md); proposal, not canon.
+- [ ] Writing pass — complementary 017/018 perspectives, private mystery timeline, clue text derived from it, zone/route plan with measured travel times.
+- [x] South Ward interior prototype — after-blackout handoff, Clues 01–03, breaker/service-exit puzzle and separate version-1 checkpoint. Story-fidelity and physical-device limits remain above.
+- [ ] Feasibility slice — South Ward interior plus Lantern Hub measured for frame time, memory and load time on a representative phone and laptop. Gate for all later zones.
+- [ ] Hospital awakening and investigation — prototype starts standing; sit-up, recovered belongings/flashlight and grounds remain.
+- [ ] Kiroween City quests (four) and Clues 04–10 across the remaining zones.
+- [ ] Episode-ending transmission (North Gate lead).
+- [x] Episode 2 checkpoint boundary — separate versioned snapshot under `last-wave.episode2.checkpoint`; Episode One version 5 is unchanged.
 
 ### Entry experience
 
 - [ ] LW-UI001 — Cinematic forest login: automatic voiced entrance, richer scene, synchronized bat scare and doorway fix passed automated acceptance; audible/acting review and physical-device checks remain.
 
 ### Social game foundation
+
+These live in a separate real-time service (Colyseus) that the browser game reaches through a typed adapter, like the optional account adapter. None is implemented. The single-player Episode 2 route must stay completable without it.
 
 - [ ] Two-player Colyseus prototype.
 - [ ] Matchmaking and reconnect.
@@ -107,6 +160,8 @@ Checked items have working implementations and verification recorded below. Phys
 - [ ] Preference-driven event proof.
 
 ### Persistent backend
+
+Separate NestJS/PostgreSQL service. The browser game holds no secrets and no database access; local checkpoints remain the offline fallback.
 
 - [ ] NestJS API.
 - [ ] PostgreSQL database.

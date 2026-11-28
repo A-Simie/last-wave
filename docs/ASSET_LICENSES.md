@@ -144,7 +144,6 @@ Four prepared GLBs under `public/assets/activities/` total 570,880 bytes and shi
 
 Primary creator license pages and downloaded Kenney license notices were checked during preparation. Horse source comes from the official three.js example mirror linked in the preparation manifest. `scripts/beach-activities.prepared.json` records source/output SHA-256, the external Horse.bin hash, sizes, authors, download URLs and retained clips. In-game credits include all three packs. Raw downloads and preparation tools remain ignored; shipped GLBs and manifests stay in Git. Rebuild with `node scripts/prepare-beach-activities.mjs <offline-tools-directory>`; tools require @gltf-transform/core/extensions/functions 4.5.1.
 
-
 ## Forest bridge and signs (2026-11-15)
 
 The supplied **Wooden bridge - lowpoly, gameready**, by [Dokazvo](https://sketchfab.com/dokazvo), identifies [this Sketchfab source](https://sketchfab.com/3d-models/wooden-bridge-lowpoly-gameready-2d45f016042c44828c6da08da52abe52) and **CC BY 4.0** in `asset.extras`. **Stylized wood signs**, by [Pasindu.Anjana](https://sketchfab.com/Pasindu.Anjana), identifies [this source](https://sketchfab.com/3d-models/stylized-wood-signs-d529ec8478304d45a5048e15cf9cc9db) and the same license. Live creator pages returned HTTP 403; the license identification is from the supplied GLBs, rather than a fresh live-page confirmation.
@@ -153,9 +152,21 @@ The supplied **Wooden bridge - lowpoly, gameready**, by [Dokazvo](https://sketch
 
 `scripts/prepare-forest-bridge.mjs` flattens static hierarchy and caps textures at 1024px WebP using the existing offline glTF tools. Prepared assets are `public/assets/forest/wooden-bridge.glb` (617,180 bytes) and `wood-signs.glb` (376,312 bytes), **993,492 bytes combined**, supported in both asset policies. The turning board reuses a cropped UV region of the sign wood material, and the original sign meshes remain on its reverse. The preparation manifest retains embedded attribution, source/output SHA-256, bounds, changes and sampled deck profile; `src/entry/forestBridgeProfile.json` supplies the bridge path height. Raw unmodified originals remain in ignored `asset-library/original-downloads/forest-bridge/`. Their former root copies were moved there, not deleted.
 
-
 ## Halloween dungeon continuation (2026-11-16)
 
 **Medieval Underground Dungeon - Modular Asset Kit**, by [Andrew Jepson](https://sketchfab.com/ajepson), links [this primary creator listing](https://sketchfab.com/3d-models/medieval-underground-dungeon-modular-asset-kit-4cf57713a01a443b988f5a9ef5c1eda0). Its indexed primary page identifies CC Attribution and the supplied GLB identifies [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) in embedded metadata. Live-page open returned 403, while the indexed primary result was available. Credits identify the creator, source, license and adaptations.
 
 The 34,613,008-byte raw GLB was moved to ignored `asset-library/original-downloads/forest-bridge/`. `prepare-forest-dungeon.mjs` extracts five calibrated wall/arch/floor/torch/bar modules into one 3,303,636-byte runtime GLB, preserving shared materials and textures and capping them at 1024px WebP. `forest-dungeon.prepared.json` records hashes, source evidence, exact module bounds and uniform calibration. The dungeon is included in both asset policies. Goblin sentries, flames, mist and support geometry are original project artwork; pumpkins, skeletons, candles and bats reuse the already credited library.
+
+## South Ward hospital assets (2026-11-26)
+
+The Episode Two South Ward ships **13 GLBs and eight JPEG texture maps**, totaling **1,933,721 bytes**, under `public/assets/hospital/`. All files are permitted in both full and commercial builds:
+
+- **Eleven furniture props:** [Kenney Furniture Kit 2.0](https://kenney.nl/assets/furniture-kit), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Verbatim GLBs, calibrated and placed at runtime.
+- **`firstAid.glb`:** [Quaternius First Aid Kit](https://poly.pizza/m/wP00rePSRD), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Verbatim GLB, calibrated and placed at runtime.
+- **`wheelchair.glb`:** [Wheelchair](https://poly.pizza/m/eeoGDcg9a-a) by Poly by Google, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Verbatim GLB; placement and scale are runtime-only. No endorsement is implied.
+- **Floor maps:** [interior_tiles](https://polyhaven.com/a/interior_tiles) by Charlotte Baglioni, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Diffuse, OpenGL normal and roughness maps re-encoded as 1024 × 1024 JPEGs without pixel edits.
+- **Wall maps:** [concrete_wall_003](https://polyhaven.com/a/concrete_wall_003) by Dimitrios Savva and Rico Cilliers, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Diffuse, OpenGL normal and roughness maps re-encoded as 1024 × 1024 JPEGs without pixel edits.
+- **Ceiling maps:** [white_stucco](https://polyhaven.com/a/white_stucco) by Amal Kumar, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Diffuse and OpenGL normal maps re-encoded as 1024 × 1024 JPEGs without pixel edits.
+
+`scripts/hospital.prepared.json` records source/output SHA-256 hashes, byte sizes, model bounds, source URLs, authors, licences and texture download URLs. `scripts/prepare-hospital-assets.mjs` copies model bytes unchanged and reproducibly prepares the texture maps with the existing offline glTF/Sharp tools. Raw source packs and texture downloads remain in ignored `asset-library/`; prepared runtime files, the manifest, the preparation script and shipped credits stay versioned.

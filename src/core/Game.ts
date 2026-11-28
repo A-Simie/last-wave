@@ -28,22 +28,33 @@ import { openForestEntrance } from '../entry/ForestEntrance';
 import type { EntryLesson } from '../episodes/episode-01/entry';
 import { WAVE_AUTOSTART_DELAY, WAVE_WARNING, warningBeatDuration } from '../episodes/episode-01/wave';
 import { WAVE_PLAYER_MARK } from '../episodes/episode-01/waveLayout';
+import {
+    HospitalSaveSystem,
+    createHospitalEntrySnapshot,
+    createHospitalStartSnapshot
+} from '../episodes/episode-02/HospitalState';
+import type { HospitalSnapshot } from '../episodes/episode-02/HospitalState';
 import { createFoundationScene } from '../scenes/FoundationScene';
 import type { FoundationScene } from '../scenes/FoundationScene';
 import type { FoundationSnapshot } from '../scenes/FoundationState';
 import { createBeachArrivalSnapshot } from '../scenes/FoundationState';
+import { createHospitalScene } from '../scenes/HospitalScene';
 import { SaveSystem } from '../systems/SaveSystem';
 import { CheckpointPanel } from '../ui/CheckpointPanel';
+import { CluePanel } from '../ui/CluePanel';
 import { CutscenePanel } from '../ui/CutscenePanel';
 import { DialoguePanel } from '../ui/DialoguePanel';
 import { GameHud } from '../ui/GameHud';
 import { JournalPanel } from '../ui/JournalPanel';
+import { SliceEndPanel } from '../ui/SliceEndPanel';
 import { TransitionPanel } from '../ui/TransitionPanel';
 import { TutorialPanel } from '../ui/TutorialPanel';
 import { WaveEndPanel } from '../ui/WaveEndPanel';
 
 import { loadForestCharacters, loadGameAssets, loadPhysics } from './AssetManager';
 import type { GameAssets } from './AssetManager';
+import { loadHospitalAssets } from './HospitalAssets';
+import type { HospitalAssets } from './HospitalAssets';
 import { SceneManager } from './SceneManager';
 
 export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> => {
@@ -78,6 +89,11 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
 
     const scenes = new SceneManager(app);
     const saves = new SaveSystem(() => window.localStorage);
+    // Episode 2 keeps its own checkpoint slot, so nothing here can overwrite the Episode 1 save.
+    const hospitalSaves = new HospitalSaveSystem(() => window.localStorage);
+    let hospitalAssets: HospitalAssets | null = null;
+    let hospitalLoading: Promise<HospitalAssets> | null = null;
+    let sliceEndDismissed = false;
     let assets: GameAssets;
     let scene: FoundationScene | undefined;
     let journalOpen = false;
@@ -88,7 +104,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     let resumeState: { timeScale: number; autoRender: boolean; renderNextFrame: boolean } | null = null;
     let tutorialOpen = false;
     let practisedLesson: EntryLesson['id'] | null = null;
-    let arrival: { elapsed: number; ready: boolean; failed: boolean } | null = null;
+    let arrival: { elapsed: number; ready: boolean; failed: boolean; kind: 'beach' | 'hospital' } | null = null;
     // Free flow: the wave begins on its own once all three beach discoveries are made, and its warning
     // narration advances by itself until the player has to run.
     let waveCountdown = 0;
@@ -102,6 +118,8 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             checkpointOpen ||
             tutorialOpen ||
             needsLesson() ||
+            !!scene?.hospital?.viewer.state ||
+            sliceEndPanel.visible ||
             !!scene?.dialogue.state;
         const active =
             paused ||
@@ -121,15 +139,23 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         syncControls();
         if (!scene?.dialogue.state && !checkpointOpen && !transitioning) canvas.focus({ preventScroll: true });
     };
+    const renderJournal = () =>
+        journalPanel.render(
+            scene!.inventory.state,
+            scene?.hospital ? 'No clues yet. Check your wristband to start the casebook.' : undefined,
+            scene?.hospital ? 2 : 1
+        );
     const toggleJournal = () => {
         if (
             !scene ||
             destroyed ||
             transitioning ||
             checkpointOpen ||
+            sliceEndPanel.visible ||
             tutorialOpen ||
             needsLesson() ||
             scene.beach?.wave.blocksControls ||
+            scene.hospital?.viewer.state ||
             scene.dialogue.state ||
             scene.cutscene.state
         )
@@ -140,15 +166,20 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         }
         journalOpen = true;
         syncControls();
-        journalPanel.render(scene.inventory.state);
+        renderJournal();
     };
     const closeCheckpoint = () => {
         if (!checkpointOpen || transitioning) return;
         checkpointOpen = false;
         checkpointPanel.render(null);
+        renderWave();
         syncControls();
         if (!scene?.dialogue.state && !journalOpen) canvas.focus({ preventScroll: true });
     };
+    const renderSlot = (message = '') =>
+        scene?.hospital
+            ? checkpointPanel.render(hospitalSaves.load(), message, 2)
+            : checkpointPanel.render(saves.load(), message);
     const toggleCheckpoint = () => {
         if (
             !scene ||
@@ -165,12 +196,22 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             closeCheckpoint();
             return;
         }
+        if (scene.hospital?.viewer.state || sliceEndPanel.visible) return;
         checkpointOpen = true;
+        renderWave();
         syncControls();
-        checkpointPanel.render(saves.load());
+        renderSlot();
     };
     const renderQuest = () => {
         if (!scene) return;
+        if (scene.hospital) {
+            hud.renderQuest(scene.quest.state, false, 'objectives complete');
+            hud.renderOptionalQuest(null);
+            hud.renderStory(null, 'hospital');
+            renderWave();
+            syncControls();
+            return;
+        }
         const opening = scene.opening?.quest.state ?? null;
         hud.renderQuest(
             scene.beach?.quest.state ?? (opening && opening.completedCount < 2 ? opening : scene.entry.quest.state),
@@ -197,7 +238,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             cutscenePanel.captionsEnabled || cutscenePanel.muted || beach?.wave.audio.state.phase !== 'playing'
         );
         hud.setCutsceneActive(!!scene?.cutscene.state || !!ending);
-        waveEndPanel.render(ending);
+        waveEndPanel.render(checkpointOpen ? null : ending);
         renderBeachAudio();
         syncControls();
     };
@@ -231,9 +272,20 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             scene.opening.media.onStateChange = (state) => cutscenePanel.renderMedia(state);
             scene.opening.media.setMuted(cutscenePanel.muted);
         }
+        sliceEndDismissed = false;
+        sliceEndPanel.render(false);
+        if (scene.hospital) {
+            const { viewer } = scene.hospital;
+            viewer.onStateChange = (state) => {
+                cluePanel.render(state);
+                syncControls();
+                if (!state && !journalOpen && !checkpointOpen && !transitioning) canvas.focus({ preventScroll: true });
+            };
+            cluePanel.render(viewer.state);
+        } else cluePanel.render(null);
         scene.inventory.onStateChange = (state) => {
-            hud.renderInventory(state);
-            if (journalOpen) journalPanel.render(state);
+            hud.renderInventory(state, !!scene?.hospital);
+            if (journalOpen) renderJournal();
         };
         scene.dialogue.onStateChange = (state) => {
             syncControls();
@@ -244,7 +296,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         cutscenePanel.render(scene.cutscene.state);
         dialoguePanel.render(scene.dialogue.state);
         renderQuest();
-        hud.renderInventory(scene.inventory.state);
+        hud.renderInventory(scene.inventory.state, !!scene.hospital);
     };
     const replaceScene = (snapshot?: FoundationSnapshot) => {
         if (destroyed || transitioning) return;
@@ -260,20 +312,67 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             if (!checkpointOpen) canvas.focus({ preventScroll: true });
         }
     };
+    const ensureHospitalAssets = (): Promise<HospitalAssets> => {
+        if (hospitalAssets) return Promise.resolve(hospitalAssets);
+        hospitalLoading ??= loadHospitalAssets(app)
+            .then((loaded) => {
+                if (destroyed) {
+                    loaded.destroy();
+                    throw new Error('The game was closed while the hospital loaded.');
+                }
+                hospitalAssets = loaded;
+                return loaded;
+            })
+            .finally(() => {
+                hospitalLoading = null;
+            });
+        return hospitalLoading;
+    };
+    const buildHospital = (snapshot: HospitalSnapshot) => {
+        scene = scenes.load('hospital-scene', (root) => createHospitalScene(root, assets, hospitalAssets!, snapshot));
+        bindScene();
+    };
+    const replaceHospital = (snapshot: HospitalSnapshot) => {
+        if (destroyed || transitioning || !hospitalAssets) return;
+        transitioning = true;
+        syncControls();
+        try {
+            closeJournal();
+            buildHospital(snapshot);
+        } finally {
+            transitioning = false;
+            syncControls();
+            if (!checkpointOpen) canvas.focus({ preventScroll: true });
+        }
+    };
     const resetScene = () => {
         if (!scene || destroyed || transitioning) return;
         closeCheckpoint();
         try {
-            replaceScene();
+            if (scene.hospital) replaceHospital(createHospitalStartSnapshot());
+            else replaceScene();
         } catch (error) {
-            console.error('The café could not be reset.', error);
+            console.error('The area could not be reset.', error);
             checkpointOpen = true;
             syncControls();
-            checkpointPanel.render(saves.load(), 'Reset failed. Your current area is still available.');
+            renderSlot('Reset failed. Your current area is still available.');
         }
     };
     const saveCheckpoint = () => {
         if (!scene || destroyed || transitioning || !checkpointOpen) return;
+        if (scene.hospital) {
+            const saved = hospitalSaves.save(scene.hospital.getSnapshot());
+            checkpointPanel.render(
+                saved.status === 'ready' ? saved : hospitalSaves.load(),
+                saved.status === 'ready'
+                    ? 'Episode 2 checkpoint saved.'
+                    : saved.status === 'unavailable'
+                      ? 'Checkpoint could not be saved. Browser storage may be blocked or full.'
+                      : 'Current state could not be saved. Move to a clear spot and try again.',
+                2
+            );
+            return;
+        }
         const result = saves.save(scene.getSnapshot());
         const message =
             result.status === 'ready'
@@ -287,6 +386,21 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const loadCheckpoint = () => {
         if (destroyed || transitioning || !checkpointOpen) return;
+        if (scene?.hospital) {
+            const stored = hospitalSaves.load();
+            if (stored.status !== 'ready') {
+                checkpointPanel.render(stored, '', 2);
+                return;
+            }
+            try {
+                replaceHospital(stored.save.state);
+                checkpointPanel.render(stored, 'Checkpoint loaded. Close to resume exploring.', 2);
+            } catch (error) {
+                console.error('The Episode 2 checkpoint could not be loaded.', error);
+                checkpointPanel.render(stored, 'Load failed. Your current area is still available.', 2);
+            }
+            return;
+        }
         const result = saves.load();
         if (result.status !== 'ready') {
             checkpointPanel.render(result);
@@ -309,6 +423,17 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const deleteCheckpoint = () => {
         if (destroyed || transitioning || !checkpointOpen) return;
+        if (scene?.hospital) {
+            const removed = hospitalSaves.clear();
+            checkpointPanel.render(
+                hospitalSaves.load(),
+                removed
+                    ? 'Checkpoint deleted. Your current progress is still available.'
+                    : 'Checkpoint could not be deleted.',
+                2
+            );
+            return;
+        }
         const deleted = saves.clear();
         checkpointPanel.render(
             saves.load(),
@@ -412,6 +537,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         () => scene?.dialogue.close()
     );
     const journalPanel = new JournalPanel(closeJournal);
+    const cluePanel = new CluePanel(() => scene?.hospital?.viewer.close());
     const checkpointPanel = new CheckpointPanel(saveCheckpoint, loadCheckpoint, deleteCheckpoint, closeCheckpoint);
     const cutscenePanel = new CutscenePanel(
         (cutsceneId, beatId) => {
@@ -451,15 +577,39 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         )
             return;
         transitioning = true;
-        arrival = { elapsed: 0, ready: false, failed: false };
+        arrival = { elapsed: 0, ready: false, failed: false, kind: 'beach' };
         syncControls();
         transitionPanel.render('loading');
     };
+    const beginHospital = () => {
+        if (
+            !scene?.beach ||
+            destroyed ||
+            transitioning ||
+            background ||
+            scene.beach.wave.progress.state.phase !== 'complete'
+        )
+            return;
+        transitioning = true;
+        arrival = { elapsed: 0, ready: false, failed: false, kind: 'hospital' };
+        syncControls();
+        transitionPanel.render('loading', 'hospital');
+        void startHospitalLoad();
+    };
+    const startHospitalLoad = () =>
+        ensureHospitalAssets().catch((error: unknown) => {
+            console.error('The Episode 2 assets could not be loaded.', error);
+            if (arrival?.kind === 'hospital' && !destroyed) {
+                arrival.failed = true;
+                transitionPanel.render('error', 'hospital');
+            }
+        });
     const transitionPanel = new TransitionPanel(
         () => {
             if (!arrival?.failed || destroyed) return;
-            arrival = { elapsed: 0, ready: false, failed: false };
-            transitionPanel.render('loading');
+            arrival = { elapsed: 0, ready: false, failed: false, kind: arrival.kind };
+            transitionPanel.render('loading', arrival.kind);
+            if (arrival.kind === 'hospital') void startHospitalLoad();
         },
         () => {
             if (!arrival?.failed || destroyed) return;
@@ -483,7 +633,34 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         },
         () => replayWave(true),
         () => replayWave(false),
-        toggleCheckpoint
+        toggleCheckpoint,
+        beginHospital
+    );
+    const sliceEndPanel = new SliceEndPanel(
+        () => {
+            if (!scene?.hospital || destroyed || transitioning) return;
+            const result = hospitalSaves.save(scene.hospital.getSnapshot());
+            sliceEndPanel.feedback(
+                result.status === 'ready'
+                    ? 'Episode 2 checkpoint saved.'
+                    : 'Checkpoint could not be saved. The previous checkpoint is intact. Try again.'
+            );
+        },
+        () => {
+            sliceEndDismissed = true;
+            sliceEndPanel.render(false);
+            syncControls();
+            canvas.focus({ preventScroll: true });
+        },
+        () => {
+            if (destroyed || transitioning) return;
+            try {
+                replaceHospital(createHospitalStartSnapshot());
+            } catch (error) {
+                console.error('The South Ward could not be restarted.', error);
+                sliceEndPanel.feedback('The ward could not be restarted. Try again.');
+            }
+        }
     );
 
     const onKeyDown = ({ key, event }: KeyboardEvent) => {
@@ -534,21 +711,39 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         syncControls();
     };
     const resize = () => app.resizeCanvas();
+    const quiet0 = () => !journalOpen && !checkpointOpen && !scene?.hospital?.viewer.state;
     const updatePresentation = (dt: number) => {
         if (!scene || destroyed || background) return;
         if (arrival) {
             if (arrival.failed || document.hidden || dt <= 0) return;
             arrival.elapsed += Math.min(dt, 0.1);
-            if (!arrival.ready && arrival.elapsed >= 0.35) {
+            if (!arrival.ready && arrival.elapsed >= 0.35 && (arrival.kind === 'beach' || hospitalAssets)) {
                 try {
-                    const snapshot = createBeachArrivalSnapshot(scene.getSnapshot());
-                    scene = scenes.load('foundation-scene', (root) => createFoundationScene(root, assets, snapshot));
-                    bindScene();
+                    if (arrival.kind === 'hospital') {
+                        // A saved Episode 2 checkpoint resumes; otherwise the ward starts from the blackout.
+                        const stored = hospitalSaves.load();
+                        buildHospital(
+                            stored.status === 'ready'
+                                ? stored.save.state
+                                : createHospitalEntrySnapshot(scene.getSnapshot())
+                        );
+                    } else {
+                        const snapshot = createBeachArrivalSnapshot(scene.getSnapshot());
+                        scene = scenes.load('foundation-scene', (root) =>
+                            createFoundationScene(root, assets, snapshot)
+                        );
+                        bindScene();
+                    }
                     arrival.ready = true;
                 } catch (error) {
-                    console.error('The beach could not be entered.', error);
+                    console.error(
+                        arrival.kind === 'hospital'
+                            ? 'The hospital could not be entered.'
+                            : 'The beach could not be entered.',
+                        error
+                    );
                     arrival.failed = true;
-                    transitionPanel.render('error');
+                    transitionPanel.render('error', arrival.kind);
                     return;
                 }
             }
@@ -576,6 +771,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             tutorialPanel.render(scene.entry.lesson);
         }
         scene.update(dt);
+        if (scene.hospital?.complete && !sliceEndPanel.visible && !sliceEndDismissed && quiet0()) {
+            sliceEndPanel.render(true);
+            syncControls();
+        }
         const beach = scene.beach;
         const quiet = !journalOpen && !checkpointOpen && !tutorialOpen && !scene.dialogue.state;
         if (beach?.wave.calm && beach.quest.state.status === 'completed' && quiet && !scene.cutscene.state) {
@@ -631,6 +830,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         scenes.destroy();
         scene = undefined;
         journalPanel.destroy();
+        cluePanel.destroy();
+        sliceEndPanel.destroy();
+        hospitalAssets?.destroy();
+        hospitalAssets = null;
         checkpointPanel.destroy();
         cutscenePanel.destroy();
         tutorialPanel.destroy();

@@ -3,7 +3,13 @@ export class WaveEndPanel {
     private readonly events = new AbortController();
     private phase: 'loading' | 'complete' | null = null;
 
-    constructor(onSave: () => void, onReplay: () => void, onExplore: () => void, onCheckpoint: () => void) {
+    constructor(
+        onSave: () => void,
+        onReplay: () => void,
+        onExplore: () => void,
+        onCheckpoint: () => void,
+        onContinue: () => void
+    ) {
         this.root.id = 'wave-ending';
         this.root.className = 'transition-panel wave-ending';
         this.root.setAttribute('aria-labelledby', 'wave-ending-title');
@@ -15,6 +21,7 @@ export class WaveEndPanel {
             <div class="loading-ring" data-wave-loading aria-hidden="true"></div>
             <p data-wave-ending-copy role="status" aria-live="polite"></p>
             <div class="wave-ending-actions" data-wave-ending-actions hidden>
+                <button type="button" data-wave-continue>Continue to Episode 2</button>
                 <button type="button" data-wave-save>Save blackout checkpoint</button>
                 <button type="button" data-wave-replay>Replay wave & evacuation</button>
                 <button type="button" data-wave-explore>Return to the calm beach</button>
@@ -24,6 +31,7 @@ export class WaveEndPanel {
             <p data-wave-ending-feedback role="status" aria-live="polite"></p>
         `;
         const options = { signal: this.events.signal };
+        this.root.querySelector('[data-wave-continue]')!.addEventListener('click', onContinue, options);
         this.root.querySelector('[data-wave-save]')!.addEventListener('click', onSave, options);
         this.root.querySelector('[data-wave-replay]')!.addEventListener('click', onReplay, options);
         this.root.querySelector('[data-wave-explore]')!.addEventListener('click', onExplore, options);
@@ -48,10 +56,10 @@ export class WaveEndPanel {
         this.root.querySelector('[data-wave-ending-copy]')!.textContent =
             phase === 'loading'
                 ? 'Everything goes quiet…'
-                : 'To be continued. This story segment ends at the blackout.';
+                : 'Episode 1 ends in the dark. Continue to wake up in Episode 2, or save and replay first.';
         if (!this.root.open) this.root.showModal();
         if (phase === 'complete')
-            this.root.querySelector<HTMLButtonElement>('[data-wave-save]')!.focus({ preventScroll: true });
+            this.root.querySelector<HTMLButtonElement>('[data-wave-continue]')!.focus({ preventScroll: true });
         else this.root.focus({ preventScroll: true });
     }
 
