@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { Client } from '@colyseus/sdk';
 
 import { FILE_CODES, FUSE_CODES, ISOLATION_CODES } from '../server/HospitalRun.ts';
-import { PAIR_PROPS, PAIR_WALLS, pairCanStand, stationPoint } from '../src/episodes/episode-02/pairLayout.ts';
+import {
+    PAIR_PROPS,
+    PAIR_WALLS,
+    pairCanStand,
+    pairClearSegment,
+    stationPoint
+} from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
 
 const client = new Client(process.env.WARD_URL ?? 'ws://127.0.0.1:2567');
@@ -60,7 +66,12 @@ const walk = async (p, action) => {
         walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]),
         rooms: []
     };
-    const router = new MapRouter(definition, 0.5, ([x, z]) => pairCanStand(x, z, p.view.gates, p.view.unlocked));
+    const router = new MapRouter(
+        definition,
+        0.5,
+        ([x, z]) => pairCanStand(x, z, p.view.gates, p.view.unlocked),
+        (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], p.view.gates, p.view.unlocked)
+    );
     const route = router.route([p.position[0], p.position[2]], [target[0], target[2]], 1.65);
     assert.ok(route.length, `${p.view.self.role} route to ${action}`);
     for (const [x, z] of route.slice(1)) {

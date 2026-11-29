@@ -114,24 +114,52 @@ export const insidePairFloor = (x: number, z: number) =>
     (((x > 0.55 && x < 29.45) || (x > 66.55 && x < 95.45)) && z > 0.55 && z < 25.45) ||
     (x >= 29.45 && x <= 66.55 && z > 10.55 && z < 13.45) ||
     (x > 36.55 && x < 59.45 && z > 4.55 && z < 27.45);
+const pairSolids = (gates: readonly WardRole[], exit: boolean) => [
+    ...PAIR_WALLS,
+    ...PAIR_PROPS,
+    ...PAIR_BARRIERS,
+    ...PAIR_MACHINES,
+    ...ROLES.filter((r) => !gates.includes(r)).map((r) => PAIR_GATES[r]),
+    ...(exit ? [] : [PAIR_EXIT])
+];
+const CLEARANCE = 0.35;
 export const pairCanStand = (x: number, z: number, gates: readonly WardRole[] = [], exit = false) => {
     if (!Number.isFinite(x) || !Number.isFinite(z) || !insidePairFloor(x, z)) return false;
-    const solids = [
-        ...PAIR_WALLS,
-        ...PAIR_PROPS,
-        ...PAIR_BARRIERS,
-        ...PAIR_MACHINES,
-        ...ROLES.filter((r) => !gates.includes(r)).map((r) => PAIR_GATES[r]),
-        ...(exit ? [] : [PAIR_EXIT])
-    ];
-    return !solids.some(
+    return !pairSolids(gates, exit).some(
         ({ position, size }) =>
-            Math.abs(x - position[0]) < size[0] / 2 + 0.4 && Math.abs(z - position[2]) < size[2] / 2 + 0.4
+            Math.abs(x - position[0]) < size[0] / 2 + CLEARANCE && Math.abs(z - position[2]) < size[2] / 2 + CLEARANCE
     );
 };
-export const pairClearSegment = (a: readonly number[], b: readonly number[], gates: readonly WardRole[]) => {
-    const steps = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2]) / 0.18));
-    for (let i = 1; i <= steps; i++)
-        if (!pairCanStand(a[0] + ((b[0] - a[0]) * i) / steps, a[2] + ((b[2] - a[2]) * i) / steps, gates)) return false;
+export const pairClearSegment = (
+    a: readonly number[],
+    b: readonly number[],
+    gates: readonly WardRole[],
+    exit = false
+) => {
+    if (!pairCanStand(a[0], a[2], gates, exit) || !pairCanStand(b[0], b[2], gates, exit)) return false;
+    for (const { position, size } of pairSolids(gates, exit)) {
+        let enter = 0,
+            leave = 1;
+        for (const axis of [0, 2]) {
+            const min = position[axis] - size[axis] / 2 - CLEARANCE + 1e-7;
+            const max = position[axis] + size[axis] / 2 + CLEARANCE - 1e-7;
+            const delta = b[axis] - a[axis];
+            if (Math.abs(delta) < 1e-9) {
+                if (a[axis] <= min || a[axis] >= max) {
+                    enter = 2;
+                    break;
+                }
+            } else {
+                const t0 = (min - a[axis]) / delta,
+                    t1 = (max - a[axis]) / delta;
+                enter = Math.max(enter, Math.min(t0, t1));
+                leave = Math.min(leave, Math.max(t0, t1));
+            }
+        }
+        if (enter <= leave) return false;
+    }
+    const steps = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[2] - b[2]) / 0.1));
+    for (let i = 1; i < steps; i++)
+        if (!insidePairFloor(a[0] + ((b[0] - a[0]) * i) / steps, a[2] + ((b[2] - a[2]) * i) / steps)) return false;
     return true;
 };

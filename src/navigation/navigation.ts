@@ -42,10 +42,17 @@ export class MapRouter {
     private readonly step: number;
     private readonly clear: (p: MapPoint) => boolean;
     private readonly cells = new Map<string, boolean>();
+    private readonly clearSegment?: (a: MapPoint, b: MapPoint) => boolean;
 
-    constructor(definition: NavigationMapDefinition, step = 0.5, canStand?: (p: MapPoint) => boolean) {
+    constructor(
+        definition: NavigationMapDefinition,
+        step = 0.5,
+        canStand?: (p: MapPoint) => boolean,
+        clearSegment?: (a: MapPoint, b: MapPoint) => boolean
+    ) {
         this.definition = definition;
         this.step = step;
+        this.clearSegment = clearSegment;
         this.clear =
             canStand ??
             (([x, z]) =>
@@ -55,6 +62,7 @@ export class MapRouter {
     }
 
     segment(a: MapPoint, b: MapPoint) {
+        if (this.clearSegment) return this.clearSegment(a, b);
         const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2));
         for (let i = 0; i <= steps; i++)
             if (!this.clear([a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps])) return false;

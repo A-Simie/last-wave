@@ -164,6 +164,7 @@ try {
     await wait('phoneHarness.cleanup().saved.every(p=>p.peerState==="closed"&&p.tracks.every(t=>t==="ended"))');
     const hangup = await evaluate('phoneHarness.cleanup()');
     assert.ok(hangup.phones.every((p) => !p.active && p.sourceCleared));
+    await evaluate('phoneHarness.phones["018"].hangup();true');
     await wait('Object.values(phoneHarness.phones).every(p=>!p.state.partnerAtPhone)');
     await clickStart();
     await wait('Object.values(phoneHarness.phones).every(p=>p.state.phase==="connected")');

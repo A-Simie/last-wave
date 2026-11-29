@@ -5,43 +5,48 @@ const STAMP =
 export const installModalFamily = () => {
     const events = new AbortController();
     const decorate = () =>
-        document.querySelectorAll<HTMLDialogElement>('dialog:not([data-modal-family])').forEach((dialog) => {
-            dialog.dataset.modalFamily = 'halloween';
-            const stamp = document.createElement('span');
-            stamp.className = 'modal-stamp';
-            stamp.innerHTML = STAMP;
-            stamp.setAttribute('aria-hidden', 'true');
-            dialog.prepend(stamp);
-            dialog.addEventListener(
-                'keydown',
-                (e) => {
-                    if (e.target instanceof Element && e.target.closest('input,textarea,select,[contenteditable=true]'))
-                        return;
-                    const shortcut =
-                        dialog.id === 'clue-journal'
-                            ? 'j'
-                            : dialog.id === 'checkpoint-menu'
-                              ? 'p'
-                              : dialog.classList.contains('map-panel')
-                                ? 'm'
-                                : '';
-                    if (shortcut && e.key.toLowerCase() === shortcut && !e.repeat) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        dialog
-                            .querySelector<HTMLButtonElement>(
-                                '[data-journal-close],[data-checkpoint-close],[data-close]'
-                            )
-                            ?.click();
-                    }
-                    if (dialog.id === 'clue-view' && e.key === 'Enter' && e.target === dialog) {
-                        e.preventDefault();
-                        dialog.querySelector<HTMLButtonElement>('[data-clue-close]')?.click();
-                    }
-                },
-                { signal: events.signal }
-            );
-        });
+        document
+            .querySelectorAll<HTMLDialogElement>('dialog:not(.cutscene-panel):not([data-modal-family])')
+            .forEach((dialog) => {
+                dialog.dataset.modalFamily = 'halloween';
+                const stamp = document.createElement('span');
+                stamp.className = 'modal-stamp';
+                stamp.innerHTML = STAMP;
+                stamp.setAttribute('aria-hidden', 'true');
+                dialog.prepend(stamp);
+                dialog.addEventListener(
+                    'keydown',
+                    (e) => {
+                        if (
+                            e.target instanceof Element &&
+                            e.target.closest('input,textarea,select,[contenteditable=true]')
+                        )
+                            return;
+                        const shortcut =
+                            dialog.id === 'clue-journal'
+                                ? 'j'
+                                : dialog.id === 'checkpoint-menu'
+                                  ? 'p'
+                                  : dialog.classList.contains('map-panel')
+                                    ? 'm'
+                                    : '';
+                        if (shortcut && e.key.toLowerCase() === shortcut && !e.repeat) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            dialog
+                                .querySelector<HTMLButtonElement>(
+                                    '[data-journal-close],[data-checkpoint-close],[data-close]'
+                                )
+                                ?.click();
+                        }
+                        if (dialog.id === 'clue-view' && e.key === 'Enter' && e.target === dialog) {
+                            e.preventDefault();
+                            dialog.querySelector<HTMLButtonElement>('[data-clue-close]')?.click();
+                        }
+                    },
+                    { signal: events.signal }
+                );
+            });
     const observer = new MutationObserver(decorate);
     observer.observe(document.body, { childList: true, subtree: true });
     decorate();

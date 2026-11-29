@@ -2,15 +2,105 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
+import { Client } from '@colyseus/sdk';
+
 import { FILE_CODES, FUSE_CODES } from '../server/HospitalRun.ts';
 import { SIGNAL_CHECK_QUEST } from '../src/data/quests.ts';
 import { BEACH_QUEST } from '../src/episodes/episode-01/beach.ts';
 import { BEACH_PASSES, ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
 import { OPENING_QUEST, STARTER_BAG } from '../src/episodes/episode-01/opening.ts';
 import { WAVE_PLAYER_MARK } from '../src/episodes/episode-01/waveLayout.ts';
-import { PAIR_PROPS, PAIR_WALLS, pairCanStand, stationPoint } from '../src/episodes/episode-02/pairLayout.ts';
+import {
+    PAIR_PROPS,
+    PAIR_WALLS,
+    pairCanStand,
+    pairClearSegment,
+    stationPoint
+} from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
 
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sdkWait = async (condition, label, timeout = 15000) => {
+    const start = Date.now();
+    while (!condition()) {
+        if (Date.now() - start > timeout) throw new Error(`Timeout: ${label}`);
+        await delay(30);
+    }
+};
+const peers = [];
+const attach = (room, existing) => {
+    room.reconnection.enabled = false;
+    const peer = existing ?? { view: null, position: null, replies: [], corrections: 0 };
+    peer.room = room;
+    room.onMessage('ward', (view) => {
+        peer.view = view;
+        peer.position ??= [...view.self.position];
+    });
+    room.onMessage('reply', (reply) => peer.replies.push(reply));
+    room.onMessage('radio', (message) => {
+        peer.lastRadio = message;
+    });
+    room.onMessage('correction', () => peer.corrections++);
+    room.onMessage('phone-state', (state) => {
+        peer.phone = state;
+    });
+    room.onMessage('phone-ice', (ice) => {
+        peer.ice = ice;
+    });
+    room.onMessage('phone-text', (message) => {
+        (peer.messages ??= []).push(message);
+    });
+    room.onMessage('phone-signal', (signal) => {
+        (peer.signals ??= []).push(signal);
+    });
+    return peer;
+};
+const sendMove = (p, active = true) => p.room.send('move', { position: p.position, heading: 0, active });
+const heartbeat = setInterval(
+    () =>
+        peers.forEach((p) => {
+            if (p.room.connection.isOpen && !p.walking) sendMove(p);
+        }),
+    250
+);
+const sdkWalk = async (p, action) => {
+    p.walking = true;
+    const target = stationPoint(p.view.self.role, action);
+    const definition = {
+        bounds: { x: [0, 96], z: [0, 28] },
+        walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]),
+        rooms: []
+    };
+    const router = new MapRouter(
+        definition,
+        0.5,
+        ([x, z]) => pairCanStand(x, z, p.view.gates, p.view.unlocked),
+        (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], p.view.gates, p.view.unlocked)
+    );
+    const route = router.route([p.position[0], p.position[2]], [target[0], target[2]], 1.65);
+    assert.ok(route.length, `${p.view.self.role} route to ${action}`);
+    for (const [x, z] of route.slice(1)) {
+        const start = [...p.position],
+            distance = Math.hypot(x - start[0], z - start[2]),
+            count = Math.max(1, Math.ceil(distance / 0.45));
+        for (let i = 1; i <= count; i++) {
+            p.position = [start[0] + ((x - start[0]) * i) / count, 1.05, start[2] + ((z - start[2]) * i) / count];
+            sendMove(p);
+            await delay(80);
+        }
+    }
+    await delay(140);
+    p.walking = false;
+};
+const sdkAct = async (p, action, value) => {
+    sendMove(p);
+    const before = p.replies.length;
+    p.room.send('action', { action, value });
+    await sdkWait(() => p.replies.length > before, action);
+    return p.replies.at(-1).text;
+};
+
+let partner;
 const pages = await (await fetch('http://127.0.0.1:9234/json')).json();
 const require = createRequire(import.meta.url),
     sdkRequire = createRequire(require.resolve('@colyseus/sdk'));
@@ -28,6 +118,7 @@ ws.addEventListener('message', ({ data }) => {
     if (m.id) {
         const p = requests.get(m.id);
         if (p) {
+            clearTimeout(p.timeout);
             requests.delete(m.id);
             if (m.error) p.reject(new Error(JSON.stringify(m.error)));
             else p.resolve(m.result);
@@ -56,7 +147,11 @@ ws.addEventListener('message', ({ data }) => {
 const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
         const id = ++seq;
-        requests.set(id, { resolve, reject });
+        const timeout = setTimeout(() => {
+            requests.delete(id);
+            reject(new Error('CDP timeout: ' + method));
+        }, 150000);
+        requests.set(id, { resolve, reject, timeout });
         ws.send(JSON.stringify({ id, method, params }));
     });
 const ev = async (expression) => {
@@ -219,7 +314,8 @@ try {
         const router = new MapRouter(
             { bounds: { x: [0, 96], z: [0, 28] }, walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]), rooms: [] },
             0.5,
-            ([x, z]) => pairCanStand(x, z)
+            ([x, z]) => pairCanStand(x, z),
+            (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], [])
         );
         const route = router.route([point[0], point[2]], [target[0], target[2]], 0.7);
         assert.ok(route.length, `UI route: ${action}`);
@@ -244,6 +340,7 @@ try {
         );
         await wait(`!document.querySelector('[data-prompt]').hidden`);
         const expected = {
+            phone: 'phone',
             tags: 'toe tags',
             file: 'patient file',
             notice: 'load chart',
@@ -262,6 +359,36 @@ try {
     await wait("document.querySelector('#clue-view').open");
     await shot('11-restricted-file');
     await click('[data-clue-close]');
+    partner = attach(await new Client('ws://127.0.0.1:2567').joinOrCreate('hospital', { code: 'KIROTEST' }));
+    peers.push(partner);
+    await sdkWait(() => partner.view, 'partner joined');
+    for (const action of ['band', 'tags', 'file']) {
+        await sdkWalk(partner, action);
+        await sdkAct(partner, action, action === 'file' ? FILE_CODES[partner.view.self.role] : undefined);
+    }
+    const exchange = async (kind) => {
+        await sdkWalk(partner, 'phone');
+        partner.room.send('phone-use', { open: true });
+        await walk('phone');
+        await wait("document.querySelector('.phone-panel').open");
+        await wait("!document.querySelector('[data-phone-send]').disabled");
+        await ev(
+            "document.querySelector('#phone-message').value='I found the chart for your ward.';document.querySelector('.phone-panel form').requestSubmit();true"
+        );
+        await click(kind === 'load-chart' ? '[data-share-load]' : '[data-share-transfer]');
+        partner.room.send('phone-share', kind);
+        await sdkWait(
+            () => (kind === 'load-chart' ? partner.view.self.chartReceived : partner.view.self.releaseReceived),
+            'reciprocal evidence'
+        );
+        await wait(
+            `document.querySelector('[data-phone-received]').textContent.includes(${JSON.stringify(kind === 'load-chart' ? 'load' : 'transfer')})`
+        );
+        await shot(kind === 'load-chart' ? '13-phone-chart' : '14-phone-transfer');
+        await click('[data-phone-close]');
+        partner.room.send('phone-use', { open: false });
+    };
+    await exchange('load-chart');
     await walk('notice');
     await walk('fuses');
     await wait("document.querySelector('.puzzle-panel').open");
@@ -276,7 +403,12 @@ try {
     assert.equal(await ev("document.querySelector('[data-pause]').textContent"), 'Play');
     await click('[data-transcript]');
     await click('[data-clue-close]');
-    console.log('PASS world interactions, records/load puzzles and recording controls');
+    for (const action of ['notice', 'fuses', 'recording']) {
+        await sdkWalk(partner, action);
+        await sdkAct(partner, action, action === 'fuses' ? FUSE_CODES[partner.view.self.role] : undefined);
+    }
+    await exchange('transfer-strip');
+    console.log('PASS world interactions, reciprocal phone clues, records/load puzzles and recording controls');
     const measures = await ev(
         `(()=>{const a=${app};return {drawCalls:a.stats.drawCalls?.total,frameMs:a.stats.frame.ms,renderComponents:a.root.findComponents('render').length,resources:performance.getEntriesByType('resource').length};})()`
     );
@@ -306,6 +438,8 @@ try {
     console.log('ERRORS', JSON.stringify(errors));
     process.exitCode = 1;
 } finally {
+    clearInterval(heartbeat);
+    await Promise.allSettled(peers.map((p) => p.room.leave()));
     await writeFile('verification.local/kiro/network-trace.json', JSON.stringify(trace));
     try {
         await send('Browser.close');

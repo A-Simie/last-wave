@@ -2,11 +2,23 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { FILE_CODES, FUSE_CODES, ISOLATION_CODES, HospitalRun } from '../server/HospitalRun.ts';
-import { PAIR_PROPS, PAIR_WALLS, pairCanStand, stationPoint } from '../src/episodes/episode-02/pairLayout.ts';
+import {
+    PAIR_PROPS,
+    PAIR_WALLS,
+    pairCanStand,
+    pairClearSegment,
+    stationPoint
+} from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
 
 const map = { bounds: { x: [0, 96], z: [0, 28] }, walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]), rooms: [] };
-const router = (gates) => new MapRouter(map, 0.5, ([x, z]) => pairCanStand(x, z, gates));
+const router = (gates) =>
+    new MapRouter(
+        map,
+        0.5,
+        ([x, z]) => pairCanStand(x, z, gates),
+        (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], gates)
+    );
 
 test('both isolation wings have a walkable investigation route and cannot cross the sealed gate', () => {
     const run = new HospitalRun();
@@ -184,4 +196,13 @@ test('routing never fabricates a path across a sealed wall', () => {
         rooms: []
     });
     assert.deepEqual(r.route([2, 5], [8, 5]), []);
+});
+
+test('navigation and server reject a diagonal that clips a doorway corner between clear endpoints', () => {
+    const a = [4.7, 1.05, 16.6],
+        b = [4.6, 1.05, 16.3];
+    assert.equal(pairCanStand(a[0], a[2]), true);
+    assert.equal(pairCanStand(b[0], b[2]), true);
+    assert.equal(pairClearSegment(a, b, []), false);
+    assert.equal(router([]).segment([a[0], a[2]], [b[0], b[2]]), false);
 });

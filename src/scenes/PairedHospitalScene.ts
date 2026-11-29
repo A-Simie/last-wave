@@ -24,6 +24,7 @@ import {
     PAIR_WALLS,
     ROLES,
     pairCanStand,
+    pairClearSegment,
     stationPoint,
     wingOffset
 } from '../episodes/episode-02/pairLayout';
@@ -256,7 +257,14 @@ export const createPairedHospitalScene = (
             label: labels[action],
             entity,
             radius: 2.6,
-            isAvailable: () => action === 'gate' ? !session.view?.self.gate : action === 'machine' ? !!session.view?.self.gate && !session.view.unlocked : action === 'exit' ? !session.view?.escaped : true,
+            isAvailable: () =>
+                action === 'gate'
+                    ? !session.view?.self.gate
+                    : action === 'machine'
+                      ? !!session.view?.self.gate && !session.view.unlocked
+                      : action === 'exit'
+                        ? !session.view?.escaped
+                        : true,
             action: {
                 type: 'callback' as const,
                 run: () => {
@@ -531,7 +539,12 @@ export const createPairedHospitalScene = (
                 definition = { ...definition, bounds: { x: [0, 96], z: [0, 28] } };
             const key = `${action}:${gateKey}:${Math.round(at.x)},${Math.round(at.z)}`;
             if (key !== navKey && performance.now() > navTime) {
-                const router = new MapRouter(definition, 0.5, ([x, z]) => pairCanStand(x, z, v.gates, v.unlocked));
+                const router = new MapRouter(
+                    definition,
+                    0.5,
+                    ([x, z]) => pairCanStand(x, z, v.gates, v.unlocked),
+                    (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], v.gates, v.unlocked)
+                );
                 route = router.route([at.x, at.z], target, 1.8);
                 navKey = key;
                 navTime = performance.now() + 750;

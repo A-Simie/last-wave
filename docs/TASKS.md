@@ -1,5 +1,35 @@
 # Last Wave — Task tracker
 
+## LW-UI003 - Cinematic view obscured by modal theme (2026-11-29)
+
+- Fixed user-reported opaque intro panel and pale speech text: exclude cutscene dialogs from modal decoration; scope the themed backdrop to decorated dialogs.
+- Typecheck, lint and production build passed. Muted Chrome regression: nine real-component dialogue/broadcast/automatic-wave cases across desktop, portrait and short landscape passed; journal styling and black transitions preserved.
+- Actual muted Chrome forest-to-cafe Play story smoke check passed: broadcast and friend dialogue show the 3D scene through transparent overlays; speech text is dark/readable. No gameplay state/checkpoint changes. See [CINEMATIC_VISIBILITY_FIX.md](CINEMATIC_VISIBILITY_FIX.md) for exact before/after and reproduction.
+- Next action: refresh the running game to load the corrected stylesheet; keep the unresolved multiplayer post-phone walkthrough and database/TURN acceptance separate.
+
+
+
+## Final continuation evidence - 2026-11-29
+
+- Game: 146/146 tests, typecheck, lint, scoped formatting, diff whitespace, full build and commercial build passed. Shared swept doorway routing is implemented and actual browser records-room traversal recovered the file.
+- Live protocol: two real Colyseus clients passed both reciprocal phone clue stages, scoped ICE/signaling/text, reconnect, reunion, pause cancellation, solo-surge rejection, sustained dual release and shared escape with zero movement corrections.
+- Voice: muted isolated Chrome with synthetic microphones passed native RTCPeerConnection, live local/remote tracks and inbound RTP, text/evidence, hangup and focus/background cleanup. This is local media verification, not WAN TURN or physical microphone acceptance.
+- Backend: canonical separate project is `../last-wave-backend`. Its actual-folder build, typecheck/lint and four tests passed. Standalone startup passed after adding Express as a direct dependency. Game WardApi successfully called the real Nest ICE endpoint; with no TURN configured it correctly returned relayConfigured=false and no relay servers. Readiness correctly returned503 while PostgreSQL was unavailable. Frozen offline install and Compose configuration passed. `.env` files are generated, ignored and linked locally; no secrets are exposed in browser code.
+- Complete graphical walkthrough is NOT accepted: it passed entry, casebook/map, records recovery and a captured reciprocal load-chart exchange (`verification.local/kiro/13-phone-chart.png`), then stopped responding after the first phone exchange; later inspection showed connection lost. Exact cause is unresolved, potentially affected by the long-running test environment. The runner now has bounded CDP requests. The interrupted runner8974 and its isolated browser were closed. The attempted procedure/mortuary/corridor camera captures retained the old player camera and are invalid for visual acceptance; do not use them as proof of those rooms.
+- Docker Linux engine is stopped; live Postgres migration/revision concurrency, container image build and cross-network TURN remain unverified. No public deployment, physical-device acceptance or blind puzzle timing was performed. No automatic Colyseus restart rehydration is implemented.
+- Next concrete action: rerun the production browser walkthrough with bounded CDP calls and a fresh isolated profile, investigating the post-phone close/disconnection before claiming full graphical acceptance; then start Docker locally and verify migration/write/read/conflict behavior. Use the sibling backend README for deployment.
+
+
+## LW-M002 - Reciprocal phone clues and separate backend (2026-11-29, in progress)
+
+- Implemented physical phones, explicit microphone voice plus text fallback, first opposite-ward load chart exchange and later gate authorization exchange. Server validates both players at phones, scopes signaling to their room and grants received evidence.
+- Added private WardApi bridge for Nest ICE and revisioned snapshot persistence. Separate NestJS service is copied to `../last-wave-backend`; four tests pass including real HTTP authentication/ICE and database-down503 readiness. Docker/Compose, Postgres migration and coturn setup are provided; live database/deployment verification remains pending because the Docker Linux engine is stopped.
+- Fixed differing doorway corner samples with shared swept segment validation and .35m clearance; added regression test. Preserved local checkpoint versions and Episode One.
+- Checks: 146/146 game tests passed; typecheck and lint passed. Earlier real WS run passed reciprocal phone signaling/text/evidence and shared escape with zero corrections. Final native voice harness passed: two native RTCPeerConnections, live synthetic microphone/remote tracks, inbound RTP, text/evidence and cleanup on hangup/focus loss. Full and commercial builds passed; complete browser gameplay run is in progress.
+- Next action: complete/build/test backend, copy it to sibling with required filesystem approval, verify current server/game builds and phone browser flow, then update final evidence. Public deployment, cross-network TURN, physical devices and blind puzzle timing remain open.
+- Takeover: [ACTIVE_TAKEOVER_HANDOFF.md](ACTIVE_TAKEOVER_HANDOFF.md).
+
+
 ## LW-M001 ? Paired Kiroween hospital, shared radar and modal family ? 2026-11-28
 
 The owner's latest direction extends the supplied Kiro implementation brief with live two-player hospital cooperation. Earlier solo-only/map-card records below are historical.
