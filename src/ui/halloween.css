@@ -477,3 +477,20 @@ dialog .clue-document p {
         sans-serif;
     letter-spacing: normal;
 }
+
+.hospital-stair-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    background: #030706;
+    color: var(--ivory);
+    font:
+        24px Georgia,
+        serif;
+    pointer-events: all;
+}
+.hospital-stair-transition[hidden] {
+    display: none;
+}

@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import { Client } from '@colyseus/sdk';
 
-import { FILE_CODES, FUSE_CODES } from '../server/HospitalRun.ts';
 import { SIGNAL_CHECK_QUEST } from '../src/data/quests.ts';
 import { BEACH_QUEST } from '../src/episodes/episode-01/beach.ts';
 import { BEACH_PASSES, ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
 import { OPENING_QUEST, STARTER_BAG } from '../src/episodes/episode-01/opening.ts';
 import { WAVE_PLAYER_MARK } from '../src/episodes/episode-01/waveLayout.ts';
+import { floorCodes } from '../src/episodes/episode-02/hospitalFloors.ts';
 import {
+    PAIR_EXPLORATION,
     PAIR_PROPS,
     PAIR_WALLS,
     pairCanStand,
@@ -33,6 +37,7 @@ const attach = (room, existing) => {
     const peer = existing ?? { view: null, position: null, replies: [], corrections: 0 };
     peer.room = room;
     room.onMessage('ward', (view) => {
+        if (peer.view && peer.view.self.floor !== view.self.floor) peer.position = [...view.self.position];
         peer.view = view;
         peer.position ??= [...view.self.position];
     });
@@ -65,7 +70,7 @@ const heartbeat = setInterval(
 );
 const sdkWalk = async (p, action) => {
     p.walking = true;
-    const target = stationPoint(p.view.self.role, action);
+    const target = stationPoint(p.view.self.role, action, p.view.self.floor);
     const definition = {
         bounds: { x: [0, 96], z: [0, 28] },
         walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]),
@@ -101,7 +106,46 @@ const sdkAct = async (p, action, value) => {
 };
 
 let partner;
-const pages = await (await fetch('http://127.0.0.1:9234/json')).json();
+const wardCode = `UI${Date.now().toString(36).toUpperCase()}`;
+const wardUrl = process.env.WARD_URL ?? 'ws://127.0.0.1:2567';
+const cdpPort = Number(process.env.CDP_PORT ?? 9234);
+let occupied = false;
+try {
+    occupied = (await fetch(`http://127.0.0.1:${cdpPort}/json/version`)).ok;
+} catch {
+    occupied = false;
+}
+if (occupied) throw new Error('Verification CDP port is occupied. Choose CDP_PORT; existing browsers are preserved.');
+const profile = await mkdtemp(path.join(tmpdir(), 'last-wave-ward-ui-'));
+const chrome = spawn(
+    process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    [
+        '--headless=new',
+        '--mute-audio',
+        '--disable-extensions',
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        `--remote-debugging-port=${cdpPort}`,
+        `--user-data-dir=${profile}`,
+        'about:blank'
+    ],
+    { windowsHide: true, stdio: 'ignore' }
+);
+let pages;
+for (let i = 0; i < 100; i++) {
+    try {
+        pages = await (await fetch(`http://127.0.0.1:${cdpPort}/json`)).json();
+        if (pages.some((p) => p.type === 'page')) break;
+    } catch {
+        pages = undefined;
+    }
+    await delay(100);
+}
+if (!pages?.length) {
+    chrome.kill();
+    throw new Error('Isolated verification browser did not start.');
+}
+
 const require = createRequire(import.meta.url),
     sdkRequire = createRequire(require.resolve('@colyseus/sdk'));
 const { unpack } = sdkRequire('@colyseus/msgpackr'),
@@ -254,9 +298,10 @@ try {
     await wait("document.querySelector('.network-panel').open");
     await shot('02-pairing');
     await ev(
-        "document.querySelector('#ward-code').value='KIROTEST';document.querySelector('.network-panel form').requestSubmit();true"
+        `document.querySelector('#ward-code').value='${wardCode}';document.querySelector('.network-panel form').requestSubmit();true`
     );
     await wait(`!!${app}.root.findByName('paired-hospital-scene')`);
+    assert.equal(await ev(`!!${app}.root.findByName('hospital-scene')`), false);
     await wait("!document.querySelector('.network-panel').open");
     console.log('PASS live ward via normal episode handoff');
     await wait(`!!${app}.root.findByName('paired-hospital-scene').findByName('station-band')`);
@@ -307,15 +352,22 @@ try {
         `${app}.root.findByName('paired-hospital-scene').findByName('player').getPosition().x > 60 ? '018' : '017'`
     );
     const walk = async (action) => {
+        await send('Page.bringToFront');
+        assert.equal(await ev('document.hasFocus() && !document.hidden'), true);
         const point = await ev(
             `${app}.root.findByName('paired-hospital-scene').findByName('player').getPosition().toArray()`
         );
-        const target = stationPoint(role, action);
+        const room = PAIR_EXPLORATION.find((room) => `annex-${room.id}` === action);
+        const ward = trace.findLast((packet) => packet.type === 'ward' && packet.direction === 'received')?.value;
+        const target = room
+            ? [(role === '017' ? 0 : 66) + room.x, 1.05, room.z]
+            : stationPoint(role, action, ward.self.floor);
+        const gates = ward?.gates ?? [];
         const router = new MapRouter(
-            { bounds: { x: [0, 96], z: [0, 28] }, walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]), rooms: [] },
+            { bounds: { x: [0, 96], z: [-14, 28] }, walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]), rooms: [] },
             0.5,
-            ([x, z]) => pairCanStand(x, z),
-            (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], [])
+            ([x, z]) => pairCanStand(x, z, gates, ward?.unlocked),
+            (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], gates, ward?.unlocked)
         );
         const route = router.route([point[0], point[2]], [target[0], target[2]], 0.7);
         assert.ok(route.length, `UI route: ${action}`);
@@ -326,7 +378,7 @@ try {
             for (let i = 1; i <= n; i++) {
                 from = [start[0] + ((x - start[0]) * i) / n, 1.05, start[2] + ((z - start[2]) * i) / n];
                 await ev(
-                    `${app}.root.findByName('paired-hospital-scene').findByName('player').rigidbody.teleport(...${JSON.stringify(from)});true`
+                    `new Promise(resolve=>{const a=${app};a.once('update',()=>resolve(true));a.root.findByName('paired-hospital-scene').findByName('player').rigidbody.teleport(...${JSON.stringify(from)});})`
                 );
                 await new Promise((resolve) => setTimeout(resolve, 90));
             }
@@ -339,33 +391,26 @@ try {
             `Arrived at ${action}: ${JSON.stringify(arrived)}`
         );
         await wait(`!document.querySelector('[data-prompt]').hidden`);
-        const expected = {
-            phone: 'phone',
-            tags: 'toe tags',
-            file: 'patient file',
-            notice: 'load chart',
-            fuses: 'security fuses',
-            recording: 'Camera 04'
-        }[action];
+        const expected = room
+            ? room.label.toLowerCase()
+            : {
+                  phone: 'phone',
+                  stairs: 'Climb',
+                  gate: 'Authorize',
+                  machine: 'surge contact',
+                  exit: 'Leave together',
+                  tags: 'toe tags',
+                  file: 'patient file',
+                  notice: 'load chart',
+                  fuses: 'security fuses',
+                  recording: 'Camera 04'
+              }[action];
         await wait(`document.querySelector('[data-target]').textContent.includes(${JSON.stringify(expected)})`);
         await click('[data-interact]');
     };
-    await walk('tags');
-    await walk('file');
-    await wait("document.querySelector('.puzzle-panel').open");
-    await ev(
-        `document.querySelector('#puzzle-code').value='${FILE_CODES[role]}';document.querySelector('.puzzle-panel form').requestSubmit();true`
-    );
-    await wait("document.querySelector('#clue-view').open");
-    await shot('11-restricted-file');
-    await click('[data-clue-close]');
-    partner = attach(await new Client('ws://127.0.0.1:2567').joinOrCreate('hospital', { code: 'KIROTEST' }));
+    partner = attach(await new Client(wardUrl).joinOrCreate('hospital', { code: wardCode }));
     peers.push(partner);
     await sdkWait(() => partner.view, 'partner joined');
-    for (const action of ['band', 'tags', 'file']) {
-        await sdkWalk(partner, action);
-        await sdkAct(partner, action, action === 'file' ? FILE_CODES[partner.view.self.role] : undefined);
-    }
     const exchange = async (kind) => {
         await sdkWalk(partner, 'phone');
         partner.room.send('phone-use', { open: true });
@@ -388,29 +433,95 @@ try {
         await click('[data-phone-close]');
         partner.room.send('phone-use', { open: false });
     };
-    await exchange('load-chart');
-    await walk('notice');
-    await walk('fuses');
-    await wait("document.querySelector('.puzzle-panel').open");
-    await ev(
-        `document.querySelector('#puzzle-code').value='${FUSE_CODES[role]}';document.querySelector('.puzzle-panel form').requestSubmit();true`
-    );
-    await wait("document.querySelector('[data-clue-notice]').textContent.length>0");
-    await walk('recording');
-    await wait("document.querySelector('#clue-view').open");
-    await shot('12-recording');
-    await click('[data-pause]');
-    assert.equal(await ev("document.querySelector('[data-pause]').textContent"), 'Play');
-    await click('[data-transcript]');
-    await click('[data-clue-close]');
-    for (const action of ['notice', 'fuses', 'recording']) {
-        await sdkWalk(partner, action);
-        await sdkAct(partner, action, action === 'fuses' ? FUSE_CODES[partner.view.self.role] : undefined);
+
+    const frameCounts = [];
+    for (let floor = 0; floor < partner.view.floorCount; floor++) {
+        const codes = floorCodes(role, floor);
+        await walk(`annex-${PAIR_EXPLORATION[floor % PAIR_EXPLORATION.length].id}`);
+        await wait("document.querySelector('#clue-view').open");
+        assert.ok(await ev("document.querySelector('[data-clue-count]').textContent.includes('Ward record')"));
+        await shot(`floor-${floor + 1}-exploration`);
+        await click('[data-clue-close]');
+        await walk('tags');
+        await walk('file');
+        await wait("document.querySelector('.puzzle-panel').open");
+        await ev(
+            `document.querySelector('#puzzle-code').value='${codes.file}';document.querySelector('.puzzle-panel form').requestSubmit();true`
+        );
+        await wait("document.querySelector('#clue-view').open");
+        await shot(`floor-${floor + 1}-file`);
+        await click('[data-clue-close]');
+        for (const action of ['band', 'tags', 'file']) {
+            await sdkWalk(partner, action);
+            await sdkAct(
+                partner,
+                action,
+                action === 'file' ? floorCodes(partner.view.self.role, floor).file : undefined
+            );
+        }
+        await exchange('load-chart');
+        await walk('notice');
+        await walk('fuses');
+        await wait("document.querySelector('.puzzle-panel').open");
+        await ev(
+            `document.querySelector('#puzzle-code').value='${codes.fuses}';document.querySelector('.puzzle-panel form').requestSubmit();true`
+        );
+        await walk('recording');
+        await wait("document.querySelector('#clue-view').open");
+        await click('[data-pause]');
+        assert.equal(await ev("document.querySelector('[data-pause]').textContent"), 'Play');
+        await click('[data-transcript]');
+        await click('[data-clue-close]');
+        for (const action of ['notice', 'fuses', 'recording']) {
+            await sdkWalk(partner, action);
+            await sdkAct(
+                partner,
+                action,
+                action === 'fuses' ? floorCodes(partner.view.self.role, floor).fuses : undefined
+            );
+        }
+        await exchange('transfer-strip');
+        await walk('gate');
+        await wait("document.querySelector('.puzzle-panel').open");
+        await ev(
+            `document.querySelector('#puzzle-code').value='${codes.gate}';document.querySelector('.puzzle-panel form').requestSubmit();true`
+        );
+        await sdkWalk(partner, 'gate');
+        await sdkAct(partner, 'gate', floorCodes(partner.view.self.role, floor).gate);
+        frameCounts.push(await ev(`${app}.root.findByName('paired-hospital-scene').findComponents('render').length`));
+        if (floor < partner.view.floorCount - 1) {
+            assert.equal(partner.view.revealed, false);
+            await sdkWalk(partner, 'stairs');
+            await sdkAct(partner, 'stairs');
+            await walk('stairs');
+            await wait(
+                `!!${app}.root.findByName('hospital-floor-${floor + 2}') && document.querySelector('.hospital-stair-transition').hidden`
+            );
+            assert.equal(
+                await ev(
+                    `${app}.root.findByName('paired-hospital-scene').children.filter(e=>e.name.startsWith('hospital-floor-')).length`
+                ),
+                1
+            );
+            console.log(
+                `PASS floor ${floor + 1}: clue search, reciprocal phone authorizations and streamed stair transition`
+            );
+        }
     }
-    await exchange('transfer-strip');
-    console.log('PASS world interactions, reciprocal phone clues, records/load puzzles and recording controls');
+    assert.ok(
+        Math.max(...frameCounts) - Math.min(...frameCounts) < 80,
+        'floor rendering stays bounded instead of accumulating'
+    );
+    await sdkWalk(partner, 'machine');
+    await walk('machine');
+    await sdkAct(partner, 'machine');
+    await sdkWait(() => partner.view.unlocked, 'both contacts release the exit', 20000);
+    await walk('exit');
+    await wait("document.querySelector('.slice-end')?.open");
+    console.log('PASS all five floors, separate wings, reciprocal clues, final reunion, dual surge and shared escape');
+    await click('[data-slice-stay]');
     const measures = await ev(
-        `(()=>{const a=${app};return {drawCalls:a.stats.drawCalls?.total,frameMs:a.stats.frame.ms,renderComponents:a.root.findComponents('render').length,resources:performance.getEntriesByType('resource').length};})()`
+        `(()=>{const a=${app};return {drawCalls:a.stats.drawCallCount,frameMs:a.stats.frame.ms,renderComponents:a.root.findComponents('render').length,resources:performance.getEntriesByType('resource').length};})()`
     );
     console.log('MEASUREMENTS', JSON.stringify(measures));
     await ev(
@@ -425,6 +536,10 @@ try {
         `(()=>{const a=${app},r=a.root.findByName('paired-hospital-scene');const c=r.findByName('camera');c.setPosition(3.5,2.1,12.1);c.lookAt(29,1.5,12);return true;})()`
     );
     await shot('10-corridor');
+    await ev(
+        `(()=>{const c=${app}.root.findByName('paired-hospital-scene').findByName('camera');c.setPosition(23,2.3,-5.2);c.lookAt(26.8,1,-11);return true;})()`
+    );
+    await shot('16-memorial-room');
     await ev(
         `(()=>{const a=${app};a.timeScale=globalThis.__kiroTimeScale;a.root.findByName('paired-hospital-scene').findByName('player').script.get('thirdPersonController').enabled=true;return true;})()`
     );
@@ -447,4 +562,6 @@ try {
         /* Chrome may already have closed. */
     }
     ws.close();
+    chrome.kill();
+    for (const pending of requests.values()) clearTimeout(pending.timeout);
 }

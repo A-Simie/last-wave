@@ -79,19 +79,21 @@ export class CheckpointPanel {
         document.body.append(this.root);
     }
 
-    render(slot: SaveResult | HospitalSaveResult | null, message = '', episode: 1 | 2 = 1) {
+    render(slot: SaveResult | HospitalSaveResult | null, message = '', episode: 1 | 2 = 1, live = false) {
         if (!slot) {
             this.root.close();
             return;
         }
 
         this.root.dataset.status = slot.status;
-        this.loadButton.disabled = slot.status !== 'ready';
-        this.deleteButton.disabled = slot.status === 'missing' || slot.status === 'unavailable';
-        this.root.querySelector('[data-checkpoint-policy-episode]')!.textContent =
-            episode === 2
-                ? 'Episode 2 has its own checkpoint, separate from your Episode 1 save.'
-                : 'Episode 1 checkpoint. Episode 2 keeps a separate one.';
+        this.saveButton.disabled = live;
+        this.loadButton.disabled = live || slot.status !== 'ready';
+        this.deleteButton.disabled = live || slot.status === 'missing' || slot.status === 'unavailable';
+        this.root.querySelector('[data-checkpoint-policy-episode]')!.textContent = live
+            ? 'Live hospital progress is retained by the game server. Reconnect within two minutes after a connection break. Your local Episode 1 checkpoint is preserved.'
+            : episode === 2
+              ? 'Episode 2 has its own checkpoint, separate from your Episode 1 save.'
+              : 'Episode 1 checkpoint. Episode 2 keeps a separate one.';
         if (slot.status === 'ready' && slot.save.state.sceneId === 'hospital') {
             const { savedAt } = slot.save;
             const state = slot.save.state as HospitalSnapshot;

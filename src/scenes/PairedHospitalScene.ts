@@ -7,17 +7,19 @@ import { StreetEntryProgress } from '../episodes/episode-01/StreetEntryProgress'
 import { ClueViewer } from '../episodes/episode-02/ClueViewer';
 import {
     AUDIO_RECORDER,
-    HOSPITAL_CLUES,
     HOSPITAL_ITEMS,
-    HOSPITAL_QUEST,
     HOSPITAL_TARGETS,
     SERVICE_KEYCARD,
     clueDescription
 } from '../episodes/episode-02/hospital';
 import { HospitalAudio } from '../episodes/episode-02/HospitalAudio';
+import { createFloorEvidence, floorRecordId } from '../episodes/episode-02/hospitalFloorEvidence';
+import { HOSPITAL_FLOORS, floorPhoneClue } from '../episodes/episode-02/hospitalFloors';
+import { hospitalLampLevel } from '../episodes/episode-02/hospitalLighting';
 import { HospitalPower } from '../episodes/episode-02/hospitalPower';
 import { createPairedHospitalWard } from '../episodes/episode-02/PairedHospitalWard';
 import {
+    PAIR_EXPLORATION,
     PAIR_GATES,
     PAIR_MACHINES,
     PAIR_PROPS,
@@ -29,7 +31,6 @@ import {
     wingOffset
 } from '../episodes/episode-02/pairLayout';
 import type { WardAction } from '../episodes/episode-02/pairLayout';
-import { PHONE_CLUES } from '../episodes/episode-02/phoneClues';
 import { MapRouter, floorRects, routeDistance } from '../navigation/navigation';
 import type { MapPoint, NavigationMapDefinition } from '../navigation/navigation';
 import { HospitalPhone } from '../networking/HospitalPhone';
@@ -61,7 +62,13 @@ export const createPairedHospitalScene = (
     if (!session.view) throw new Error('The paired ward has not assigned a patient.');
     const role = session.view.self.role;
     const compact = matchMedia('(max-width: 600px), (pointer: coarse)').matches;
-    const steady = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    let steady = motionPreference.matches;
+    const motionChanged = () => {
+        steady = motionPreference.matches;
+    };
+    motionPreference.addEventListener('change', motionChanged);
+    root.once('destroy', () => motionPreference.removeEventListener('change', motionChanged));
     const player = new Entity('player');
     root.addChild(player);
     const start = session.view.self.position;
@@ -76,8 +83,8 @@ export const createPairedHospitalScene = (
     camera.camera!.farClip = 110;
     camera.camera!.clearColor = new Color(0.008, 0.018, 0.014);
     const { controller, isGrounded } = addPlayerController(player, camera, character.root);
-    controller.speedGround = 14;
-    controller.sprintMult = 2;
+    controller.speedGround = 20;
+    controller.sprintMult = 4.5;
     controller.cameraDistance = 2.5;
     controller.cameraHeight = 0.6;
     const animation = character.root
@@ -100,70 +107,74 @@ export const createPairedHospitalScene = (
         frame.vignette.intensity = 0.45;
         frame.update();
     }
-    const { gates, exit, lamps } = createPairedHospitalWard(root, app, hospitalAssets, role, compact);
+    let activeFloor = session.view.self.floor;
+    let world = new Entity(`hospital-floor-${activeFloor + 1}`);
+    root.addChild(world);
+    let { gates, exit, lamps, updateDisplays } = createPairedHospitalWard(
+        world,
+        app,
+        hospitalAssets,
+        role,
+        compact,
+        activeFloor
+    );
+    const floorCurtain = document.createElement('div');
+    floorCurtain.className = 'hospital-stair-transition';
+    floorCurtain.hidden = true;
+    floorCurtain.setAttribute('role', 'status');
+    document.body.append(floorCurtain);
+    root.once('destroy', () => floorCurtain.remove());
+    let floorArrival = 0;
 
     const remote = createAnimatedCharacter(assets.characters.friendB, 'friendB', 'unknown-survivor');
     root.addChild(remote.root);
     remote.root.enabled = false;
     const quest = new QuestSystem({
-        ...HOSPITAL_QUEST,
-        title: `Patient Unknown · ${role}`,
-        objectives: HOSPITAL_QUEST.objectives.map((objective) =>
-            objective.id === 'power'
-                ? {
-                      ...objective,
-                      text: 'Reach the corridor phone. Exchange remote load registers, then balance your own security fuses.'
-                  }
-                : objective.id === 'exit'
-                  ? { ...objective, text: 'Find your partner. Sustain both surge contacts together, then leave.' }
-                  : objective
-        ),
-        completionMessage: 'Two strangers open the door together.'
-    });
-    const personalize = (text: string) =>
-        role === '017'
-            ? text
-            : text.replaceAll('017', '__SELF__').replaceAll('018', '017').replaceAll('__SELF__', '018');
-    const clues = HOSPITAL_CLUES.map((clue) => ({
-        ...clue,
-        body: [
-            ...clue.body.map(personalize),
-            ...(clue.number === 2
-                ? [PHONE_CLUES[role]['load-chart']]
-                : clue.number === 3
-                  ? [PHONE_CLUES[role]['transfer-strip']]
-                  : [])
+        id: 'e2-patient-unknown',
+        title: `Patient ${role}: five floors to daylight`,
+        order: 'any',
+        objectives: [
+            {
+                id: 'wristband',
+                text: 'Check your identity bracelet.',
+                event: { type: 'interaction', targetId: HOSPITAL_TARGETS.bed }
+            },
+            ...HOSPITAL_FLOORS.slice(0, session.view.floorCount).map((floor, i) => ({
+                id: `floor-${i}`,
+                text: `Floor ${i + 1}: ${floor.title}. Exchange both authorizations.`,
+                event: { type: 'interaction' as const, targetId: `floor-cleared-${i}` }
+            })),
+            {
+                id: 'exit',
+                text: 'Meet on the top floor, sustain both contacts and leave together.',
+                event: { type: 'interaction', targetId: HOSPITAL_TARGETS.exit }
+            }
         ],
-        summary: personalize(clue.summary),
-        observed: personalize(clue.observed),
-        uncertain: personalize(clue.uncertain),
-        nextStep:
-            clue.number === 2
-                ? 'A load register for the opposite ward is tucked into this file. Return to the corridor phone; the other patient needs it, and holds yours.'
-                : clue.number === 3
-                  ? 'The authorization strip belongs to the other ward. Exchange strips over the phone before releasing isolation.'
-                  : personalize(clue.nextStep)
-    }));
+        completionMessage: 'Two strangers leave the hospital together.'
+    });
+    const allFloorEvidence = HOSPITAL_FLOORS.map((_, floor) => createFloorEvidence(role, floor));
+    let clues = allFloorEvidence[activeFloor];
     const otherRole = role === '017' ? '018' : '017';
+    const receivedId = (kind: 'load-chart' | 'transfer-strip', floor = activeFloor) =>
+        floorRecordId(floor, `hospital-partner-${kind}`);
     const inventory = new InventorySystem([
-        ...HOSPITAL_ITEMS.map((item) => {
-            const c = clues.find((clue) => clue.id === item.id);
-            return c ? { ...item, description: clueDescription(c) } : item;
-        }),
-        {
-            id: 'hospital-partner-load-chart',
-            title: 'Load chart from the other patient',
-            kind: 'quest',
-            source: 'Corridor phone',
-            description: PHONE_CLUES[otherRole]['load-chart']
-        },
-        {
-            id: 'hospital-partner-transfer-strip',
-            title: 'Isolation strip from the other patient',
-            kind: 'quest',
-            source: 'Corridor phone',
-            description: PHONE_CLUES[otherRole]['transfer-strip']
-        }
+        ...HOSPITAL_ITEMS.filter((item) => item.kind !== 'clue'),
+        ...allFloorEvidence.flat().map((clue) => ({
+            id: clue.id,
+            title: clue.title,
+            kind: 'clue' as const,
+            source: clue.found,
+            description: clueDescription(clue)
+        })),
+        ...HOSPITAL_FLOORS.flatMap((_, floor) =>
+            (['load-chart', 'transfer-strip'] as const).map((kind) => ({
+                id: receivedId(kind, floor),
+                title: `Floor ${floor + 1}: ${kind === 'load-chart' ? 'partner load chart' : 'partner authorization'}`,
+                kind: 'quest' as const,
+                source: `Floor ${floor + 1} phone`,
+                description: floorPhoneClue(otherRole, floor, kind)
+            }))
+        )
     ]);
     const entry = new StreetEntryProgress(inventory),
         power = new HospitalPower(),
@@ -175,10 +186,9 @@ export const createPairedHospitalScene = (
         paused = false,
         puzzle = false,
         time = 0,
-        transmit = 0,
         hintCount = 0,
         intercom = 0;
-    const emitMove = (active = enabled && !puzzle) => {
+    const emitMove = (active = enabled && !puzzle && floorArrival <= 0) => {
         const p = player.getPosition(),
             f = character.root.forward;
         session.move([p.x, p.y, p.z], Math.atan2(-f.x, f.z), active);
@@ -209,12 +219,21 @@ export const createPairedHospitalScene = (
         if (!p.recording) return 'Security is awake. Camera 04 holds your service authorization.';
         if (!p.releaseReceived)
             return 'Your transfer strip releases the opposite ward. Return to the phone, exchange both strips, and read the one your partner gives you.';
-        if (!p.gate) return 'Use the isolation gate at the end of your corridor.';
+        if (!p.gate) return 'Use this floor?s isolation authorization station at the end of your corridor.';
+        if (p.floor < session.view!.floorCount - 1)
+            return 'Your stairwell is authorized. Make sure you have passed your partner their strip, then climb to the next floor.';
         return 'Follow the amber conduit. Meet the stranger, then each latch a different machine. Remain there together for six seconds.';
     });
     session.onCorrection = (p) => player.rigidbody!.teleport(...p);
     const sound = new HospitalAudio();
     const inspected = new Set<string>();
+    session.onExploration = (floor, id) => {
+        if (floor !== activeFloor) return;
+        const clue = allFloorEvidence[floor].find((c) => c.id === floorRecordId(floor, `hospital-exploration-${id}`));
+        if (!clue) return;
+        viewer.show(clue, inspected.has(clue.id));
+        inspected.add(clue.id);
+    };
     session.onRadio = (text) => {
         radio.say(text);
         sound.radio();
@@ -244,27 +263,32 @@ export const createPairedHospitalScene = (
         fuses: 'Balance the security fuses',
         recording: 'Review Camera 04',
         phone: 'Pick up the corridor phone',
-        gate: 'Release isolation · find your partner',
+        gate: 'Authorize this floor exit',
+        stairs: 'Climb to the next hospital floor',
         machine: 'Latch your surge contact',
         exit: 'Leave together'
     };
     interactions.targets = (Object.keys(labels) as WardAction[]).map((action) => {
         const entity = new Entity(`station-${action}`);
         root.addChild(entity);
-        entity.setPosition(...stationPoint(role, action));
+        entity.setPosition(...stationPoint(role, action, activeFloor));
         return {
             id: `paired-${action}`,
             label: labels[action],
             entity,
             radius: 2.6,
             isAvailable: () =>
-                action === 'gate'
-                    ? !session.view?.self.gate
-                    : action === 'machine'
-                      ? !!session.view?.self.gate && !session.view.unlocked
-                      : action === 'exit'
-                        ? !session.view?.escaped
-                        : true,
+                action === 'stairs'
+                    ? !!session.view?.self.gate && activeFloor < session.view.floorCount - 1
+                    : action === 'gate'
+                      ? !session.view?.self.gate
+                      : action === 'machine'
+                        ? !!session.view?.self.gate &&
+                          activeFloor === session.view.floorCount - 1 &&
+                          !session.view.unlocked
+                        : action === 'exit'
+                          ? !session.view?.escaped
+                          : true,
             action: {
                 type: 'callback' as const,
                 run: () => {
@@ -273,6 +297,7 @@ export const createPairedHospitalScene = (
                             interactions.say('No dial tone. Find your wristband and restricted file first.');
                             return;
                         }
+                        emitMove();
                         phonePanel.render(true);
                         return;
                     }
@@ -305,6 +330,27 @@ export const createPairedHospitalScene = (
             }
         };
     });
+    interactions.targets = [
+        ...interactions.targets,
+        ...PAIR_EXPLORATION.map((room) => {
+            const entity = new Entity(`exploration-${room.id}`);
+            root.addChild(entity);
+            entity.setPosition(wingOffset(role) + room.x, 1.05, room.z);
+            return {
+                id: `exploration-${room.id}`,
+                entity,
+                label: `Inspect ${room.label.toLowerCase()}`,
+                radius: 2.4,
+                action: {
+                    type: 'callback' as const,
+                    run: () => {
+                        emitMove(true);
+                        session.explore(room.id);
+                    }
+                }
+            };
+        })
+    ];
     const projection = new ScreenProjection(),
         anchor = new Vec3();
     let navKey = '',
@@ -322,14 +368,58 @@ export const createPairedHospitalScene = (
         const view = session.view;
         if (!view) return;
         const p = view.self;
+        if (p.floor !== activeFloor) {
+            floorArrival = 1.1;
+            player.rigidbody!.teleport(p.position[0], p.position[1], p.position[2]);
+            viewer.close();
+            phone.hangup();
+            const next = new Entity(`hospital-floor-${p.floor + 1}`);
+            next.enabled = false;
+            root.addChild(next);
+            let built;
+            try {
+                built = createPairedHospitalWard(next, app, hospitalAssets, role, compact, p.floor);
+            } catch (error) {
+                next.destroy();
+                throw error;
+            }
+            world.destroy();
+            world = next;
+            activeFloor = p.floor;
+            clues = allFloorEvidence[activeFloor];
+            ({ gates, exit, lamps, updateDisplays } = built);
+            world.enabled = true;
+            player.rigidbody!.teleport(p.position[0], p.position[1], p.position[2]);
+            for (const action of Object.keys(labels) as WardAction[])
+                root.findByName(`station-${action}`)!.setPosition(...stationPoint(role, action, activeFloor));
+            gateKey = '';
+            navKey = '';
+            floorArrival = 1.1;
+            floorCurtain.textContent = `Floor ${activeFloor + 1}: ${HOSPITAL_FLOORS[activeFloor].title}`;
+            floorCurtain.hidden = false;
+            setPlayerControlsEnabled(controller, false);
+        }
+        for (let floor = 0; floor < p.floor; floor++) {
+            for (const clue of allFloorEvidence[floor].slice(0, 3)) inventory.acquire(clue.id);
+            inventory.acquire(receivedId('load-chart', floor));
+            inventory.acquire(receivedId('transfer-strip', floor));
+        }
+        for (const key of p.explored) {
+            const [floorText, roomId] = key.split(':');
+            const floor = Number(floorText);
+            if (Number.isInteger(floor) && floor >= 0 && floor <= p.floor)
+                inventory.acquire(floorRecordId(floor, `hospital-exploration-${roomId}`));
+        }
+        for (let floor = 0; floor <= p.floor; floor++)
+            if (floor < p.floor || p.gate) quest.handle({ type: 'interaction', targetId: `floor-cleared-${floor}` });
         if (view.revealed && !metPartner) {
             metPartner = true;
             radio.say(
                 'You know the voice from the phone. The face is a stranger’s. Neither of you recognizes the other. The exit still needs both of you.'
             );
         }
-        if (p.chartReceived) inventory.acquire('hospital-partner-load-chart');
-        if (p.releaseReceived) inventory.acquire('hospital-partner-transfer-strip');
+        if (p.chartReceived) inventory.acquire(receivedId('load-chart'));
+        if (p.releaseReceived) inventory.acquire(receivedId('transfer-strip'));
         for (const [flag, index, target] of [
             [p.band, 0, HOSPITAL_TARGETS.bed],
             [p.file, 1, HOSPITAL_TARGETS.file],
@@ -393,8 +483,8 @@ export const createPairedHospitalScene = (
                 ? PAIR_WALLS
                 : PAIR_WALLS.filter((w) => w.position[0] >= o && w.position[0] <= o + 30);
             definition = {
-                id: 'hospital-pair',
-                bounds: { x: view.revealed ? [0, 96] : [o, o + 30], z: [0, 28] },
+                id: `hospital-pair-floor-${activeFloor + 1}`,
+                bounds: { x: view.revealed ? [0, 96] : [o, o + 30], z: [-14, 28] },
                 walls: floorRects([
                     ...PAIR_MACHINES,
                     ...visibleWalls,
@@ -402,13 +492,16 @@ export const createPairedHospitalScene = (
                     ...ROLES.filter((r) => !view.gates.includes(r)).map((r) => PAIR_GATES[r])
                 ]),
                 rooms: [
+                    ...PAIR_EXPLORATION.map((room) => ({ label: room.label, x: o + room.x, z: room.z })),
                     { label: `PATIENT ${role}`, x: o + 5, z: 5 },
                     { label: 'RECORDS', x: o + 15, z: 5 },
                     { label: 'SECURITY', x: o + 24, z: 5 },
                     { label: 'PROCEDURE', x: o + 5, z: 22 },
                     { label: 'MORTUARY · SEALED', x: o + 15, z: 22 },
                     { label: 'MAINTENANCE', x: o + 24, z: 22 },
-                    ...(p.gate ? [{ label: 'SURGE ROOM', x: 48, z: 16 }] : [])
+                    ...(activeFloor === view.floorCount - 1 && p.gate
+                        ? [{ label: 'SURGE ROOM', x: 48, z: 16 }]
+                        : [{ label: 'STAIRS', x: o + 20, z: -2 }])
                 ]
             };
         }
@@ -432,6 +525,7 @@ export const createPairedHospitalScene = (
         session.onChange = null;
         session.onReply = null;
         session.onRadio = null;
+        session.onExploration = null;
         session.onCorrection = null;
         session.onPhone = null;
     });
@@ -451,7 +545,7 @@ export const createPairedHospitalScene = (
             online: true,
             audio: sound,
             phone,
-            getClue: (id) => clues.find((c) => c.id === id),
+            getClue: (id) => allFloorEvidence.flat().find((c) => c.id === id),
             get complete() {
                 return !!session.view?.escaped;
             },
@@ -464,18 +558,21 @@ export const createPairedHospitalScene = (
             enabled = active;
             paused = presentationPaused;
             sound.setPaused(paused || puzzle);
-            setPlayerControlsEnabled(controller, active && !puzzle);
+            setPlayerControlsEnabled(controller, active && !puzzle && floorArrival <= 0);
             animation.paused = !active || puzzle;
             character.anim.playing = active && !puzzle;
             remote.anim.playing = !paused;
             if (!active) emitMove(false);
         },
         update: (dt) => {
-            transmit += dt;
-            if (transmit > 0.1) {
-                transmit = 0;
-                emitMove();
+            if (floorArrival > 0 && !paused) {
+                floorArrival = Math.max(0, floorArrival - dt);
+                if (floorArrival === 0) {
+                    floorCurtain.hidden = true;
+                    setPlayerControlsEnabled(controller, enabled && !puzzle);
+                }
             }
+            emitMove();
             radio.render(session, paused || puzzle || !!viewer.state);
             if (paused || puzzle || dt <= 0) return;
             if (remote.root.enabled) {
@@ -484,13 +581,18 @@ export const createPairedHospitalScene = (
                 remote.root.setRotation(remoteRotation.slerp(remote.root.getRotation(), desiredRotation, blend));
             }
             time += dt;
-            if (!steady)
-                lamps.forEach((l, i) => {
-                    l.light!.intensity = 1.25 * (0.92 + 0.08 * Math.sin(time * 1.7 + i));
-                });
+            lamps.forEach((lamp, i) => {
+                const level = hospitalLampLevel(time, i, steady);
+                lamp.entity.light!.intensity = lamp.base * level;
+                if (Math.abs(lamp.fixture.emissiveIntensity - 0.9 * level) > 0.018) {
+                    lamp.fixture.emissiveIntensity = 0.9 * level;
+                    lamp.fixture.update();
+                }
+            });
+            updateDisplays(time, steady, !!session.view?.self.fuses);
             if (time > 14 + intercom * 38 && !viewer.state) {
                 const lines = [
-                    'INTERCOM: Patient status unknown. Observation protocol resumed.',
+                    `INTERCOM: Floor ${activeFloor + 1}. ${HOSPITAL_FLOORS[activeFloor].warning}`,
                     'INTERCOM: A heartbeat is not proof of identity.',
                     'RADIO STATIC: “…if you hear this, do not restore the ward lamps…”',
                     'INTERCOM: Contact between paired subjects is prohibited.',
@@ -521,12 +623,28 @@ export const createPairedHospitalScene = (
                               ? 'phone'
                               : !p.gate
                                 ? 'gate'
-                                : !v.unlocked
-                                  ? 'machine'
-                                  : 'exit';
-            const target3 = stationPoint(role, action),
-                target: MapPoint = [target3[0], target3[2]],
-                at = player.getPosition();
+                                : p.floor < v.floorCount - 1
+                                  ? 'stairs'
+                                  : !v.unlocked
+                                    ? 'machine'
+                                    : 'exit';
+            const at = player.getPosition();
+            if (action === 'tags' || action === 'file' || action === 'recording') {
+                const f = character.root.forward;
+                return {
+                    label: `Floor ${activeFloor + 1}/${v.floorCount}: search the rooms for ${action === 'tags' ? 'procedure tags' : action === 'file' ? 'the restricted file' : 'the transfer recording'}`,
+                    distance: 0,
+                    map: {
+                        definition,
+                        player: [at.x, at.z] as MapPoint,
+                        heading: Math.atan2(-f.x, f.z),
+                        target: null,
+                        route: []
+                    }
+                };
+            }
+            const target3 = stationPoint(role, action, activeFloor),
+                target: MapPoint = [target3[0], target3[2]];
             if (v.escaped) {
                 const f = character.root.forward;
                 return {
@@ -535,8 +653,8 @@ export const createPairedHospitalScene = (
                     map: { definition, player: [at.x, at.z], heading: Math.atan2(-f.x, f.z), target: null, route: [] }
                 };
             }
-            if (p.gate && definition.bounds.x[1] - definition.bounds.x[0] < 35)
-                definition = { ...definition, bounds: { x: [0, 96], z: [0, 28] } };
+            if (p.gate && activeFloor === v.floorCount - 1 && definition.bounds.x[1] - definition.bounds.x[0] < 35)
+                definition = { ...definition, bounds: { x: [0, 96], z: [-14, 28] } };
             const key = `${action}:${gateKey}:${Math.round(at.x)},${Math.round(at.z)}`;
             if (key !== navKey && performance.now() > navTime) {
                 const router = new MapRouter(
@@ -551,7 +669,7 @@ export const createPairedHospitalScene = (
             }
             const f = character.root.forward;
             return {
-                label: p.gate && !v.revealed ? 'Find your partner · Surge room' : labels[action],
+                label: `Floor ${activeFloor + 1}/${v.floorCount} - ${labels[action]}`,
                 distance: routeDistance(route),
                 map: { definition, player: [at.x, at.z], heading: Math.atan2(-f.x, f.z), target, route }
             };

@@ -8,10 +8,22 @@ import { WardApi } from './WardApi.mjs';
 
 const api = new WardApi();
 
-const actions = new Set(['band', 'file', 'notice', 'tags', 'fuses', 'recording', 'phone', 'gate', 'machine', 'exit']);
+const actions = new Set([
+    'band',
+    'file',
+    'notice',
+    'tags',
+    'fuses',
+    'recording',
+    'phone',
+    'gate',
+    'stairs',
+    'machine',
+    'exit'
+]);
 export class HospitalRoom extends Room {
     maxClients = 2;
-    run = new HospitalRun();
+    run = new HospitalRun(process.env.HOSPITAL_FLOOR_COUNT ? Number(process.env.HOSPITAL_FLOOR_COUNT) : undefined);
     limits = new Map();
     phoneStates = new Map();
     revision = 0;
@@ -72,6 +84,14 @@ export class HospitalRoom extends Room {
             )
                 return;
             this.broadcast('phone-text', { from: this.run.patients.get(client.sessionId).role, text: text.trim() });
+        });
+        this.onMessage('explore', (client, id) => {
+            if (!this.rate(client, 'explore', 3) || typeof id !== 'string' || id.length > 32) return;
+            const result = this.run.explore(client.sessionId, id, Date.now());
+            if (!result) return;
+            this.sync();
+            client.send('explored', result);
+            this.persist();
         });
         this.onMessage('phone-share', (client, kind) => {
             if (!this.rate(client, 'phone-share', 2) || !['load-chart', 'transfer-strip'].includes(kind)) return;

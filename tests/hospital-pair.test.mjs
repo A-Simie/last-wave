@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import { FILE_CODES, FUSE_CODES, ISOLATION_CODES, HospitalRun } from '../server/HospitalRun.ts';
 import {
+    PAIR_EXPLORATION,
     PAIR_PROPS,
     PAIR_WALLS,
     pairCanStand,
@@ -21,12 +22,12 @@ const router = (gates) =>
     );
 
 test('both isolation wings have a walkable investigation route and cannot cross the sealed gate', () => {
-    const run = new HospitalRun();
+    const run = new HospitalRun(1);
     for (const id of ['a', 'b']) {
         const p = run.join(id, 0);
         let point = [p.position[0], p.position[2]];
         for (const action of ['band', 'tags', 'file', 'notice', 'fuses', 'recording', 'gate']) {
-            const target = stationPoint(p.role, action);
+            const target = stationPoint(p.role, action, p.floor);
             const route = router([]).route(point, [target[0], target[2]], 1.8);
             assert.ok(route.length, `${p.role}: reachable ${action}`);
             point = route.at(-1);
@@ -36,7 +37,7 @@ test('both isolation wings have a walkable investigation route and cannot cross 
 });
 
 test('authoritative movement rejects teleports, wall tunnelling, malformed input and distant actions', () => {
-    const run = new HospitalRun();
+    const run = new HospitalRun(1);
     const p = run.join('a', 0);
     assert.equal(run.move('a', { position: [48, 1.05, 12], heading: 0, active: true }, 100), false);
     assert.equal(run.move('a', { position: [NaN, 1.05, 5], heading: 0 }, 100), false);
@@ -46,7 +47,7 @@ test('authoritative movement rejects teleports, wall tunnelling, malformed input
     p.position = [9, 1.05, 5];
     p.lastSeen = 100;
     assert.equal(run.move('a', { position: [11, 1.05, 5], heading: 0, active: true }, 500), false);
-    const burst = new HospitalRun();
+    const burst = new HospitalRun(1);
     burst.join('a', 0);
     let accepted = 0;
     for (let i = 1; i <= 15; i++)
@@ -55,7 +56,7 @@ test('authoritative movement rejects teleports, wall tunnelling, malformed input
 });
 
 const at = (p, action) => {
-    p.position = [...stationPoint(p.role, action)];
+    p.position = [...stationPoint(p.role, action, p.floor)];
     p.active = true;
     p.lastSeen = 10000;
 };
@@ -91,7 +92,7 @@ const investigatePair = (run) => {
 };
 
 test('cross-player evidence requires unlocked phones, both nearby receivers and the correct discovered packet', () => {
-    const run = new HospitalRun();
+    const run = new HospitalRun(1);
     const a = run.join('a', 0),
         b = run.join('b', 0);
     at(a, 'phone');
@@ -119,7 +120,7 @@ test('cross-player evidence requires unlocked phones, both nearby receivers and 
 });
 
 test('puzzles enforce evidence prerequisites and recover from wrong sequences without losing clues', () => {
-    const run = new HospitalRun();
+    const run = new HospitalRun(1);
     const p = run.join('a', 0);
     at(p, 'fuses');
     run.action('a', 'fuses', FUSE_CODES[p.role], 10000);
@@ -138,7 +139,7 @@ test('puzzles enforce evidence prerequisites and recover from wrong sequences wi
 });
 
 test('one operator cannot release the exit, and pause, stale heartbeat or disconnect resets simultaneous charge', () => {
-    const run = new HospitalRun();
+    const run = new HospitalRun(1);
     run.join('a', 0);
     run.join('b', 0);
     investigatePair(run);
@@ -165,7 +166,7 @@ test('one operator cannot release the exit, and pause, stale heartbeat or discon
 });
 
 test('two independently investigated patients sustain six seconds and escape together; identity stays hidden before meeting', () => {
-    const run = new HospitalRun();
+    const run = new HospitalRun(1);
     run.join('a', 0);
     run.join('b', 0);
     assert.equal(run.view('a').partner, null);
@@ -199,10 +200,49 @@ test('routing never fabricates a path across a sealed wall', () => {
 });
 
 test('navigation and server reject a diagonal that clips a doorway corner between clear endpoints', () => {
-    const a = [4.7, 1.05, 16.6],
-        b = [4.6, 1.05, 16.3];
+    const a = [4.6, 1.05, 16.15],
+        b = [4.95, 1.05, 16.5];
     assert.equal(pairCanStand(a[0], a[2]), true);
     assert.equal(pairCanStand(b[0], b[2]), true);
     assert.equal(pairClearSegment(a, b, []), false);
     assert.equal(router([]).segment([a[0], a[2]], [b[0], b[2]]), false);
+});
+
+test('both wards have six reachable annex rooms without bypassing the isolation gates', () => {
+    const definition = { ...map, bounds: { x: [0, 96], z: [-14, 28] } };
+    for (const role of ['017', '018']) {
+        const offset = role === '017' ? 0 : 66;
+        const r = new MapRouter(
+            definition,
+            0.5,
+            ([x, z]) => pairCanStand(x, z),
+            (a, b) => pairClearSegment([a[0], 0, a[1]], [b[0], 0, b[1]], [])
+        );
+        for (const room of PAIR_EXPLORATION) {
+            const route = r.route([offset + 5, 5], [offset + room.x, room.z], 1.2);
+            assert.ok(route.length, `${role}: ${room.id} accessible`);
+            for (let i = 1; i < route.length; i++) assert.equal(r.segment(route[i - 1], route[i]), true);
+        }
+        assert.deepEqual(r.route([offset + 15, -9], [48, 12]), []);
+    }
+});
+
+test('frame-sampled movement preserves a doorway turn without authorizing wall tunnelling or excess speed', () => {
+    const run = new HospitalRun(1),
+        p = run.join('turn', 0);
+    p.position = [2.99, 1, -3.89];
+    const bend = [2.99, 1, -3.48],
+        end = [3.4, 1, -3.48];
+    assert.equal(run.move('turn', { position: end, heading: 0, active: true }, 100), false);
+    assert.equal(run.move('turn', { position: end, heading: 0, active: true, trail: [bend, end] }, 100), true);
+    const before = [...p.position];
+    assert.equal(run.move('turn', { position: [8, 1, -2], heading: 0, active: true, trail: [[8, 1, -2]] }, 101), false);
+    assert.deepEqual(p.position, before);
+    assert.equal(run.move('turn', { position: end, heading: 0, trail: [bend] }, 200), false);
+});
+
+test('capsule clearance accepts a rounded doorway corner that an inflated square incorrectly blocks', () => {
+    assert.equal(pairCanStand(3.12, -3.61), true);
+    assert.equal(pairClearSegment([2.9444444, 1, -3.8333333], [3.28125, 1.036296, -3.3125], []), true);
+    assert.equal(pairClearSegment([4, 1, -5], [4, 1, -3], []), false);
 });

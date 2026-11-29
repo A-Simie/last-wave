@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { Client } from '@colyseus/sdk';
 
-import { FILE_CODES, FUSE_CODES, ISOLATION_CODES } from '../server/HospitalRun.ts';
+import { floorCodes } from '../src/episodes/episode-02/hospitalFloors.ts';
 import {
     PAIR_PROPS,
     PAIR_WALLS,
@@ -28,6 +28,7 @@ const attach = (room, existing) => {
     const peer = existing ?? { view: null, position: null, replies: [], corrections: 0 };
     peer.room = room;
     room.onMessage('ward', (view) => {
+        if (peer.view && peer.view.self.floor !== view.self.floor) peer.position = [...view.self.position];
         peer.view = view;
         peer.position ??= [...view.self.position];
     });
@@ -60,9 +61,9 @@ const heartbeat = setInterval(
 );
 const walk = async (p, action) => {
     p.walking = true;
-    const target = stationPoint(p.view.self.role, action);
+    const target = stationPoint(p.view.self.role, action, p.view.self.floor);
     const definition = {
-        bounds: { x: [0, 96], z: [0, 28] },
+        bounds: { x: [0, 96], z: [-14, 28] },
         walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]),
         rooms: []
     };
@@ -123,11 +124,11 @@ try {
                         peer,
                         action,
                         action === 'file'
-                            ? FILE_CODES[peer.view.self.role]
+                            ? floorCodes(peer.view.self.role, peer.view.self.floor).file
                             : action === 'fuses'
-                              ? FUSE_CODES[peer.view.self.role]
+                              ? floorCodes(peer.view.self.role, peer.view.self.floor).fuses
                               : action === 'gate'
-                                ? ISOLATION_CODES[peer.view.self.role]
+                                ? floorCodes(peer.view.self.role, peer.view.self.floor).gate
                                 : undefined
                     );
                 }
@@ -156,12 +157,20 @@ try {
         await wait(() => peers.every((peer) => !peer.phone.localAtPhone), 'receivers replaced');
         console.log(`PASS live phone ${kind}: authorized ICE/signaling/text and reciprocal clue handoff`);
     };
-    await phase(['band', 'tags', 'file']);
-    await exchange('load-chart', 'chartReceived');
-    await phase(['notice', 'fuses', 'recording']);
-    await exchange('transfer-strip', 'releaseReceived');
-    await phase(['gate']);
-    assert.ok(peers.every((peer) => peer.view.self.gate));
+    for (let floor = 0; floor < peers[0].view.floorCount; floor++) {
+        await phase(['band', 'tags', 'file']);
+        await exchange('load-chart', 'chartReceived');
+        await phase(['notice', 'fuses', 'recording']);
+        await exchange('transfer-strip', 'releaseReceived');
+        await phase(['gate']);
+        assert.ok(peers.every((peer) => peer.view.self.gate));
+        if (floor < peers[0].view.floorCount - 1) {
+            assert.ok(peers.every((peer) => peer.view.partner === null && peer.view.gates.length === 0));
+            await phase(['stairs']);
+            await wait(() => peers.every((peer) => peer.view.self.floor === floor + 1), 'both ascend');
+            console.log(`PASS floor ${floor + 1}: reciprocal authorization, sealed wings and server-authorized stairs`);
+        }
+    }
     await Promise.all(peers.map((peer) => walk(peer, 'machine')));
     await wait(() => peers.every((peer) => peer.view.partner), 'reunion');
     console.log('PASS independent investigations and physical reunion');

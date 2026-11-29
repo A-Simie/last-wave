@@ -2,6 +2,7 @@ import { Client } from '@colyseus/sdk';
 import type { Room } from '@colyseus/sdk';
 
 import type { HospitalRun } from '../../server/HospitalRun';
+import { FLOOR_COUNT } from '../episodes/episode-02/hospitalFloors';
 import type { WardAction } from '../episodes/episode-02/pairLayout';
 
 import type { PhoneMessageType } from './HospitalPhone';
@@ -11,8 +12,12 @@ export class HospitalSession {
     private room: Room | null = null;
     private disposed = false;
     private generation = 0;
+    private movementTrail: [number, number, number][] = [];
+    private lastMovement: { position: [number, number, number]; heading: number; active: boolean } | null = null;
+    private lastMoveAt = 0;
     view: WardView | null = null;
     onChange: (() => void) | null = null;
+    onExploration: ((floor: number, id: string) => void) | null = null;
     onReply: ((action: WardAction, text: string) => void) | null = null;
     onRadio: ((text: string) => void) | null = null;
     onCorrection: ((position: readonly [number, number, number]) => void) | null = null;
@@ -21,6 +26,8 @@ export class HospitalSession {
 
     async connect(code = '', reconnectOnly = false) {
         const generation = ++this.generation;
+        this.movementTrail = [];
+        this.lastMovement = null;
         const endpoint =
             import.meta.env.VITE_MULTIPLAYER_URL ||
             `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:2567`;
@@ -61,7 +68,29 @@ export class HospitalSession {
             } catch {
                 /* Storage is optional. */
             }
+            let incompatible = false;
+            const protocolMessage =
+                'The hospital server is running an older version. Restart pnpm server, then reconnect.';
             room.onMessage<WardView>('ward', (view) => {
+                if (
+                    !Number.isInteger(view.floorCount) ||
+                    view.floorCount < 1 ||
+                    view.floorCount > FLOOR_COUNT ||
+                    !Number.isInteger(view.self?.floor) ||
+                    view.self.floor < 0 ||
+                    view.self.floor >= view.floorCount ||
+                    !Array.isArray(view.self.explored)
+                ) {
+                    incompatible = true;
+                    this.status = protocolMessage;
+                    this.closePhone();
+                    this.onChange?.();
+                    return;
+                }
+                if (this.view && this.view.self.floor !== view.self.floor) {
+                    this.movementTrail = [];
+                    this.lastMovement = null;
+                }
                 this.view = view;
                 this.status = view.partnerOnline ? 'Another heartbeat detected' : 'Your partner has not arrived';
                 this.onChange?.();
@@ -77,7 +106,14 @@ export class HospitalSession {
             room.onMessage<{ from: string; text: string }>('radio', ({ from, text }) =>
                 this.onRadio?.(`Unknown survivor: “${text}” · ${from}`)
             );
-            room.onMessage<[number, number, number]>('correction', (position) => this.onCorrection?.(position));
+            room.onMessage<[number, number, number]>('correction', (position) => {
+                this.movementTrail = [];
+                this.lastMovement = null;
+                this.onCorrection?.(position);
+            });
+            room.onMessage<{ floor: number; id: string }>('explored', (data) =>
+                this.onExploration?.(data.floor, data.id)
+            );
             for (const type of ['phone-state', 'phone-ice', 'phone-signal', 'phone-text'])
                 room.onMessage(type, (data: unknown) => this.onPhone?.(type, data));
             room.onLeave(() => {
@@ -91,6 +127,10 @@ export class HospitalSession {
                 this.onChange?.();
             });
             await new Promise<void>((resolve, reject) => {
+                if (incompatible) {
+                    reject(new Error(protocolMessage));
+                    return;
+                }
                 if (this.view && !reconnectOnly) {
                     resolve();
                     return;
@@ -102,7 +142,8 @@ export class HospitalSession {
                 const cancel = room.onMessage<WardView>('ward', () => {
                     clearTimeout(timeout);
                     cancel();
-                    resolve();
+                    if (incompatible) reject(new Error(protocolMessage));
+                    else resolve();
                 });
             });
         } catch (error) {
@@ -113,16 +154,43 @@ export class HospitalSession {
     }
 
     move(position: readonly [number, number, number], heading: number, active: boolean) {
-        if (this.room?.connection.isOpen) this.room.send('move', { position, heading, active });
+        const point: [number, number, number] = [...position];
+        const changed = this.lastMovement?.active !== active;
+        const last = this.movementTrail.at(-1);
+        if (!last || Math.hypot(point[0] - last[0], point[1] - last[1], point[2] - last[2]) > 0.00001)
+            this.movementTrail.push(point);
+        this.lastMovement = { position: point, heading, active };
+        if (changed || performance.now() - this.lastMoveAt >= 100 || this.movementTrail.length >= 32)
+            this.flushMovement();
+    }
+    private flushMovement() {
+        if (!this.room?.connection.isOpen || !this.lastMovement) return;
+        this.room.send('move', {
+            ...this.lastMovement,
+            trail: this.movementTrail.length ? this.movementTrail : [this.lastMovement.position]
+        });
+        this.movementTrail = [];
+        this.lastMoveAt = performance.now();
     }
     act(action: WardAction, value?: string) {
-        if (this.room?.connection.isOpen) this.room.send('action', { action, value });
+        if (this.room?.connection.isOpen) {
+            this.flushMovement();
+            this.room.send('action', { action, value });
+        }
+    }
+    explore(id: string) {
+        if (!this.room?.connection.isOpen) return;
+        this.flushMovement();
+        this.room.send('explore', id);
     }
     radio(key: string) {
         if (this.room?.connection.isOpen) this.room.send('radio', key);
     }
     sendPhone(type: PhoneMessageType, data: unknown) {
-        if (this.room?.connection.isOpen) this.room.send(type, data);
+        if (this.room?.connection.isOpen) {
+            if (type === 'phone-use') this.flushMovement();
+            this.room.send(type, data);
+        }
     }
     private closePhone() {
         this.onPhone?.('phone-state', {
@@ -140,11 +208,14 @@ export class HospitalSession {
     }
     destroy() {
         this.disposed = true;
+        this.movementTrail = [];
+        this.lastMovement = null;
         this.generation++;
         void this.room?.leave();
         this.room = null;
         this.onChange = null;
         this.onReply = null;
+        this.onExploration = null;
         this.onRadio = null;
         this.onCorrection = null;
         this.onPhone = null;

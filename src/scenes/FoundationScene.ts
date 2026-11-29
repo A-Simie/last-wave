@@ -18,6 +18,7 @@ import { StreetEntryProgress } from '../episodes/episode-01/StreetEntryProgress'
 import { createStreetLife } from '../episodes/episode-01/StreetLife';
 import { createStreetRestaurants } from '../episodes/episode-01/StreetRestaurants';
 import { WAVE_PLAYER_MARK } from '../episodes/episode-01/waveLayout';
+import type { HospitalRuntime } from '../episodes/episode-02/HospitalRuntime';
 import { routeDistance } from '../navigation/navigation';
 import type { MapPoint, NavigationHint } from '../navigation/navigation';
 import { BEACH_MAP, STREET_MAP, createOutdoorRouter } from '../navigation/sceneMaps';
@@ -36,7 +37,6 @@ import { QuestSystem } from '../systems/QuestSystem';
 
 import { FOUNDATION_SCENE_ID, isFoundationSnapshot } from './FoundationState';
 import type { FoundationSnapshot } from './FoundationState';
-import type { HospitalRuntime } from './HospitalScene';
 import { createMaterial as material, createStaticBox } from './primitives';
 import { ScreenProjection } from './ScreenProjection';
 import type { ScreenPoint } from './ScreenProjection';

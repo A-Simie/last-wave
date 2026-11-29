@@ -1,6 +1,6 @@
 import type { ClueViewState } from '../episodes/episode-02/ClueViewer';
 import { CLUE_TOTAL } from '../episodes/episode-02/hospital';
-import { drawFootage } from '../episodes/episode-02/HospitalWard';
+import { drawFootage } from '../episodes/episode-02/HospitalDisplays';
 
 /**
  * Readable discovery view for a casebook clue. The reveal animation is a short rise-and-turn that CSS removes
@@ -113,11 +113,12 @@ export class CluePanel {
             return;
         }
         const { clue, revisit } = state;
-        this.root.dataset.evidence = clue.number === 1 ? 'wristband' : clue.number === 2 ? 'file' : 'recording';
-        this.root.querySelector<HTMLElement>('[data-recording]')!.hidden = clue.number !== 3;
+        this.root.dataset.evidence =
+            clue.evidence ?? (clue.number === 1 ? 'wristband' : clue.number === 3 ? 'recording' : 'file');
+        this.root.querySelector<HTMLElement>('[data-recording]')!.hidden = this.root.dataset.evidence !== 'recording';
         this.text(
             '[data-clue-count]',
-            `Clue ${String(clue.number).padStart(2, '0')} of ${CLUE_TOTAL}${revisit ? ' · reviewed' : ''}`
+            `${clue.number ? `Clue ${String(clue.number).padStart(2, '0')} of ${CLUE_TOTAL}` : 'Ward record'}${revisit ? ' \u00b7 reviewed' : ''}`
         );
         this.text('#clue-title', clue.title);
         this.text('[data-clue-found]', `Found at: ${clue.found}`);
@@ -141,7 +142,7 @@ export class CluePanel {
             this.root.scrollTop = 0;
             this.closeButton.focus({ preventScroll: true });
         }
-        if (clue.number === 3) {
+        if (this.root.dataset.evidence === 'recording') {
             this.clock = 2.4;
             this.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
             this.previous = performance.now();

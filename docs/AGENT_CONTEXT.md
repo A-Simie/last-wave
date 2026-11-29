@@ -1,5 +1,7 @@
 # Contributor handoff
 
+Current scope (2026-11-29): one cooperative hospital, five streamed floors with12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership, source contracts and exact acceptance status. Episode One performance and Episode Two sprint verification are running in parallel; do not treat older single-floor acceptance as five-floor graphical acceptance.
+
 Latest UI correction: cutscene dialogs are excluded from installModalFamily; halloween.css backdrop now targets only decorated dialogs. This fixes the opaque intro covering the scene and pale speech text. Build/typecheck/lint and nine muted browser component cases passed. See [CINEMATIC_VISIBILITY_FIX.md](CINEMATIC_VISIBILITY_FIX.md). Actual muted forest-to-cafe Play story smoke check also passed, with broadcast/dialogue screenshots inspected. Preserve all earlier multiplayer/backend limits.
 
 

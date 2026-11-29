@@ -1,5 +1,7 @@
 # Last Wave — Architecture
 
+Current scope (2026-11-29): one cooperative hospital, five streamed floors with12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership, source contracts and exact acceptance status. Episode One performance and Episode Two sprint verification are running in parallel; do not treat older single-floor acceptance as five-floor graphical acceptance.
+
 
 ## Final continuation evidence - 2026-11-29
 

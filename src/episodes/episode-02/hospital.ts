@@ -10,6 +10,7 @@ export type ClueDefinition = {
     readonly id: string;
     /** Position in the ten-clue casebook (this slice contains clues 1-3). */
     readonly number: number;
+    readonly evidence?: 'wristband' | 'file' | 'recording';
     readonly title: string;
     /** Where it was found, shown in the journal and discovery view. */
     readonly found: string;
@@ -86,7 +87,7 @@ export const HOSPITAL_CLUES: readonly ClueDefinition[] = [WRISTBAND, PATIENT_FIL
 
 export const clueDescription = (clue: ClueDefinition): string =>
     [
-        `CLUE ${String(clue.number).padStart(2, '0')} OF ${CLUE_TOTAL}`,
+        clue.number ? `CLUE ${String(clue.number).padStart(2, '0')} OF ${CLUE_TOTAL}` : 'WARD RECORD',
         clue.summary,
         clue.body.join('\n'),
         `What you saw: ${clue.observed}`,

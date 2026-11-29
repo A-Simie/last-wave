@@ -1,5 +1,9 @@
 # Last Wave Episode Two Story Draft
 
+### Current hospital storyline - five-floor revision
+
+Both strangers survive their own Episode One story and awaken on the first floor of the same hospital, Patient017 in the left wing and018 in the right. The building has five floors, each with twelve rooms per wing. Admissions conceals their arrival; Quarantine reveals the paired experiment; Cardiology questions their shared responses; Observation exposes the transfer orders; Final Isolation presents the two-person release protocol. Each floor has its own records, clue locations and authorizations. Searching remains separate. After early discoveries, wall phones connect the two patients through static; each holds information required by the other. They exchange load registers, restore security, recover each other's transfer strips, and authorize their separate stairs. They cannot reveal each other or use the final circuit below floor five. Only there do they meet: familiar voices, unfamiliar faces, neither recognizing the other. They sustain separate circuit contacts together and leave. Hospital grounds and later city events remain future scenes. This revision supersedes earlier single-floor/first-meeting details below.
+
 **Working title: The City Beneath the Trees**  
 **Draft date: 18 November 2026**  
 **Status: detailed narrative proposal for review. This document does not authorize later-zone implementation.**
