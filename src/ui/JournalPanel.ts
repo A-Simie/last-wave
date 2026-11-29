@@ -1,4 +1,5 @@
 import type { InventoryState } from '../systems/InventorySystem';
+import type { QuestState } from '../systems/QuestSystem';
 
 export class JournalPanel {
     private readonly root = document.createElement('dialog');
@@ -14,7 +15,7 @@ export class JournalPanel {
         this.onClose();
     };
 
-    constructor(onClose: () => void) {
+    constructor(onClose: () => void, onReview?: (id: string) => void, onMap?: () => void) {
         this.onClose = onClose;
         this.root.id = 'clue-journal';
         this.root.className = 'journal-panel';
@@ -27,6 +28,7 @@ export class JournalPanel {
             </div>
             <h2 id="journal-title">Clue journal</h2>
             <p id="journal-summary"></p>
+            <section class="journal-mission" aria-label="Current mission"><h3 data-mission-title>Investigation</h3><p data-mission-text></p><p data-mission-progress></p><button type="button" data-open-map>Open area map · M</button></section>
             <p data-journal-empty>No clues collected yet. Inspect the amber signal box to find one.</p>
             <div class="journal-entries" data-journal-entries></div>
             <p class="journal-hint desktop-controls">J or Esc closes. Click the scene to resume play.</p>
@@ -39,6 +41,12 @@ export class JournalPanel {
         this.closeButton = this.root.querySelector<HTMLButtonElement>('[data-journal-close]')!;
         this.root.addEventListener('cancel', this.onCancel);
         this.closeButton.addEventListener('click', onClose);
+        this.root.querySelector('[data-open-map]')!.addEventListener('click', () => onMap?.());
+        this.entries.addEventListener('click', (event) => {
+            const button =
+                event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-review]') : null;
+            if (button) onReview?.(button.dataset.review!);
+        });
         document.body.append(this.root);
     }
 
@@ -82,6 +90,13 @@ export class JournalPanel {
                 description.className = 'journal-description';
                 description.textContent = item.description;
                 entry.append(title, source, description);
+                if (episode === 2 && item.kind === 'clue') {
+                    const review = document.createElement('button');
+                    review.type = 'button';
+                    review.dataset.review = item.id;
+                    review.textContent = 'Review evidence';
+                    entry.append(review);
+                }
                 return entry;
             })
         );
@@ -90,6 +105,19 @@ export class JournalPanel {
             this.root.scrollTop = 0;
             this.closeButton.focus({ preventScroll: true });
         }
+    }
+
+    setMission(state: QuestState, optional: QuestState | null = null) {
+        this.root.querySelector('[data-mission-title]')!.textContent = state.title;
+        this.root.querySelector('[data-mission-text]')!.textContent =
+            state.status === 'completed'
+                ? state.completionMessage
+                : state.remainingObjectives.map((o) => o.text).join(' · ');
+        this.root.querySelector('[data-mission-progress]')!.textContent =
+            `${state.completedCount} / ${state.totalCount} objectives complete`;
+        if (optional && optional.status !== 'inactive')
+            this.root.querySelector('[data-mission-progress]')!.textContent +=
+                ` · ${optional.title}: ${optional.status === 'completed' ? optional.completionMessage : optional.objective.text}`;
     }
 
     destroy() {

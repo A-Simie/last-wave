@@ -1,5 +1,25 @@
 # Last Wave — Task tracker
 
+## LW-M001 ? Paired Kiroween hospital, shared radar and modal family ? 2026-11-28
+
+The owner's latest direction extends the supplied Kiro implementation brief with live two-player hospital cooperation. Earlier solo-only/map-card records below are historical.
+
+- [x] Read the master prompt, three local PNG references, current hospital/story handoffs, scene/save/UI ownership and existing dependencies. Preserve Episode One and both local checkpoint versions.
+- [x] Add a two-seat Colyseus/Express backend in the same repository, with public/private-code matchmaking, role assignment, server-owned evidence and proximity, collision-checked movement, bounded messages and 120-second reconnection. NestJS/PostgreSQL are not required for this live chapter.
+- [x] Build two isolated 30 ? 26 m investigation wings and the shared surge chamber. Separate spawns are 66 m apart; walls/gates and undisclosed remote positions prevent early meetings. Independent toe-tag/records and load-balancing puzzles lead to Camera 04, isolation release and Find your partner.
+- [x] Require two distinct players at contacts 16 m apart for six continuous server seconds. One operator cannot release the exit. Movement away, pause/focus loss, stale heartbeats and disconnect reset an incomplete charge. Both players share the escape ending.
+- [x] Add original geometric blood pools, a covered procedure body, coffin, skull, pumpkins and barred mortuary viewing windows. Reuse the existing prepared hospital models/textures and character rigs; no additional GLB/raster downloads. Add captioned intercom, preset radio, hints and optional synthesized sound.
+- [x] Replace the old presented objective/map card with one shared radar and expanded map across foundation/street/restaurants, beach and both wards. Use actual authored geometry, clearance routing, character heading, M/tap, pan/zoom/recenter and modal input suspension. Keep mission text/progress and Replay intro accessible.
+- [x] Share copper/pine native-dialog styling, accessible controls and clue review. Casebook reopening uses the same renderer; wristband/file/recording treatments retain selectable evidence. Camera 04 offers replay/pause/transcript actions. Keep cinematic loading/blackout backgrounds black.
+- [x] Protect local version-5 Episode One and version-1 Episode Two slots during live play. The legacy local exit now directs new play into matchmaking; historical completed local checkpoints remain readable.
+- [x] Validate locked dependencies with `pnpm install --offline --frozen-lockfile`. Explicitly deny the optional msgpackr native install script through `pnpm-workspace.yaml`; JavaScript fallback works.
+
+Verification: full suite **140/140 passed** on Node **22.23.4**; final focused multiplayer/routing tests **6/6 passed** after layout refinements. Real Colyseus verification with two SDK clients passed separate roles/hidden positions, reconnect retaining evidence, independent investigations, reunion, solo rejection, pause cancellation, six-second dual release and shared escape, with **zero movement corrections**. Initial muted Chrome flow passed normal episode handoff, evidence/casebook/map nesting and portrait overflow without runtime exceptions. Final production build/UI/check results are appended below.
+
+Limits: no public deployment or durable online saves; rooms are in memory. No microphone/live voice chat or recorded voice acting. Named-device performance, Firefox/Safari, blind 5?10 minute puzzle timing and before/after performance measurements remain unverified. Do not treat desktop emulation as physical acceptance. No later zone, commit or push is included.
+
+Next action: run blind two-person playtests and named phone/laptop acceptance, tune puzzle pacing and readability from that evidence, then deploy the Node/WebSocket service when hosting is selected. Full ownership/reproduction is in [KIRO_HOSPITAL_HANDOFF.md](KIRO_HOSPITAL_HANDOFF.md).
+
 ## South Ward visual and navigation redesign - 2026-11-28
 
 The South Ward now follows the supplied abandoned-hospital reference while preserving the Patient 017 story route and version-1 checkpoint geometry. The bright placeholder room was replaced with a darker, decayed ward: high barred windows and directional daylight, green dado walls, water/peeling stains, floor grime, exposed rails and rusted pipework, clinical beds, a live Patient 017 monitor and IV stand, privacy curtains, and an abandoned procedure bay with an operating table, twin surgical lamp, anaesthesia machine, instrument trolley and ceiling service column. Clues, breaker logic, service-exit gating and all quest positions remain unchanged.

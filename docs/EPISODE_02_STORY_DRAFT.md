@@ -4,9 +4,9 @@
 **Draft date: 18 November 2026**  
 **Status: detailed narrative proposal for review. This document does not authorize later-zone implementation.**
 
-**Prototype note, 27 November 2026:** a bounded South Ward interior now implements Clues 01–03, the breaker/service-exit puzzle and a separate Episode Two checkpoint. It does not implement the full awakening described below, hospital grounds, Lantern Hub or the measured two-zone feasibility slice. See `EPISODE_02_SOUTH_WARD_HANDOFF.md` for exact substitutions and acceptance limits.
+**Implementation boundary, 29 November 2026:** the hospital now has separate 017/018 wings, Clues 01–03, physical phone exchanges, live voice/text and a paired power exit. The earlier solo ward/checkpoint remains a compatibility route. The full cinematic awakening, hospital grounds, Lantern Hub and later city zones remain unbuilt. See `KIRO_HOSPITAL_HANDOFF.md` and TASKS for current verification and service limits.
 
-Episode Two begins when the player wakes in the hospital after the beach evacuation and blackout. It follows their escape into a vast, wooded Kiroween City, their first meeting with another real player, and a cooperative investigation across ten major clues. The missing beach friend remains the emotional reason to keep searching. The growing relationship between the two players gives that search its heart.
+Episode Two begins with two separate hospital awakenings after the beach evacuation and blackout. Independent discoveries lead to a first voice connection, reciprocal evidence and a meeting with another real player before a shared escape. The later proposal continues into a vast, wooded Kiroween City and a cooperative investigation across ten major clues. The missing beach friend remains the emotional reason to keep searching. The growing relationship between the two players gives that search its heart.
 
 This proposal follows the original hospital and Kiroween material in `Last_Wave_Episode_01_Story_and_Level_Design.docx`, the social-discovery principles in `Last_Wave_Game_Design_Bible_and_Build_Tracker.docx`, and the implemented blackout described in `EPISODE_01.md`. New dialogue, named locations, supporting characters, clue details and ending beats below are proposed additions.
 
@@ -74,23 +74,27 @@ An individual clue location should usually have something worth doing nearby: a 
 
 ### The districts
 
-| District             | Character and landmarks                                                                                           | Story role                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| South Ward           | Hospital wings, staff houses, laundry courts, wooded ambulance roads and a huge plane tree above the service exit | Awakening, first three clues and independent escape      |
-| Lantern Quarter      | Crooked wooden homes, porches, the food market, Lantern Square and a clock with mismatched faces                  | Water, map, missing-person lead and first player meeting |
-| Hearth Row           | Large residential neighborhood with courtyards, an inn, workshops and raised footpaths                            | Safe room, caretaker errand and an early return hub      |
-| Old Transit District | Tram depot, abandoned bus concourse, root-filled boulevard and a repaired passenger platform                      | Cross-city movement and the survivor transport record    |
-| Glasshouse Gardens   | Public park, greenhouse, former shopping arcade and a tower wrapped in flowering vines                            | Evidence about the city's changing landscape             |
-| Timberworks          | Sawmill sheds, repair yards, canal warehouses and surviving concrete loading bays                                 | A parcel trail and a cooperative delivery puzzle         |
-| Drowned Exchange     | Flooded former business district with wooden walkways above submerged roads                                       | Radio evidence and a quieter, more unsettling expedition |
-| Crown Heights        | Hillside houses, a civic archive, old library and views across the canopy                                         | Compare records and discover the route beneath the city  |
-| Festival Grounds     | A large square, old event hall, outdoor stage and a banyan growing through a former car park                      | Community activity, invitation and finale                |
+| District             | Character and landmarks                                                                                           | Story role                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| South Ward           | Hospital wings, staff houses, laundry courts, wooded ambulance roads and a huge plane tree above the service exit | Separate awakenings, phone exchanges and paired escape     |
+| Lantern Quarter      | Crooked wooden homes, porches, the food market, Lantern Square and a clock with mismatched faces                  | Water, map, missing-person lead and a quieter conversation |
+| Hearth Row           | Large residential neighborhood with courtyards, an inn, workshops and raised footpaths                            | Safe room, caretaker errand and an early return hub        |
+| Old Transit District | Tram depot, abandoned bus concourse, root-filled boulevard and a repaired passenger platform                      | Cross-city movement and the survivor transport record      |
+| Glasshouse Gardens   | Public park, greenhouse, former shopping arcade and a tower wrapped in flowering vines                            | Evidence about the city's changing landscape               |
+| Timberworks          | Sawmill sheds, repair yards, canal warehouses and surviving concrete loading bays                                 | A parcel trail and a cooperative delivery puzzle           |
+| Drowned Exchange     | Flooded former business district with wooden walkways above submerged roads                                       | Radio evidence and a quieter, more unsettling expedition   |
+| Crown Heights        | Hillside houses, a civic archive, old library and views across the canopy                                         | Compare records and discover the route beneath the city    |
+| Festival Grounds     | A large square, old event hall, outdoor stage and a banyan growing through a former car park                      | Community activity, invitation and finale                  |
 
 These are neighborhoods of one city, grouped into the six streamed zones above. Within a zone, trees, canal bridges, residential streets and parks connect the districts and offer more than one route. Between zones, a tram ride, canal ferry, hillside stair or road gate leads to the next scene, and some of these reopen during the investigation. Story gates can protect a specific archive or service entrance without blocking the whole city behind a linear sequence.
 
 The outer limits of each zone use comprehensible geography: an impassable canal reach, collapsed viaduct, steep wooded ridge or closed utility perimeter, with the skyline and forest continuing beyond as backdrop. A sign and map explain these limits before the player reaches them. Nearby side paths return toward useful streets. Avoid abrupt invisible walls at the end of a short avenue.
 
 ## 3. Act One — Patient Unknown
+
+**Approved cooperative revision - 29 November 2026.** Two real players wake in separate rooms, as Patients 017 and 018. Each has their own ward, clues and immediate route. They cannot reach or see one another before the surge-room rendezvous. Examples below use 017; the other perspective exchanges the record assignments. Neither role establishes that the real stranger is the missing beach friend.
+
+The playable route is: wristband, procedure-room toe tags, restricted file, first phone exchange, local fuse balance, Camera 04, second phone exchange, isolation keypad, first face-to-face meeting, then the two-person door surge. Players can inspect accessible evidence in any order, but the two exchanged packets are required. These are supporting documents within Clues 01-03, not extra numbered clues.
 
 ### Scene One — A room that has been used recently
 
@@ -124,9 +128,9 @@ The band bears the hospital emblem, **PATIENT 017**, and a recovery notation. Th
 
 ### Scene Two — The patient file
 
-The ward office sits beyond a corridor lined with old room signs. Roots press against a window, but someone has swept the central walkway. A procedure tray holds ordinary instruments and a folded cloth; it suggests treatment without depicting or confirming what happened.
+The ward office sits beyond a corridor lined with old room signs. In the procedure room, blood-dark stains surround a table holding a motionless covered body. A toe tag and abandoned instruments suggest an operation ended badly; they do not establish who the patient was or what was done to either protagonist. Through a barred mortuary viewing window, a coffin and skull make the seasonal unease physical. Keep the walking route readable against the darkness.
 
-At the desk, an opened drawer contains a thin file. The cover has the same emblem as the wristband.
+The records cabinet has a three-digit lock. In the procedure room, toe tags pair digits with one, two or three triangles. Ordering those marks opens the cabinet. The thin file inside bears the same emblem as the wristband.
 
 ### Clue 02 — The restricted patient file
 
@@ -154,15 +158,19 @@ The journal records **a claim in a document**, not a confirmed medical diagnosis
 
 **Next lead:** A handwritten reference directs staff to the security desk for a transfer record.
 
-### Scene Three — Partial power
+### Scene Three - A voice through the static
 
-The service door has no power. A maintenance note on a hallway board explains three clearly labeled circuits. The player follows signs to the maintenance room and restores only the necessary section.
+After the second or third personal discovery, the wall phone's pair circuit becomes available. The line first answers with a dry crackle, a broken carrier tone and a caption. The intercom says, **Contact between paired subjects is prohibited.** The contradiction is deliberate: the only route forward requires that contact.
 
-The flashlight, procedure tray, maintenance note and keycard remain inspectable story objects and tools. They support the hospital sequence without inflating the main investigation above ten major clues.
+The restricted file contains a remote load register addressed to the opposite ward. Patient 017 holds 018's fuse ratings; Patient 018 holds 017's. The player's own maintenance panel has fuse numbers but no usable local ratings. Each must approach their own corridor phone and pick up the receiver. A partner away from their receiver cannot hear or receive messages.
 
-The circuit puzzle teaches observation rather than trial-and-error punishment. Labels, diagrams and a plain-language hint communicate the solution without needing sound or color alone. Repeated mistakes offer help and do not destroy progress.
+Live voice begins only when the player explicitly enables it and grants microphone permission. A text receiver and **Pass load chart** action provide the same complete clue without voice. Both receivers must be active. The accepted packet becomes a readable casebook item for the recipient; knowledge never disappears inside an audio conversation.
 
-When power returns, a security monitor wakes. A wheeled trolley moves somewhere beyond the wall. The player can investigate its sound, but finds only a half-open storage door.
+Optional first-exchange prompts are **Can you hear me?**, **My register is addressed to your ward**, and **Do you know how we got here?** The players provide their own answers. The first voice is a real person, never a disguised NPC or synthetic partner. Their faces and positions remain undisclosed.
+
+Each replaces the receiver, takes the received register to maintenance and enters their own fuse numbers from lowest to highest amperage. Ward lights remain isolated. Wrong answers are recoverable and hints escalate. The register found locally cannot substitute for the partner's handoff. Security power wakes Camera 04.
+
+The personal mobile phone still has no ordinary service. The active communication device is the hospital's physical pair-circuit wall phone. Walking away, replacing its receiver, switching away or losing the session stops capture and disconnects that call.
 
 ### Clue 03 — The earlier transfer recording
 
@@ -178,9 +186,21 @@ The monitor shows two occupied beds passing beneath a ceiling camera. The faces 
 
 The footage does not identify the approaching figure from the blackout. A shape reflected in the security glass adds unease without supplying an answer.
 
-A recorder stored with the security equipment contains a damaged copy of the transfer audio. The player takes it for later playback, preserving the original draft's hospital device. The nearby keycard opens the service exit.
+A recorder stored with the security equipment contains a damaged copy of the transfer audio. The player takes it for later playback. The service keycard accompanies a perforated isolation authorization strip, but it is addressed to the other ward.
 
-**Act transition:** The player steps into daylight beneath an enormous tree. There is no obligatory chase. The first three clues and escape have been found independently; no stranger is required to finish the hospital.
+### The second call - I have your way out
+
+Both return to their phones. Each security station has supplied the other patient's isolation-door sequence. **Pass transfer strip** gives the partner the exact readable strip, alongside optional live voice or text. A suggested exchange is **This code is not for my door / Then I think I have yours.** Neither user must recite a scripted reaction or pretend to recognize a voice.
+
+The received strip opens the player's own isolation keypad. The physical wings remain separate until these personal investigations and both exchanges are complete. Amber conduit leads out of each ward toward the common surge room.
+
+### The first meeting - Two strangers, one door
+
+The players finally see each other. The voice belongs to a face that neither character recognizes. Their files insist they are linked; their memories provide no answer. The moment supports suspicion, curiosity and the immediate shared purpose of escaping, without revealing the missing friend's identity.
+
+The exit uses two separate surge machines, sixteen metres apart. Each player latches their own contact and remains beside it while the other does the same. Six continuous unpaused server seconds release the door. One person cannot operate both, and leaving a contact, pausing or disconnecting cancels an incomplete surge. Visible progress and concise ready/wait messages support coordination without requiring voice.
+
+**Act transition:** They leave the hospital together. A final optional line is **Do I know you?** No familiar name or recognition resolves the mystery. The current playable chapter ends here; hospital grounds and the city below remain future scenes.
 
 ## 4. Act Two — A city preparing for a celebration
 
@@ -224,7 +244,7 @@ A caretaker named **Mara** offers a room at **Hearth House** in return for deliv
 
 The room has a bed, wardrobe, table, storage and a window above a courtyard. It becomes a reliable personal recovery space. The two real players do not have to share a bedroom or permit one another into a private room. A public sitting room downstairs later provides a shared investigation table.
 
-The parcel delivery offers the first look at Hearth Row and Timberworks. It unlocks a return shortcut and introduces the repairer who will matter later. It does not require a partner before matchmaking has been offered.
+The parcel delivery offers the first look at Hearth Row and Timberworks. It unlocks a return shortcut and introduces the repairer who will matter later. It follows the hospital pairing and can be explored while the pair discusses its next lead.
 
 ### Clue 04 — The missing-person photograph
 
@@ -244,41 +264,17 @@ This begins **Missing Since the Wave** and gives the protagonist a reason to see
 
 ## 5. Act Three — The second survivor
 
-### Where multiplayer enters the story
+### Multiplayer continuity after the hospital
 
-After the hospital and first city lead, the player can investigate the hospital recorder in their room. It plays a damaged message naming Subject 018 and a warning that contact must be prevented. A fragment appears to show another occupied room. The face remains obscured.
+Pairing and explicit connection consent occur before the live ward. The hospital now introduces the first voice connection, reciprocal evidence and face-to-face meeting. The city does not introduce a second first meeting or reset the relationship. The damaged recorder remains a later investigation lead; it does not serve as a delayed matchmaking invitation.
 
-This adapts the original city's finale into Episode Two's multiplayer invitation. Its threatening broadcast is something the characters receive; it is not an objective statement from the narrator.
+### Scene Six - Two people under the clock
 
-The player is offered an explicit choice to investigate with another player, use an available friend invitation, or continue alone. Matchmaking is outside the fiction and clearly explained. A mysterious hospital order is never treated as permission to connect someone to a stranger.
+Lantern Square's public clock shelter becomes a quieter conversation after the shared escape. The pair already carries complementary 017/018 evidence and has heard one another through the wall phones. Rain against the roof creates space to compare what happened, decide whether to trust the hospital's labels, and choose the next route.
 
-While waiting, the player can explore, finish the safe-room errand or revisit clues. The city does not freeze, and no fake human conversation fills the wait.
+Optional prompts include **My file says we were not supposed to meet** and **Then who made the door need both of us?** Voice is optional. The players can use readable shared evidence and ordinary text. Nothing forces trust, romance, a personal disclosure or recognition of the beach friend.
 
-### Scene Six — Two people under the clock
-
-For a paired session, the rendezvous is Lantern Square's public clock shelter. Each player has reached the hospital escape and noticeboard lead independently.
-
-One character carries the protagonist's 017 evidence. The complementary perspective carries a restricted record assigning 018 and a differently damaged portion of the transfer material. Those are session narrative roles; neither user's existing character history or collected evidence is erased to force a match. The story and any later implementation must account for matching compatible perspectives or showing clearly attributed alternate records.
-
-Rain begins lightly against the shelter roof. Both players can see the other's public display name and a clear real-player indicator. Neither is confused with the watching NPC.
-
-The scene offers suggested lines that either player may choose, edit where supported, or ignore:
-
-**PLAYER A:** “Did you come from the hospital?”
-
-**PLAYER B:** “I was about to ask you the same thing.”
-
-**PLAYER A:** “What number did they give you?”
-
-The paired characters compare records. This can happen through a simple shared-evidence action and readable preset responses. Voice chat is not required.
-
-**Suggested response:** “My file says we're not supposed to meet.”
-
-**Suggested reply:** “Then we should probably find out who wrote it.”
-
-The actual users remain free to be suspicious, quiet, amused or welcoming. Cinematic dialogue must not force them to confess trust, affection or a personal history.
-
-The scene ends with the shared objective: **Follow the transfer trail. Find out why your records are linked.**
+The shared objective becomes **Follow the transfer trail. Find out why your records are linked.** This city continuation is proposed, not implemented.
 
 ### What cooperation means here
 
@@ -286,7 +282,7 @@ The pair has different evidence details, viewing angles and opportunities to hel
 
 There is no race to grab an item first. A shared discovery gives both eligible participants credit and an independent readable copy. A partner who is elsewhere sees a discreet notification and can open the discovery later. A full-screen clue view never interrupts a player in the middle of moving across a walkway.
 
-Leaving, muting, blocking, reconnecting or changing partner must preserve the individual's discoveries. A person can complete the story alone through alternative puzzle interactions and public records. Any temporary assistance is clearly identified as game assistance, never presented as an undisclosed real player.
+Leaving, muting and reconnecting must preserve privacy and clearly communicate recovery limits. The hospital requires two real players and has no disguised assistant or solo bypass. Its text receiver and evidence handoff actions provide every required fact without microphone permission. Longer-term account recovery, replacement partners and later-city persistence require their own verified contracts.
 
 The six remaining clues create reasons to cooperate, while the wider city supplies room for ordinary conversation. Optional prompts concern the immediate experience: which route to take, which place seems trustworthy, whether to stop for food, which mask to make. Real names, exact birthdays, addresses and romantic disclosure are not objectives.
 
@@ -576,4 +572,4 @@ This draft supplies a complete proposed episode, including a beginning, ten majo
 
 The next writing pass should settle the complementary 017/018 perspective scripts, a private author timeline behind the conflicting records, and precise clue text that supports that timeline without revealing it too early. It should also refine the route map and travel-time targets so the large city remains interesting at the actual movement speeds chosen later.
 
-No cause for the wave, final identity for the missing friend, or definitive explanation of the city is locked here. No hospital, city, multiplayer, asset, save or backend implementation has been made as part of this writing task.
+No cause for the wave, final identity for the missing friend, or definitive explanation of the city is locked here. The paired hospital, physical phone exchanges and live communication are implemented by the current build task; exact acceptance and service limits live in TASKS and KIRO_HOSPITAL_HANDOFF. The city and later acts remain narrative proposals.

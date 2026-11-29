@@ -185,7 +185,7 @@ export const createBeachArrival = (
                 .filter(({ id }) => !completed.includes(id))
                 .map(({ label, entity }) => {
                     const target = entity.getPosition();
-                    return { label, distance: Math.round(Math.hypot(point.x - target.x, point.z - target.z)) };
+                      return { label, distance: Math.round(Math.hypot(point.x - target.x, point.z - target.z)), target: [target.x, target.z] as const };
                 })
                 .sort((a, b) => a.distance - b.distance)[0];
             return next ?? null;

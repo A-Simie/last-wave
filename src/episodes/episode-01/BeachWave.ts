@@ -205,7 +205,7 @@ export class BeachWave extends Script {
         const dx = gate.position[0] - p.x;
         const dz = gate.position[2] - p.z;
         const behind = camera && dx * camera.forward.x + dz * camera.forward.z < 0;
-        return { label: behind ? `Turn around · ${gate.label}` : gate.label, distance: Math.round(Math.hypot(dx, dz)) };
+        return { label: behind ? `Turn around · ${gate.label}` : gate.label, distance: Math.round(Math.hypot(dx, dz)), target: [gate.position[0], gate.position[2]] as const };
     }
 }
 

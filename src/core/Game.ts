@@ -13,6 +13,7 @@ import {
     FOG_LINEAR,
     KEY_E,
     KEY_J,
+    KEY_M,
     KEY_P,
     Keyboard,
     LightComponentSystem,
@@ -28,24 +29,30 @@ import { openForestEntrance } from '../entry/ForestEntrance';
 import type { EntryLesson } from '../episodes/episode-01/entry';
 import { WAVE_AUTOSTART_DELAY, WAVE_WARNING, warningBeatDuration } from '../episodes/episode-01/wave';
 import { WAVE_PLAYER_MARK } from '../episodes/episode-01/waveLayout';
+import { HOSPITAL_CLUES } from '../episodes/episode-02/hospital';
 import {
     HospitalSaveSystem,
     createHospitalEntrySnapshot,
     createHospitalStartSnapshot
 } from '../episodes/episode-02/HospitalState';
 import type { HospitalSnapshot } from '../episodes/episode-02/HospitalState';
+import { HospitalSession } from '../networking/HospitalSession';
 import { createFoundationScene } from '../scenes/FoundationScene';
 import type { FoundationScene } from '../scenes/FoundationScene';
 import type { FoundationSnapshot } from '../scenes/FoundationState';
 import { createBeachArrivalSnapshot } from '../scenes/FoundationState';
 import { createHospitalScene } from '../scenes/HospitalScene';
+import { createPairedHospitalScene } from '../scenes/PairedHospitalScene';
 import { SaveSystem } from '../systems/SaveSystem';
 import { CheckpointPanel } from '../ui/CheckpointPanel';
 import { CluePanel } from '../ui/CluePanel';
 import { CutscenePanel } from '../ui/CutscenePanel';
 import { DialoguePanel } from '../ui/DialoguePanel';
 import { GameHud } from '../ui/GameHud';
+import { HospitalNetworkPanel } from '../ui/HospitalNetworkPanel';
 import { JournalPanel } from '../ui/JournalPanel';
+import { MapPanel } from '../ui/MapPanel';
+import { installModalFamily } from '../ui/modalFamily';
 import { SliceEndPanel } from '../ui/SliceEndPanel';
 import { TransitionPanel } from '../ui/TransitionPanel';
 import { TutorialPanel } from '../ui/TutorialPanel';
@@ -98,6 +105,11 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     let scene: FoundationScene | undefined;
     let journalOpen = false;
     let checkpointOpen = false;
+    let mapOpen = false;
+    let networkOpen = false;
+    let controlsOpen = false;
+    let liveSession: HospitalSession | null = null;
+    const releaseModals = installModalFamily();
     let transitioning = false;
     let destroyed = false;
     let background = false;
@@ -116,9 +128,13 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             transitioning ||
             journalOpen ||
             checkpointOpen ||
+            mapOpen ||
+            networkOpen ||
+            controlsOpen ||
             tutorialOpen ||
             needsLesson() ||
             !!scene?.hospital?.viewer.state ||
+            !!scene?.hospital?.phone?.state.opened ||
             sliceEndPanel.visible ||
             !!scene?.dialogue.state;
         const active =
@@ -150,6 +166,8 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             !scene ||
             destroyed ||
             transitioning ||
+            mapOpen ||
+            networkOpen ||
             checkpointOpen ||
             sliceEndPanel.visible ||
             tutorialOpen ||
@@ -185,6 +203,8 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             !scene ||
             destroyed ||
             transitioning ||
+            mapOpen ||
+            networkOpen ||
             journalOpen ||
             tutorialOpen ||
             needsLesson() ||
@@ -204,6 +224,14 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const renderQuest = () => {
         if (!scene) return;
+        const openingMission = scene.opening?.quest.state;
+        journalPanel.setMission(
+            scene.hospital
+                ? scene.quest.state
+                : (scene.beach?.quest.state ??
+                      (openingMission && openingMission.completedCount < 2 ? openingMission : scene.entry.quest.state)),
+            scene.area === 'tideline' ? scene.quest.state : null
+        );
         if (scene.hospital) {
             hud.renderQuest(scene.quest.state, false, 'objectives complete');
             hud.renderOptionalQuest(null);
@@ -224,8 +252,8 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const renderBeachAudio = () => {
         const beach = scene?.beach;
-        const sound = beach ? (beach.wave.calm ? beach.audio : beach.wave.audio) : null;
-        hud.renderBeachAudio(sound?.state ?? null);
+        const sound = scene?.hospital?.audio ?? (beach ? (beach.wave.calm ? beach.audio : beach.wave.audio) : null);
+        hud.renderBeachAudio(sound?.state ?? null, !!scene?.hospital);
         cutscenePanel.renderEnvironment(beach && !beach.wave.calm ? sound!.state : null);
     };
     const renderWave = () => {
@@ -258,6 +286,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             scene.beach.audio.setMuted(cutscenePanel.muted);
             scene.beach.wave.audio.setMuted(cutscenePanel.muted);
         }
+        if (scene.hospital?.audio) {
+            scene.hospital.audio.onStateChange = renderBeachAudio;
+            scene.hospital.audio.setMuted(cutscenePanel.muted);
+        }
         renderBeachAudio();
         scene.entry.onArrivalRequested = beginArrival;
         if (scene.opening) scene.opening.quest.onStateChange = renderQuest;
@@ -274,7 +306,18 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         }
         sliceEndDismissed = false;
         sliceEndPanel.render(false);
+        hud.setOnline(!!scene.hospital?.online);
         if (scene.hospital) {
+            if (scene.hospital.phone) {
+                let phoneOpen = scene.hospital.phone.state.opened;
+                scene.hospital.phone.onChange = (state) => {
+                    if (state.opened !== phoneOpen) {
+                        phoneOpen = state.opened;
+                        syncControls();
+                    }
+                };
+                scene.hospital.phone.setMuted(cutscenePanel.muted);
+            }
             const { viewer } = scene.hospital;
             viewer.onStateChange = (state) => {
                 cluePanel.render(state);
@@ -347,6 +390,12 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const resetScene = () => {
         if (!scene || destroyed || transitioning) return;
+        if (scene.hospital?.online) {
+            scene.interactions.say(
+                'Your partner is still here. Finish the investigation together, or reload to leave the live ward.'
+            );
+            return;
+        }
         closeCheckpoint();
         try {
             if (scene.hospital) replaceHospital(createHospitalStartSnapshot());
@@ -360,6 +409,12 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const saveCheckpoint = () => {
         if (!scene || destroyed || transitioning || !checkpointOpen) return;
+        if (scene.hospital?.online) {
+            renderSlot(
+                'This live investigation is retained by the ward server for two minutes after a disconnect. Your local checkpoint is unchanged.'
+            );
+            return;
+        }
         if (scene.hospital) {
             const saved = hospitalSaves.save(scene.hospital.getSnapshot());
             checkpointPanel.render(
@@ -386,6 +441,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const loadCheckpoint = () => {
         if (destroyed || transitioning || !checkpointOpen) return;
+        if (scene?.hospital?.online) {
+            renderSlot('Leave the live ward before loading a local checkpoint. Your local save has not changed.');
+            return;
+        }
         if (scene?.hospital) {
             const stored = hospitalSaves.load();
             if (stored.status !== 'ready') {
@@ -423,6 +482,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     };
     const deleteCheckpoint = () => {
         if (destroyed || transitioning || !checkpointOpen) return;
+        if (scene?.hospital?.online) {
+            renderSlot('Your local checkpoint is preserved during live play.');
+            return;
+        }
         if (scene?.hospital) {
             const removed = hospitalSaves.clear();
             checkpointPanel.render(
@@ -519,24 +582,91 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         toggleCheckpoint,
         startStory,
         () => {
-            if (!scene?.beach || destroyed || transitioning || background) return;
-            const audio = scene.beach.wave.calm ? scene.beach.audio : scene.beach.wave.audio;
+            if (!scene || destroyed || transitioning || background) return;
+            const audio =
+                scene.hospital?.audio ??
+                (scene.beach ? (scene.beach.wave.calm ? scene.beach.audio : scene.beach.wave.audio) : null);
+            if (!audio) return;
             const retry =
                 audio.state.phase === 'blocked' || audio.state.phase === 'unavailable' || audio.state.phase === 'idle';
             cutscenePanel.muted = retry ? false : !audio.state.muted;
             audio.setMuted(cutscenePanel.muted);
-            scene.beach.audio.setMuted(cutscenePanel.muted);
-            scene.beach.wave.audio.setMuted(cutscenePanel.muted);
+            scene.hospital?.phone?.setMuted(cutscenePanel.muted);
+            scene.beach?.audio.setMuted(cutscenePanel.muted);
+            scene.beach?.wave.audio.setMuted(cutscenePanel.muted);
             if (retry) audio.start();
+        },
+        () => {
+            if (!scene?.hospital || scene.hospital.online || transitioning) return;
+            networkOpen = true;
+            syncControls();
+            networkPanel.render(true);
+        },
+        (open) => {
+            controlsOpen = open;
+            syncControls();
         }
     );
+    const toggleMap = (open = !mapOpen) => {
+        if (
+            !scene ||
+            transitioning ||
+            (open &&
+                (networkOpen ||
+                    tutorialOpen ||
+                    needsLesson() ||
+                    scene.cutscene.state ||
+                    scene.dialogue.state ||
+                    scene.hospital?.viewer.state ||
+                    sliceEndPanel.visible))
+        )
+            return;
+        mapOpen = open;
+        mapPanel.open(open);
+        syncControls();
+        if (!open && !journalOpen && !checkpointOpen) canvas.focus({ preventScroll: true });
+    };
+    const mapPanel = new MapPanel(toggleMap);
+    const closeNetwork = () => {
+        networkOpen = false;
+        networkPanel.render(false);
+        syncControls();
+    };
+    const networkPanel = new HospitalNetworkPanel(async (code) => {
+        const session = new HospitalSession();
+        try {
+            await session.connect(code);
+            if (destroyed || !networkOpen) {
+                session.destroy();
+                return;
+            }
+            scene = scenes.load('paired-hospital-scene', (root) =>
+                createPairedHospitalScene(root, assets, hospitalAssets!, session)
+            );
+            liveSession?.destroy();
+            liveSession = session;
+            bindScene();
+            closeNetwork();
+            canvas.focus({ preventScroll: true });
+        } catch (error) {
+            session.destroy();
+            throw error;
+        }
+    }, closeNetwork);
     const dialoguePanel = new DialoguePanel(
         (nodeId, choiceId) => {
             scene?.dialogue.choose(nodeId, choiceId);
         },
         () => scene?.dialogue.close()
     );
-    const journalPanel = new JournalPanel(closeJournal);
+    const journalPanel = new JournalPanel(
+        closeJournal,
+        (id) => {
+            const clue = scene?.hospital?.getClue?.(id) ?? HOSPITAL_CLUES.find((c) => c.id === id);
+            if (clue) scene?.hospital?.viewer.show(clue, true);
+        },
+        () => toggleMap(true)
+    );
     const cluePanel = new CluePanel(() => scene?.hospital?.viewer.close());
     const checkpointPanel = new CheckpointPanel(saveCheckpoint, loadCheckpoint, deleteCheckpoint, closeCheckpoint);
     const cutscenePanel = new CutscenePanel(
@@ -553,6 +683,8 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             scene?.opening?.media.setMuted(muted);
             scene?.beach?.audio.setMuted(muted);
             scene?.beach?.wave.audio.setMuted(muted);
+            scene?.hospital?.audio?.setMuted(muted);
+            scene?.hospital?.phone?.setMuted(muted);
         },
         () => {
             if (scene?.beach) scene.beach.wave.audio.start();
@@ -639,6 +771,12 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     const sliceEndPanel = new SliceEndPanel(
         () => {
             if (!scene?.hospital || destroyed || transitioning) return;
+            if (scene.hospital.online) {
+                sliceEndPanel.feedback(
+                    'You escaped together. This live chapter is complete. Your local checkpoint is unchanged.'
+                );
+                return;
+            }
             const result = hospitalSaves.save(scene.hospital.getSnapshot());
             sliceEndPanel.feedback(
                 result.status === 'ready'
@@ -654,6 +792,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         },
         () => {
             if (destroyed || transitioning) return;
+            if (scene?.hospital?.online) {
+                sliceEndPanel.feedback('Reload to start a new live investigation. Your partner’s chapter is complete.');
+                return;
+            }
             try {
                 replaceHospital(createHospitalStartSnapshot());
             } catch (error) {
@@ -675,9 +817,19 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             event.metaKey
         )
             return;
+        const target = event.target;
+        if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (target instanceof Element && target.closest('dialog')) return;
+        if (document.querySelector('dialog[open]') && key === KEY_E) return;
+        if (mapOpen && key !== KEY_M) return;
         if (key === KEY_P) {
             event.preventDefault();
             toggleCheckpoint();
+            return;
+        }
+        if (key === KEY_M) {
+            event.preventDefault();
+            toggleMap();
             return;
         }
         if (key === KEY_J) {
@@ -711,7 +863,14 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         syncControls();
     };
     const resize = () => app.resizeCanvas();
-    const quiet0 = () => !journalOpen && !checkpointOpen && !scene?.hospital?.viewer.state;
+    const quiet0 = () =>
+        !journalOpen &&
+        !checkpointOpen &&
+        !mapOpen &&
+        !controlsOpen &&
+        !networkOpen &&
+        !scene?.hospital?.viewer.state &&
+        !scene?.hospital?.phone?.state.opened;
     const updatePresentation = (dt: number) => {
         if (!scene || destroyed || background) return;
         if (arrival) {
@@ -753,6 +912,11 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                 transitionPanel.render(null);
                 syncControls();
                 scene.beach?.audio.start();
+                if (scene.hospital && !scene.hospital.online && scene.quest.state.status !== 'completed') {
+                    networkOpen = true;
+                    networkPanel.render(true);
+                    syncControls();
+                }
                 canvas.focus({ preventScroll: true });
             }
             return;
@@ -772,7 +936,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         }
         scene.update(dt);
         if (scene.hospital?.complete && !sliceEndPanel.visible && !sliceEndDismissed && quiet0()) {
-            sliceEndPanel.render(true);
+            sliceEndPanel.render(true, !!scene.hospital.online);
             syncControls();
         }
         const beach = scene.beach;
@@ -799,7 +963,20 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                 scene.beach!.quest.state.status === 'completed',
                 cutscenePanel.captionsEnabled || cutscenePanel.muted || wave.audio.state.phase !== 'playing'
             );
-        hud.renderNavigation(scene.getNavigation());
+        mapPanel.render(
+            scene.getNavigation(),
+            !!scene.cutscene.state ||
+                !!scene.opening?.waitingToStart ||
+                !!scene.dialogue.state ||
+                journalOpen ||
+                checkpointOpen ||
+                networkOpen ||
+                controlsOpen ||
+                !!scene.hospital?.viewer.state ||
+                !!scene.hospital?.phone?.state.opened ||
+                sliceEndPanel.visible ||
+                tutorialOpen
+        );
         const anchors = scene.getScreenAnchors();
         cutscenePanel.setSpeakerAnchor(anchors.speaker);
         hud.setPromptAnchor(anchors.interaction);
@@ -829,6 +1006,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         arrival = null;
         scenes.destroy();
         scene = undefined;
+        liveSession?.destroy();
+        mapPanel.destroy();
+        networkPanel.destroy();
+        releaseModals();
         journalPanel.destroy();
         cluePanel.destroy();
         sliceEndPanel.destroy();

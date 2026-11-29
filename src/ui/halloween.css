@@ -1,0 +1,479 @@
+:root {
+    --pine: #10231e;
+    --shadow: #0b1714;
+    --ivory: #f2ebdd;
+    --copper: #b47c48;
+    --amber: #e8ac59;
+    --sage: #acc4b8;
+}
+dialog[data-modal-family] {
+    color: var(--ivory);
+    border: 1px solid var(--copper);
+    border-radius: 19px 8px 19px 8px;
+    background:
+        radial-gradient(ellipse at 15% 0, #203b2d99, transparent 65%),
+        linear-gradient(135deg, var(--pine), var(--shadow));
+    box-shadow:
+        0 0 0 4px #0b1714,
+        0 0 0 5px #b47c4866,
+        inset 0 0 0 5px #b47c4812,
+        0 24px 110px #000c;
+    padding: clamp(20px, 4vw, 38px);
+    max-width: calc(100vw - 28px);
+    max-height: calc(100dvh - 32px);
+    overscroll-behavior: contain;
+    overflow-y: auto;
+    scrollbar-color: var(--copper) var(--shadow);
+}
+dialog::backdrop {
+    background: #030d0ac2;
+    backdrop-filter: blur(5px);
+}
+dialog[data-modal-family] h2 {
+    color: var(--ivory);
+    font:
+        500 clamp(27px, 4.5vw, 44px)/1.12 Georgia,
+        'Times New Roman',
+        serif;
+    letter-spacing: -0.025em;
+    margin: 22px 0 12px;
+}
+dialog[data-modal-family] h3 {
+    color: var(--amber);
+    font-weight: 500;
+}
+dialog[data-modal-family] p {
+    color: var(--ivory);
+    line-height: 1.65;
+    font-size: 14px;
+}
+dialog[data-modal-family] .eyebrow {
+    color: var(--amber);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+}
+.modal-stamp {
+    color: var(--copper);
+    display: block;
+    width: 34px;
+    height: 32px;
+    margin-bottom: 14px;
+}
+.modal-stamp svg {
+    width: 100%;
+    height: 100%;
+}
+.modal-heading,
+.journal-heading,
+.checkpoint-heading,
+.clue-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid #b47c4855;
+    padding-bottom: 14px;
+}
+button,
+summary {
+    border-color: #b47c4866;
+    transition:
+        background 120ms,
+        border-color 120ms;
+}
+button:hover,
+summary:hover {
+    background: #2c4539;
+    border-color: var(--amber);
+}
+button:active {
+    background: #3a4d3a;
+    transform: translateY(1px);
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+canvas:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 4px;
+}
+button:disabled {
+    opacity: 0.45;
+    cursor: default;
+    transform: none;
+}
+.network-panel,
+.puzzle-panel {
+    width: 580px;
+}
+.network-panel form,
+.puzzle-panel form {
+    display: grid;
+    gap: 12px;
+    margin: 24px 0 16px;
+}
+label {
+    color: var(--sage);
+    font-size: 13px;
+}
+.network-panel input,
+.puzzle-panel input {
+    width: 100%;
+    min-height: 48px;
+    border: 1px solid var(--copper);
+    background: #071410;
+    border-radius: 5px;
+    padding: 10px 14px;
+    color: var(--ivory);
+    font:
+        18px ui-monospace,
+        monospace;
+    letter-spacing: 0.2em;
+}
+.modal-footnote {
+    color: var(--sage) !important;
+    font-size: 12px !important;
+    border-top: 1px solid #b47c4844;
+    padding-top: 14px;
+}
+.journal-mission {
+    margin: 20px 0;
+    padding: 16px;
+    border: 1px solid #b47c4855;
+    border-radius: 8px;
+    background: #07151088;
+}
+.journal-mission button {
+    margin-top: 12px;
+}
+.journal-entry {
+    border-color: #b47c4844;
+}
+.journal-entry button {
+    margin-top: 12px;
+}
+.clue-panel {
+    width: 850px;
+}
+.controls-panel {
+    width: 580px;
+}
+.controls-panel .controls-popover {
+    position: static;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.evidence-recording canvas {
+    display: block;
+    width: 100%;
+    border: 9px solid #26332c;
+    border-radius: 10px;
+}
+.phone-panel .map-tools {
+    flex-wrap: wrap;
+}
+.phone-messages {
+    padding: 12px;
+    border: 1px solid #b47c4855;
+    background: #071410;
+    border-radius: 6px;
+}
+.phone-messages p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+.clue-found {
+    color: var(--sage) !important;
+}
+.clue-document {
+    position: relative;
+    margin: 22px 0;
+    padding: clamp(18px, 3vw, 32px);
+    border: 1px solid #b47c4888;
+    border-radius: 14px;
+    background: #e3d5b6;
+    color: #272d25;
+    box-shadow: inset 0 0 28px #48331b22;
+    font-size: clamp(12px, 1.5vw, 15px);
+    user-select: text;
+}
+dialog .clue-document p {
+    color: inherit;
+    font: inherit;
+    line-height: 1.8;
+}
+[data-evidence='wristband'] .clue-document {
+    border: 12px solid #411b23;
+    border-width: 22px 18px;
+    border-radius: 50% 10% 12% 10% / 12% 8% 12% 20%;
+    padding-right: 70px;
+}
+[data-evidence='wristband'] .clue-document::after {
+    content: '● ● ●';
+    position: absolute;
+    right: 12px;
+    top: 46%;
+    width: 45px;
+    color: #332718;
+    letter-spacing: 2px;
+    font-size: 13px;
+}
+[data-evidence='file'] .clue-document {
+    border-top: 22px solid #a48d60;
+    transform: rotate(-0.4deg);
+}
+[data-evidence='file'] .clue-document p:nth-child(3) {
+    color: #33392e;
+    text-decoration: line-through;
+    text-decoration-thickness: 8px;
+}
+[data-evidence='recording'] .clue-document {
+    background: repeating-linear-gradient(transparent 0 3px, #0002 3px 4px), #071813;
+    color: #c7e3cc;
+    border: 12px solid #26322d;
+    border-radius: 12px;
+    box-shadow: 0 2px 0 #b47c48;
+}
+.clue-notes {
+    border-top: 1px solid #b47c4855;
+    padding-top: 18px;
+    gap: 12px 20px;
+}
+.clue-notes dt {
+    color: var(--amber);
+    font-family: Georgia, serif;
+    font-size: 17px;
+}
+.clue-notes dd {
+    color: var(--ivory);
+    border-left: 1px solid #b47c4877;
+    padding-left: 16px;
+    line-height: 1.6;
+}
+.clue-reaction {
+    color: var(--sage) !important;
+    font-family: Georgia, serif;
+    font-size: 19px !important;
+    margin: 24px 0;
+}
+.clue-hint {
+    border-top: 1px solid #b47c4866;
+    padding-top: 14px;
+    color: var(--sage) !important;
+    font-size: 12px !important;
+}
+.radar {
+    position: fixed;
+    z-index: 12;
+    top: max(18px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
+    width: clamp(148px, 18vw, 210px);
+    padding: 0;
+    border: 0;
+    background: transparent !important;
+    border-radius: 50%;
+    pointer-events: auto;
+}
+.radar canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 3px solid #0b1714;
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 1px #b47c4877,
+        0 8px 30px #0006;
+}
+.radar-caption {
+    display: block;
+    margin: 9px auto 0;
+    padding: 6px 10px;
+    max-width: 230px;
+    border: 1px solid #b47c4855;
+    border-radius: 18px;
+    background: #0b1714ed;
+    color: var(--ivory);
+    font-size: 11px;
+    line-height: 1.4;
+}
+.radar::after {
+    content: 'M · Open map';
+    display: block;
+    padding: 5px;
+    color: var(--ivory);
+    text-shadow: 0 1px 3px #000;
+    font-size: 10px;
+}
+.map-panel {
+    width: min(1050px, calc(100vw - 32px));
+}
+.map-panel canvas {
+    display: block;
+    width: 100%;
+    max-height: 60dvh;
+    background: #10231e;
+    border: 1px solid #b47c4866;
+    border-radius: 8px;
+    touch-action: none;
+    object-fit: contain;
+    cursor: grab;
+}
+.map-panel canvas:active {
+    cursor: grabbing;
+}
+.map-tools {
+    display: flex;
+    gap: 8px;
+    margin: 16px 0;
+}
+.hospital-radio {
+    position: fixed;
+    z-index: 13;
+    left: max(18px, env(safe-area-inset-left));
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: min(355px, calc(100vw - 36px));
+    padding: 14px 16px;
+    border: 1px solid #b47c4877;
+    border-radius: 12px 3px;
+    background: #0b1714ed;
+    box-shadow: 0 8px 32px #0008;
+}
+.hospital-radio [data-status] {
+    min-height: 42px;
+    color: var(--ivory);
+    font-size: 12px;
+}
+.hospital-radio progress {
+    width: 100%;
+    height: 5px;
+    accent-color: #e8ac59;
+    margin-top: 10px;
+}
+.hospital-radio [data-surge] {
+    color: var(--sage);
+    font-size: 11px;
+}
+.radio-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 12px;
+}
+.radio-actions button,
+.radio-tools button {
+    min-height: 44px;
+    padding: 8px;
+    font-size: 11px;
+}
+.radio-tools {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+.hud-summary {
+    max-width: calc(100vw - 240px);
+}
+.hud .quest-tracker {
+    display: none;
+}
+@media (max-width: 600px) {
+    .radar {
+        width: 142px;
+        top: max(12px, env(safe-area-inset-top));
+        right: 12px;
+    }
+    .radar-caption {
+        font-size: 10px;
+        padding: 5px 7px;
+    }
+    .hud-summary {
+        max-width: calc(100vw - 164px);
+    }
+    .hud-title {
+        flex-wrap: wrap;
+    }
+    .hud-title .game-logo img {
+        max-width: 150px;
+        height: auto;
+    }
+    .hud-actions {
+        flex-wrap: wrap;
+    }
+    .hospital-radio {
+        left: 12px;
+        bottom: auto;
+        top: 195px;
+        width: 212px;
+        padding: 10px;
+    }
+    .hospital-radio .radio-actions {
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+    }
+    .hospital-radio .radio-actions button {
+        font-size: 10px;
+    }
+    .clue-notes {
+        grid-template-columns: 1fr;
+        gap: 5px;
+    }
+    .clue-notes dd {
+        margin-bottom: 12px;
+    }
+    [data-evidence='wristband'] .clue-document {
+        padding-right: 18px;
+        border-width: 14px 10px;
+    }
+    [data-evidence='wristband'] .clue-document::after {
+        display: none;
+    }
+}
+@media (max-height: 520px) and (min-width: 601px) {
+    .radar {
+        width: 142px;
+    }
+    .hospital-radio {
+        width: 280px;
+        max-height: 210px;
+        overflow: auto;
+    }
+    dialog[data-modal-family] {
+        max-height: calc(100dvh - 20px);
+        padding: 18px 24px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    button,
+    summary {
+        transition: none;
+    }
+}
+
+.transition-panel[data-modal-family]:not(.slice-end) {
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    background: #000;
+    box-shadow: none;
+}
+.transition-panel:not(.slice-end) > .modal-stamp {
+    display: none;
+}
+.transition-panel:not(.slice-end)::backdrop {
+    background: #000;
+    backdrop-filter: none;
+}
+.transition-panel[data-modal-family]:not(.slice-end) h2 {
+    margin: 0;
+    font:
+        500 18px/1.4 Inter,
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+    letter-spacing: normal;
+}

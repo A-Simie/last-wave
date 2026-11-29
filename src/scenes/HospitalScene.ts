@@ -6,11 +6,21 @@ import { PLAYER_POSE_HEIGHTS } from '../data/characterModels';
 import { StreetEntryProgress } from '../episodes/episode-01/StreetEntryProgress';
 import { ClueViewer } from '../episodes/episode-02/ClueViewer';
 import { HOSPITAL_ITEMS, HOSPITAL_QUEST } from '../episodes/episode-02/hospital';
-import { HOSPITAL_MAP, HOSPITAL_STATIONS, isHospitalPosition } from '../episodes/episode-02/hospitalLayout';
+import type { ClueDefinition } from '../episodes/episode-02/hospital';
+import type { HospitalAudio } from '../episodes/episode-02/HospitalAudio';
+import {
+    HOSPITAL_MAP,
+    HOSPITAL_STATIONS,
+    SERVICE_DOOR,
+    isHospitalPosition
+} from '../episodes/episode-02/hospitalLayout';
 import { HospitalPower } from '../episodes/episode-02/hospitalPower';
 import { copyHospitalSnapshot, isHospitalSnapshot } from '../episodes/episode-02/HospitalState';
 import type { HospitalSnapshot } from '../episodes/episode-02/HospitalState';
 import { createHospitalWard } from '../episodes/episode-02/HospitalWard';
+import type { MapPoint } from '../navigation/navigation';
+import { floorRects, MapRouter, routeDistance } from '../navigation/navigation';
+import type { HospitalPhone } from '../networking/HospitalPhone';
 import { createAnimatedCharacter } from '../player/AnimatedCharacter';
 import { createCamera } from '../player/CameraController';
 import { addCharacterCollision } from '../player/CharacterModel';
@@ -28,6 +38,10 @@ import { ScreenProjection } from './ScreenProjection';
 
 /** What Game.ts needs from the Episode 2 South Ward beyond the shared scene surface. */
 export type HospitalRuntime = {
+    readonly online?: boolean;
+    getClue?: (id: string) => ClueDefinition | undefined;
+    audio?: HospitalAudio;
+    phone?: HospitalPhone;
     power: HospitalPower;
     viewer: ClueViewer;
     /** True once the service exit has been used. */
@@ -129,6 +143,15 @@ export const createHospitalScene = (
     let completeSince = 0;
     const projection = new ScreenProjection();
     const anchor = new Vec3();
+    const definition = { ...HOSPITAL_MAP, id: 'hospital' };
+    const router = new MapRouter(
+        { ...definition, walls: [...definition.walls, ...floorRects([SERVICE_DOOR])] },
+        0.25,
+        ([x, z]) => isHospitalPosition([x, 1.05, z])
+    );
+    let route: MapPoint[] = [],
+        routeKey = '',
+        routeTime = 0;
 
     const runtime: HospitalRuntime = {
         power,
@@ -171,15 +194,24 @@ export const createHospitalScene = (
                 quest.state.remainingObjectives.some((o) => o.id === id)
             );
             const station = next ? HOSPITAL_STATIONS[next.id] : null;
-            if (!station) return null;
             const position = player.getPosition();
+            const target: MapPoint | null = station ? [station.position[0], station.position[2]] : null;
+            const key = `${next?.id}:${Math.round(position.x)},${Math.round(position.z)}`;
+            if (key !== routeKey && performance.now() > routeTime) {
+                route = target ? router.route([position.x, position.z], target, 2.1) : [];
+                routeKey = key;
+                routeTime = performance.now() + 500;
+            }
+            const f = model.forward;
             return {
-                label: station.label,
-                distance: Math.round(Math.hypot(station.position[0] - position.x, station.position[2] - position.z)),
+                label: station?.label ?? 'South Ward · Investigation complete',
+                distance: routeDistance(route),
                 map: {
-                    definition: HOSPITAL_MAP,
+                    definition,
                     player: [position.x, position.z],
-                    target: [station.position[0], station.position[2]]
+                    heading: Math.atan2(-f.x, f.z),
+                    target,
+                    route
                 }
             };
         },

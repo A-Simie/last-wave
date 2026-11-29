@@ -1,5 +1,6 @@
 import type { ClueViewState } from '../episodes/episode-02/ClueViewer';
 import { CLUE_TOTAL } from '../episodes/episode-02/hospital';
+import { drawFootage } from '../episodes/episode-02/HospitalWard';
 
 /**
  * Readable discovery view for a casebook clue. The reveal animation is a short rise-and-turn that CSS removes
@@ -9,6 +10,12 @@ export class CluePanel {
     private readonly root = document.createElement('dialog');
     private readonly closeButton: HTMLButtonElement;
     private readonly onClose: () => void;
+    private readonly recording = document.createElement('canvas');
+    private readonly events = new AbortController();
+    private frame = 0;
+    private playing = false;
+    private clock = 0;
+    private previous = 0;
 
     private readonly onCancel = (event: Event) => {
         event.preventDefault();
@@ -27,12 +34,13 @@ export class CluePanel {
             </div>
             <h2 id="clue-title"></h2>
             <p class="clue-found" data-clue-found></p>
+            <section class="evidence-recording" data-recording hidden><div data-preview></div><div class="map-tools"><button type="button" data-replay>Replay footage</button><button type="button" data-pause>Pause</button><button type="button" data-transcript>Read transcript</button></div></section>
             <div class="clue-document" data-clue-document role="group" aria-label="Document text"></div>
             <p data-clue-summary></p>
             <dl class="clue-notes">
-                <dt>What you saw</dt><dd data-clue-observed></dd>
-                <dt>What doesn’t fit</dt><dd data-clue-uncertain></dd>
-                <dt>Where to look next</dt><dd data-clue-next></dd>
+                <dt>Observed</dt><dd data-clue-observed></dd>
+                <dt>Uncertain</dt><dd data-clue-uncertain></dd>
+                <dt>Next step</dt><dd data-clue-next></dd>
             </dl>
             <p class="clue-reaction" data-clue-reaction></p>
             <p class="clue-hint desktop-controls">Enter or Esc closes. This page stays in your casebook (J).</p>
@@ -41,6 +49,44 @@ export class CluePanel {
         this.closeButton = this.root.querySelector<HTMLButtonElement>('[data-clue-close]')!;
         this.root.addEventListener('cancel', this.onCancel);
         this.closeButton.addEventListener('click', onClose);
+        this.recording.width = 768;
+        this.recording.height = 400;
+        this.recording.setAttribute(
+            'aria-label',
+            'Camera 04 transfer recording. Faces obscured. Read the transcript below.'
+        );
+        this.root.querySelector('[data-preview]')!.append(this.recording);
+        const options = { signal: this.events.signal };
+        this.root.querySelector('[data-replay]')!.addEventListener(
+            'click',
+            () => {
+                this.clock = 0;
+                this.playing = true;
+                this.previous = performance.now();
+                this.animate(this.previous);
+            },
+            options
+        );
+        this.root.querySelector('[data-pause]')!.addEventListener(
+            'click',
+            () => {
+                this.playing = !this.playing;
+                this.root.querySelector('[data-pause]')!.textContent = this.playing ? 'Pause' : 'Play';
+                this.previous = performance.now();
+                this.animate(this.previous);
+            },
+            options
+        );
+        this.root
+            .querySelector('[data-transcript]')!
+            .addEventListener(
+                'click',
+                () =>
+                    this.root
+                        .querySelector('[data-clue-document]')!
+                        .scrollIntoView({ block: 'center', behavior: 'instant' }),
+                options
+            );
         document.body.append(this.root);
     }
 
@@ -48,13 +94,27 @@ export class CluePanel {
         this.root.querySelector(selector)!.textContent = value;
     }
 
+    private animate = (now: number) => {
+        cancelAnimationFrame(this.frame);
+        if (!this.root.open) return;
+        if (this.playing && !document.hidden && document.hasFocus())
+            this.clock += Math.min(0.1, (now - this.previous) / 1000);
+        this.previous = now;
+        drawFootage(this.recording.getContext('2d')!, this.recording.width, this.recording.height, this.clock, true);
+        if (this.playing) this.frame = requestAnimationFrame(this.animate);
+    };
+
     render(state: ClueViewState | null) {
         if (!state) {
+            cancelAnimationFrame(this.frame);
+            this.playing = false;
             this.root.close();
             this.root.classList.remove('clue-reveal');
             return;
         }
         const { clue, revisit } = state;
+        this.root.dataset.evidence = clue.number === 1 ? 'wristband' : clue.number === 2 ? 'file' : 'recording';
+        this.root.querySelector<HTMLElement>('[data-recording]')!.hidden = clue.number !== 3;
         this.text(
             '[data-clue-count]',
             `Clue ${String(clue.number).padStart(2, '0')} of ${CLUE_TOTAL}${revisit ? ' · reviewed' : ''}`
@@ -76,14 +136,22 @@ export class CluePanel {
         if (!this.root.open) {
             this.root.classList.remove('clue-reveal');
             void this.root.offsetWidth;
-            this.root.classList.add('clue-reveal');
+            if (!revisit) this.root.classList.add('clue-reveal');
             this.root.showModal();
             this.root.scrollTop = 0;
             this.closeButton.focus({ preventScroll: true });
         }
+        if (clue.number === 3) {
+            this.clock = 2.4;
+            this.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+            this.previous = performance.now();
+            this.animate(this.previous);
+        }
     }
 
     destroy() {
+        cancelAnimationFrame(this.frame);
+        this.events.abort();
         this.root.close();
         this.root.removeEventListener('cancel', this.onCancel);
         this.closeButton.removeEventListener('click', this.onClose);

@@ -433,25 +433,25 @@ The 28 props total **1,741,332 bytes**; nine café characters **19,147,644**; fo
 
 All 30 originally supplied files remain byte-preserved in `asset-library/catalog.json` destinations. Preparation scripts/manifests track source archives, calibrated models, appearance/animation variants and media. Café/beach preparation share `casual_animation.py`; `beach_clothing.py` fits skinned swimwear. `prepare-traffic-assets.mjs` and `traffic-{preparation,inspection}.json` record the Porsche adaptation, with its original and attribution under `asset-library/source/`. `video/preparation.json` keeps the attribution URL and a separate original-file size/SHA-256 record. Downloaded packs must be restored before offline regeneration; normal Vite builds only need prepared runtime files. See `asset-library/README.md` and `public/assets/README.md`.
 
-## Episode Two South Ward prototype
+## Episode Two hospital
 
-`Game.ts` exposes **Continue to Episode 2** only from a completed Episode One blackout. It lazily loads the hospital asset set, stages a black **Waking up** handoff and commits `HospitalScene` through the same rollback-safe `SceneManager`. Retry/back keeps the Episode One ending. The wave ending is hidden while the checkpoint menu is open and restored after close, preventing a newly loaded after-blackout ending from covering the menu with a second modal dialog.
+`Game.ts` reaches Episode Two through the Episode One blackout, lazily loads hospital resources and commits scenes through the rollback-safe `SceneManager`. The connection panel offers public or private-code matchmaking. Closing it permits review of the legacy local ward; its exit directs new play into the paired chapter. Historical completed checkpoints remain readable.
 
-`HospitalScene.ts` composes the existing player/controller/camera, interaction, inventory, quest and projection systems around a South Ward-specific runtime. It returns the shared `FoundationScene` surface so `Game.ts` can keep one lifecycle coordinator; its `hospital` extension supplies clue-view state, breaker state, completion and Episode Two snapshots. The temporary `StreetEntryProgress` instance exists only to satisfy that shared surface and grants no Episode One progress. Do not widen this adapter for later zones without first defining a small episode-neutral scene contract.
+`HospitalScene.ts`, `HospitalWard.ts`, `hospitalLayout.ts` and `HospitalState.ts` retain the local investigation and its separate version-1 checkpoint. Episode One remains version 5. Live play never imports local completion as multiplayer authority or overwrites either local slot.
 
-`FoundationScene.NavigationHint` keeps Episode One's label/distance contract and adds an optional map payload: one immutable definition plus live player/target x-z coordinates. South Ward attaches `HOSPITAL_MAP`, rounds distance at the scene boundary and updates only marker/route SVG attributes each frame. `GameHud` constructs wall/room SVG nodes once per definition, hides the narrative quest copy only for `data-area='hospital'`, keeps a text status for assistive technology and leaves every Episode One card unchanged. Reduced motion disables the target pulse.
+`PairedHospitalScene.ts` composes two-player presentation with the existing controller, interactions, quests and inventory. `PairedHospitalWard.ts` owns world assembly; `HospitalHorror.ts` owns original seasonal/clinical props; `HospitalAudio.ts` owns optional synthesized room tone. `pairLayout.ts` supplies shared walls, floor access, solids, station anchors and movement checks. Two isolated wings lead into one shared surge room. `interiorLighting.ts` reference-counts app-wide lighting across staged scene replacement.
 
-South Ward ownership is split as follows:
+`server/HospitalRun.ts` authorizes per-patient evidence, code/load puzzles, proximity, movement, gate access and cooperative completion. `server/index.mjs` hosts Colyseus two-seat rooms, public/private-code matching, bounded messages and 120-second reconnection. A patient's location is not disclosed to the other client before both enter the shared chamber. Release requires two distinct active patients at their own contacts for six continuous server seconds. Pause, stale presence, movement away and disconnect cancel an incomplete charge.
 
-- `hospital.ts` owns Clues 01–03, inspectable items, interaction IDs and the free-order **Patient Unknown** quest.
-- `hospitalLayout.ts` owns the 30 × 13 m interior shell, doorways, props, solids, spawn, checkpoint-valid positions, the invisible threshold behind the unbuilt exterior, canonical objective stations and the floor-cut map definition. Map walls are derived from floor-height collision walls, excluding lintels so real door gaps remain open. Rendering, persistence and navigation consume the same layout data.
-- `HospitalWard.ts` owns shell/prop rendering, high barred windows, directional daylight, decay layers, clinical/procedure dressing, live patient/security screens, room lights, world interactions, the breaker panel and service-door animation. It accepts the exit only after every non-exit objective is complete; the threshold keeps the player on supported ward geometry after the door opens.
-- `hospitalPower.ts` owns canonical security/service-door state; the ward-light switch overloads without changing saved state.
-- `ClueViewer.ts` owns modal clue presentation state. `CluePanel.ts` renders accessible text, reduced-motion behavior and keyboard/touch close controls. Shared HUD/journal rendering receives Episode Two context so quest items read as casebook items rather than Episode One bag contents.
-- `interiorLighting.ts` reference-counts app-wide ambient/fog overrides because replacement constructs a new hospital scene before destroying the old one.
-- `HospitalState.ts` owns the separate checkpoint contract. Version 1 is stored under `last-wave.episode2.checkpoint`; Episode One remains version 5 under `last-wave.checkpoint`.
+`networking/HospitalSession.ts` owns the browser SDK connection and opaque tab-local reconnection token. Live rooms are in memory; process restarts lose them. No NestJS, PostgreSQL, accounts or durable online checkpoints are implemented. The Colyseus process includes its Express HTTP dependency and runs separately from the Vite/static frontend. Hosted play configures `VITE_MULTIPLAYER_URL` and secure WebSockets.
 
-The Episode Two snapshot currently accepts only `sceneId: 'hospital'`, `area: 'south-ward'`, one safe player position, the hospital quest, six known inventory items and the two canonical breaker IDs. Evidence/objective, power/recording and exit/keycard invariants are validated together. Saving, loading, deleting, restart and completed-slice recovery use only the Episode Two slot. Entry from a fresh state requires an Episode One `after-blackout` snapshot; an existing valid Episode Two slot resumes instead.
+## Shared maps and modal presentation
+
+`navigation/navigation.ts` owns the episode-neutral map payload, clearance-grid routing and route distance. `sceneMaps.ts` derives outdoor footprints from the actual authored solids. Every playable foundation area, its open restaurant interiors, the beach, the local hospital and the paired hospital provide bounds, geometry, player position, character heading and an optional eligible destination. A failed route never becomes a straight line through locked geometry.
+
+`MapPanel.ts` mounts one compact north-up radar and one expanded native dialog for the application. Both consume the same payload. M/tap, pan/zoom/recenter and keyboard navigation belong to that dialog; `Game.ts` suspends game input while it is open. Cinematics, loading and other overlays hide the radar. The journal retains full mission text and progress; Play story / Replay intro remain in the shared HUD actions.
+
+`modalFamily.ts` and `halloween.css` apply common copper/pine styling and local decorative paths to native dialogs. Native dialogs own focus trapping/restoration; the coordinator handles game input suspension. Controls, journal/bag, checkpoint, map, puzzles, connection and ending dialogs retain their own content. `ClueViewer` and `CluePanel` share discovery and casebook review, including personalized patient text, a readable evidence transcript, reduced motion and recording replay/pause.
 
 ## Future structure
 
@@ -462,7 +462,6 @@ These responsibilities remain reserved and unimplemented:
 | `episodes/episode-02/{LanternHub,TransitGardens,CanalWorks,CrownHeights}.ts` | The approved feasibility slice, then each later zone    |
 | `episodes/episode-02/FestivalGrounds.ts`                                     | The approved Episode Two finale                         |
 | `episodes/episode-02/{clues,quests,zones}.ts`                                | Shared data only when a second zone proves the boundary |
-| `networking/`                                                                | A Colyseus shared-session proof (adapter only)          |
 
 Hospital and Kiroween City belong to Episode Two. Episode One (`episodes/episode-01/`) still ends at the implemented after-blackout screen. The South Ward prototype is the only implemented Episode Two area; hospital grounds, Lantern Hub and all later zones remain absent.
 
@@ -472,11 +471,7 @@ Each later zone is planned as its own scene built through `SceneManager`: lazy/p
 
 ### Episode 2 service boundary
 
-- **Local checkpoint.** The separate South Ward version-1 slot is now implemented. Do not widen Episode One version 5. A later zone contract must migrate the Episode Two slot deliberately while preserving valid South Ward saves and the independent Episode One ending.
-- **Separate services.** Colyseus (real-time sessions, matchmaking, reconnect, chat/report/block), NestJS (API) and PostgreSQL (accounts, saved characters, quest/inventory persistence, approved preferences) remain server-side services outside the browser bundle. The browser reaches them only through typed adapters that mirror the optional account adapter. The client holds no secrets or database access, and a failed or absent service must degrade to local single-player.
-- **Not implemented.** `package.json` has no Colyseus, NestJS or PostgreSQL dependency, and `src/networking/` holds only a reservation README.
-
-The foundation still owns Episode One. South Ward is a bounded Episode Two prototype; complete Episode Two scenes, backend persistence and multiplayer remain subsequent work. See [TASKS.md](TASKS.md) for verification status.
+Local checkpoints remain separate from live rooms. Colyseus owns realtime hospital sessions; its server dependencies stay outside the browser import graph. NestJS and PostgreSQL remain future services for accounts and durable progression. Later zones must define deliberate migration and recovery contracts before extending either checkpoint. Only the hospital is implemented in Episode Two; grounds, Lantern Hub and later city scenes remain absent.
 
 ## API sources consulted
 

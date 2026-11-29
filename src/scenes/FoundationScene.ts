@@ -18,6 +18,9 @@ import { StreetEntryProgress } from '../episodes/episode-01/StreetEntryProgress'
 import { createStreetLife } from '../episodes/episode-01/StreetLife';
 import { createStreetRestaurants } from '../episodes/episode-01/StreetRestaurants';
 import { WAVE_PLAYER_MARK } from '../episodes/episode-01/waveLayout';
+import { routeDistance } from '../navigation/navigation';
+import type { MapPoint, NavigationHint } from '../navigation/navigation';
+import { BEACH_MAP, STREET_MAP, createOutdoorRouter } from '../navigation/sceneMaps';
 import { createAnimatedCharacter } from '../player/AnimatedCharacter';
 import { createCamera } from '../player/CameraController';
 import { addCharacterCollision } from '../player/CharacterModel';
@@ -38,26 +41,7 @@ import { createMaterial as material, createStaticBox } from './primitives';
 import { ScreenProjection } from './ScreenProjection';
 import type { ScreenPoint } from './ScreenProjection';
 
-export type NavigationMapDefinition = {
-    readonly bounds: { readonly x: readonly [number, number]; readonly z: readonly [number, number] };
-    readonly walls: readonly {
-        readonly x: number;
-        readonly z: number;
-        readonly width: number;
-        readonly depth: number;
-    }[];
-    readonly rooms: readonly { readonly label: string; readonly x: number; readonly z: number }[];
-};
-
-export type NavigationHint = {
-    readonly label: string;
-    readonly distance: number;
-    readonly map?: {
-        readonly definition: NavigationMapDefinition;
-        readonly player: readonly [number, number];
-        readonly target: readonly [number, number];
-    };
-};
+export type { NavigationHint, NavigationMapDefinition } from '../navigation/navigation';
 
 export type FoundationScene = {
     interactions: InteractionSystem;
@@ -255,6 +239,11 @@ export const createFoundationScene = (
               ? streetEntry.camera.camera
               : (opening?.activeCamera ?? camera.camera!);
 
+    const mapDefinition = area === 'beach-arrival' ? BEACH_MAP : STREET_MAP;
+    const router = createOutdoorRouter(area === 'beach-arrival');
+    let route: MapPoint[] = [];
+    let routeKey = '';
+    let routeTime = 0;
     return {
         interactions,
         dialogue,
@@ -280,10 +269,32 @@ export const createFoundationScene = (
             streetEntry?.update();
             beach?.update(dt);
         },
-        getNavigation: () =>
-            beach?.wave.progress.running
+        getNavigation: () => {
+            const hint = beach?.wave.progress.running
                 ? beach.wave.getNavigation(camera)
-                : (beach?.getNavigation() ?? streetEntry?.getNavigation() ?? null),
+                : (beach?.getNavigation() ?? streetEntry?.getNavigation() ?? null);
+            const p = player.getPosition();
+            const target = hint && 'target' in hint ? (hint.target as MapPoint) : null;
+            const key = `${hint?.label}:${target?.join(',')}:${Math.round(p.x / 2)},${Math.round(p.z / 2)}`;
+            if (key !== routeKey && performance.now() > routeTime) {
+                route = target ? router.route([p.x, p.z], target, 1.8) : [];
+                routeKey = key;
+                routeTime = performance.now() + 700;
+            }
+            const forward = model.forward;
+            return {
+                label: hint?.label ?? (beach ? 'Seafront Beach · Explore' : 'Tideline & Seafront Avenue'),
+                distance: routeDistance(route),
+                map: {
+                    definition: mapDefinition,
+                    player: [p.x, p.z],
+                    heading: Math.atan2(-forward.x, forward.z),
+                    target,
+                    route,
+                    blocked: target && !route.length ? 'Destination known · find a clear approach' : undefined
+                }
+            };
+        },
         getScreenAnchors: () => ({
             speaker:
                 cutscene.state &&

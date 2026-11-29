@@ -1,6 +1,7 @@
 import type { AppBase } from 'playcanvas';
 
 import './ui/game.css';
+import './ui/halloween.css';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#application-canvas');
 const status = document.querySelector<HTMLDivElement>('#startup-status');

@@ -63,7 +63,7 @@ type FlickerMode = 'steady' | 'faulty' | 'dying';
 const facePanel = (panel: Entity, yaw: number) =>
     panel.setLocalRotation(new Quat().setFromEulerAngles(0, yaw, 0).mul(new Quat().setFromEulerAngles(90, 0, 0)));
 
-const drawVitals = (context: CanvasRenderingContext2D, w: number, h: number, time: number) => {
+export const drawVitals = (context: CanvasRenderingContext2D, w: number, h: number, time: number) => {
     context.fillStyle = '#030b0a';
     context.fillRect(0, 0, w, h);
     context.strokeStyle = '#54e99a';
@@ -93,7 +93,7 @@ const drawVitals = (context: CanvasRenderingContext2D, w: number, h: number, tim
     context.fillText('PAIR ACTIVE', 12, h - 12);
 };
 
-const drawFootage = (context: CanvasRenderingContext2D, w: number, h: number, time: number, powered: boolean) => {
+export const drawFootage = (context: CanvasRenderingContext2D, w: number, h: number, time: number, powered: boolean) => {
     context.fillStyle = '#04070a';
     context.fillRect(0, 0, w, h);
     if (!powered) {
@@ -146,7 +146,7 @@ const drawFootage = (context: CanvasRenderingContext2D, w: number, h: number, ti
     context.fillText('03:12:44', w - 118, h - 18);
 };
 
-const drawWindow = (canvas: HTMLCanvasElement) => {
+export const drawWindow = (canvas: HTMLCanvasElement) => {
     const context = canvas.getContext('2d')!;
     const { width, height } = canvas;
     const sky = context.createLinearGradient(0, 0, 0, height);
@@ -881,9 +881,7 @@ export const createHospitalWard = ({
                             'The reader is ready, but there is still evidence in this ward you have not found.'
                         );
                     } else {
-                        openDoor();
-                        quest.handle({ type: 'interaction', targetId: HOSPITAL_TARGETS.exit });
-                        interactions.say('The reader chirps green. The door slides open.');
+                        interactions.say('The exit interlock needs two operators. Choose Find my partner to enter the paired investigation.');
                     }
                 }
             }

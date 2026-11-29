@@ -302,7 +302,8 @@ export const createStreetEntry = (
                 target = marker;
                 label = 'Entrance queue · both passes ready';
             }
-            return { label, distance: Math.round(target.getPosition().distance(position)) };
+            const at = target.getPosition();
+            return { label, distance: Math.round(at.distance(position)), target: [at.x, at.z + (count === 5 ? 1.6 : 0)] as const };
         }
     };
 };

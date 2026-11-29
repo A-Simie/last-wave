@@ -13,7 +13,7 @@ export class SliceEndPanel {
             <img class="startup-brand" src="${import.meta.env.BASE_URL}assets/last-wave-logo.svg" width="360" height="103" alt="Last Wave" />
             <p class="eyebrow">Episode 02 · South Ward</p>
             <h2 id="slice-end-title">Daylight, and a city that should not be there</h2>
-            <p>Three of ten clues, a damaged recorder and an open door behind you. Beyond the hospital grounds
+            <p data-slice-story>Three of ten clues, a damaged recorder and an open door behind you. Beyond the hospital grounds
                 the lanterns of Kiroween are already lit, and somewhere out there is Subject 018. To be continued.</p>
             <div class="wave-ending-actions">
                 <button type="button" data-slice-save>Save Episode 2 checkpoint</button>
@@ -34,10 +34,18 @@ export class SliceEndPanel {
         return this.open;
     }
 
-    render(visible: boolean) {
+    render(visible: boolean, paired = false) {
         if (this.open === visible) return;
         this.open = visible;
         this.feedback('');
+        this.root.querySelector('h2')!.textContent = paired
+            ? 'Two strangers. One way out.'
+            : 'Daylight, and a city that should not be there';
+        if (paired)
+            this.root.querySelector('[data-slice-story]')!.textContent =
+                'Neither of you recognizes the other. The hospital tried to keep you apart; the door only opened when you worked together. “Do I know you?” Neither answer feels safe. Beyond the threshold, Kiroween is waiting. To be continued.';
+        this.root.querySelector<HTMLButtonElement>('[data-slice-save]')!.hidden = paired;
+        this.root.querySelector<HTMLButtonElement>('[data-slice-restart]')!.hidden = paired;
         if (!visible) {
             this.root.close();
             return;

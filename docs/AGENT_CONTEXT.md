@@ -1,5 +1,15 @@
 # Contributor handoff
 
+## Current work: paired Kiroween hospital and shared UI ? 2026-11-28
+
+The owner's latest request overrides the earlier solo-only hospital scope. The supplied Kiro implementation prompt and three root PNG references informed shared radar/modal styling and a larger two-player hospital. The paired scene uses two isolated investigation wings, individual wristband/file/load/recording tasks, concealed partner positions, a shared surge room and two contacts 16 m apart requiring six simultaneous server seconds. Original geometric blood, a covered procedure body, coffin, skull and pumpkins dress the ward. No later city zone is built.
+
+Run `pnpm server` plus `pnpm dev` on Node 22.23.4+. Colyseus/Express are one backend process in this repository, separate from the browser/Vite process; NestJS/PostgreSQL are not introduced. `HospitalRun.ts` owns server authority; `HospitalSession.ts` owns the typed browser connection. Interrupted sessions retain roles/evidence for 120 seconds. Live rooms are in memory and cannot overwrite either local checkpoint. The legacy local exit now directs new play into matchmaking; historical completed local saves stay valid.
+
+One radar/expanded map now covers playable foundation areas, restaurant interiors, beach and both ward modes. `navigation/` owns shared geometry/routing contracts; `MapPanel` owns presentation. `PairedHospitalWard` owns rendering and `PairedHospitalScene` composes gameplay. Native dialogs share copper/pine styling; controls pause gameplay, mission details live in the casebook, and clue review reuses the discovery renderer. Recording evidence has replay/pause/transcript actions. Preset radio, captioned intercom and optional synthesized sound are implemented; microphone chat and voice acting are not.
+
+The full suite passed 140 tests; real two-client WebSocket verification passed investigation, reconnect, reveal, pause cancellation and shared escape. Final production/UI checks and remaining device/playtime/deployment limits are recorded in TASKS and [KIRO_HOSPITAL_HANDOFF.md](KIRO_HOSPITAL_HANDOFF.md). Earlier entries below describe historical milestones and are superseded where they still reserve multiplayer or preserve the old HUD.
+
 ## South Ward visual and map redesign - 2026-11-28
 
 The user rejected the clean placeholder ward and supplied an abandoned-hospital reference plus medical-asset links. South Ward now leads with a decayed recovery room and shadowed corridor: three high barred windows, directional daylight, dark green lower walls, water/peeling stains, floor grime, rusted ceiling services, two clinical beds, live Patient 017 monitor, IV stand and curtain. The former waiting bay is a visible procedure station with an operating table, surgical lamp, anaesthesia machine, instrument trolley, service column and curtain. Story interactions, room footprints and checkpoint version remain unchanged.
