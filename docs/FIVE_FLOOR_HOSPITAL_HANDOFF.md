@@ -1,6 +1,6 @@
 # Five-floor cooperative hospital
 
-Status: implementation complete; final graphical acceptance and Episode One performance verification in progress. User chose five floors, twelve rooms per wing per floor, with first reunion at the final circuit door.
+Status (2026-12-01): implementation and five-floor production browser acceptance complete. User chose five floors, twelve rooms per wing per floor, with first reunion at the final circuit door. Native Shift verification and representative Episode One beach/device performance remain open.
 
 ## Player flow
 
@@ -34,11 +34,12 @@ Open two separate browser sessions, follow the same story or load each session's
 
 ## Verification checkpoint
 
-- Earlier unified single-floor base:149/149 tests and complete actual UI+SDK partner escape passed with no runtime exceptions.
-- Five-floor authority: focused domain suite passed all stairs/phone/prerequisite/final-release checks. Real two-client WebSocket run completed all five floors, both exchanges per floor, reconnect, pause cancellation and shared escape with zero movement corrections.
-- Fullsuite151/151 passed before the final doorway movement refinement. Browser discovered a real corner issue: coarse network snapshots lose turns and inflated square clearance rejects capsule-rounded corners. Fixed with frame-sampled trails and rounded clearance; regression and final browser rerun pending.
-- Native voice media and hangup/focus cleanup previously passed synthetic-microphone Chrome checks; voice component unchanged. Public TURN, real hardware and PostgreSQL/container deployment remain unverified.
-- Full final checks, screenshot inspection and Episode One performance-agent evidence must be recorded before calling the whole build accepted.
+- Full repository suite **158/158 passed** on Node 22.23.4; typecheck, lint, full frozen production build and commercial build passed.
+- Muted isolated Chrome production walkthrough passed the normal episode handoff, pairing, casebook/map, portrait evidence view, all five floors, reciprocal phone clues on every floor, each authorized stair transition, final dual-contact release and shared escape. Browser exceptions: **0**. One floor-world child remained active; floor render-count spread stayed below the runner's 80-component tolerance.
+- Final isolated desktop sample: **538 draw calls, 1,459 render components, 16.6 ms** at 1440×1000. First-ward and floor-five evidence captures were visually reviewed. This is not target-device performance acceptance.
+- Real two-client WebSocket protocol and synthetic-microphone RTP/cleanup checks passed in earlier evidence. Hosted TURN, real microphones/devices and PostgreSQL/container deployment remain unverified.
+- Shift harness passed with the stock controller, Ammo physics and actual rig animation. Old settings (14/2) measured **0.79 m/s walk / 2.07 m/s Shift**; shared settings (20/4.5) measured **1.34 m/s walk / 7.74 m/s Shift**, and entered the `sprint` pose. Mean frame time was **16.66 ms**. The shared Shift sample is below the server's 9 m/s budget. Headless Chrome could not acquire native pointer lock, so the harness emulated pointer-lock eligibility and injected CDP keyboard events. This does not certify physical input or gameplay movement corrections.
+- Episode One beach performance remains open. Historical tuned headless results vary from 78.8–100.6 ms mean and 1,781–1,801 draw calls for the full crowd. Physical-device performance is not accepted.
 
 ## Representative changes
 
@@ -48,4 +49,4 @@ Before: one fixed floor and fixed role sequences. After: server patient.floor ad
 
 Before: the server checked one straight line per100ms movement update against square-inflated walls. After: client batches the sampled path, and server checks the full path against capsule clearance and the shared distance budget.
 
-Next acceptance: finish the muted frozen-build five-floor walkthrough, record one-world/render resource bounds, integrate Episode One performance agent changes, verify native Shift metrics, run final lint/typecheck/tests/full-commercial builds, update this document and ACTIVE_TAKEOVER_HANDOFF.md.
+Next acceptance: continue Episode One beach profiling on representative hardware; current headless measurements are far below smooth-play budgets. Follow with physical-device and browser compatibility acceptance. Hosted TURN and PostgreSQL/container deployment limits remain explicit.

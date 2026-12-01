@@ -1,6 +1,17 @@
 # Last Wave — Task tracker
 
-Current scope (2026-11-29): one cooperative hospital, five streamed floors with12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership, source contracts and exact acceptance status. Episode One performance and Episode Two sprint verification are running in parallel; do not treat older single-floor acceptance as five-floor graphical acceptance.
+Current scope (2026-12-01): one cooperative hospital with five streamed floors and 12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership, source contracts and current acceptance status.
+
+## LW-M002 closeout continuation — 2026-12-01
+
+- Full repository suite: **158/158 passed** on Node 22.23.4. TypeScript and ESLint passed.
+- Frozen production build passed to `dist-hospital-verification`; the commercial production build also passed. The repository's normal `dist` now contains the commercial-policy build.
+- Muted isolated Chrome production walkthrough passed the actual episode handoff, pairing, casebook/map, portrait evidence view, all five streamed floors, both reciprocal phone clues per floor, each authorized stair transition, final dual-contact release and shared escape. Browser exceptions: **0**. The runner closed its isolated Chrome and partner client.
+- During the five-floor walkthrough, the client retained exactly one floor-world child; floor render-count spread stayed below the runner's 80-component tolerance. At the final scene sample: **538 draw calls, 1,459 render components, 16.6 ms frame time** at 1440×1000. These are isolated desktop observations, not target-device performance acceptance. First-ward and floor-five evidence captures were visually reviewed.
+- Shift harness passed with the stock PlayCanvas controller, Ammo physics and actual character rig/animation: old settings 14/2 measured **0.79 m/s walk / 2.07 m/s Shift**, while shared 20/4.5 measured **1.34 m/s walk / 7.74 m/s Shift** and entered the `sprint` pose. Mean frame time was **16.66 ms**. The 7.74 m/s sample stays below the server's 9 m/s movement budget. Headless Chrome cannot acquire real pointer lock, so pointer-lock eligibility was emulated while CDP keyboard events drove the controller; this is not physical-device input acceptance.
+- Episode One beach performance remains open. The prior tuned 561-person headless measurements in the historical LW-A004 evidence vary from 78.8–100.6 ms mean and 1,781–1,801 draw calls; no representative-device performance acceptance is claimed.
+- `git diff --check` passed. Scoped `prettier --check` flagged all five updated handoff Markdown files; they were not wholesale reformatted because those files contain long historical records. No code source was changed in this continuation.
+- Next action: continue Episode One beach profiling on representative hardware. Keep physical-device, Firefox/Safari, PostgreSQL container and hosted TURN limits explicit. No commit, push or deployment was made.
 
 ## LW-UI003 - Cinematic view obscured by modal theme (2026-11-29)
 

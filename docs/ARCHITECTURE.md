@@ -1,6 +1,8 @@
 # Last Wave — Architecture
 
-Current scope (2026-11-29): one cooperative hospital, five streamed floors with12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership, source contracts and exact acceptance status. Episode One performance and Episode Two sprint verification are running in parallel; do not treat older single-floor acceptance as five-floor graphical acceptance.
+Current scope (2026-12-01): one cooperative hospital with five streamed floors and 12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership and contracts. The five-floor production walkthrough passes; see TASKS for exact checks and remaining performance limits.
+
+Latest acceptance: 158/158 tests, typecheck, lint, full and commercial builds passed. Muted isolated Chrome completed all floors and shared escape with zero browser exceptions; only one floor world remained active. The final desktop sample was 538 draw calls, 1,459 render components and 16.6 ms at 1440×1000. The Shift harness measured 7.74 m/s and the sprint pose with shared settings using the stock controller; headless pointer-lock eligibility was emulated. No architecture ownership or runtime contract changed. Representative beach/device performance remains open.
 
 
 ## Final continuation evidence - 2026-11-29

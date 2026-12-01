@@ -1,10 +1,14 @@
 # Active takeover handoff - 2026-11-29
 
-## CURRENT takeover checkpoint: FIVE floors + Episode One performance + Shift fix
+## CURRENT takeover checkpoint (2026-12-01): five-floor acceptance passed; Shift/performance follow-up
 
-User answered **5 floors, shorter hackathon demo**, overriding the earlier ten-floor assumption. Target:12 rooms LEFT and12 RIGHT on each of5 floors (120 wing rooms), same Episode1 flow for both players, separate awakening, reciprocal phone clues on every floor, first reunion/dual6s exit only on floor5. Additional latest user request: severe cafe-to-beach/beach hanging, and Shift not running in Episode2; explicitly authorized subagents.
+Five-floor UI and gameplay acceptance is complete. The production runner passed all five floors with reciprocal phone exchanges, streamed floor transitions, final dual release and shared escape; zero browser exceptions. Final sample was 538 draw calls / 1,459 render components / 16.6 ms at 1440×1000. Repository checks passed:158/158 tests, typecheck, lint, frozen production build and commercial build. See [TASKS.md](TASKS.md) and [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md).
 
-### Newly implemented but final acceptance still running
+The corrected Shift harness passed: old settings 14/2 measured 0.79 m/s walk and 2.07 m/s with Shift; shared settings 20/4.5 measured 1.34 m/s walk and 7.74 m/s with Shift, entering the sprint pose. Headless Chrome used emulated pointer-lock eligibility with CDP keyboard input, so hardware input is not certified. Episode One beach performance and physical-device acceptance remain open. Historical tuned measurements are 78.8–100.6 ms mean / 1,781–1,801 draw calls at the full crowd, so smooth beach performance is not established.
+
+User answered **5 floors, shorter hackathon demo**, overriding the earlier ten-floor assumption. Target: 12 rooms LEFT and 12 RIGHT on each of 5 floors (120 wing rooms), same Episode 1 flow for both players, separate awakening, reciprocal phone clues on every floor, first reunion/dual 6-second exit only on floor 5. A previous follow-up also reported severe cafe-to-beach beach performance and no sprint input in Episode 2; the sprint check is now measured as described above, while representative beach performance remains open.
+
+### Implementation notes (the final five-floor production walkthrough now passes)
 - `hospitalFloors.ts`: five department stories/tints, unique per-floor file/fuse/gate codes and role-opposite phone evidence. `hospitalFloorEvidence.ts`: unique persistent clue IDs per floor; medical documents/recording presentation independent of clue numbering.
 - `pairLayout.ts`:6 original clinical rooms+6 annex rooms per wing, shuffled file/tags/recording anchors byfloor, stair station[20,-.7] localroleoffset. Annexdoors6 andpartitionsevery5m. Mortuary stays sealed behind its barred vignette. A stair solid originally blocked memorial doorway; moved to x20, route tests now pass.
 - Server HospitalRun defaults5floors; patient.floor is authoritative. `stairs` requires current floor's reciprocal release and gate; resets ONLY floor-local evidence flags, advances one floor and relocates to own spawn. Gates/partner reveal/machines only on final floor. Phones/signaling require same floor. `HospitalRoom` accepts server-only HOSPITAL_FLOOR_COUNT override1..5 for focused tests. Versioned Nest checkpoint snapshot remainsv1 with extra patientfloor field; no automatic restart recovery added.
@@ -13,12 +17,14 @@ User answered **5 floors, shorter hackathon demo**, overriding the earlier ten-f
 - Shift root changed controller from14/2 to shared20/4.5 (same as E1). sprint agent found low override gives ~2.56m/s, below6.1 sprint pose threshold; sharedconfig predicts~8.2, under server9m/s budget. Native measurement still running.
 - CheckpointPanel live mode disables local save/load/delete and shows preserved E1 slot/server-reconnectpolicy; no old solo scene can load. Private envfiles preserved. User server2567alreadyrunning; DO NOT STOP IT.
 
-### Delegated agents
+### Earlier delegated diagnostics (results summarized above)
 - `/root/episode_one_performance`: owns Episode1 files/AssetManager only, notGame/hospital/sharedFoundationScene. Found beach primes90 rigs synchronously and creates36/frame until561, then hides byLOD; water updates8385vertices/frame. Measuring own muted baseline Chrome9238/preview4188 before bounded visible rig streaming/update fixes. Root must merge docs/checks, waitactualresults.
 - `/root/hospital_sprint`: read-only production; native minimal Ammo+stock controller CDP W/Shift/pointerlock harness on9240/4189, no gameplayfiles. Will return exact measured movement+animation proof. Root alreadyset20/4.5; coordinate final evidence.
 - Old browser_trace/phone_client agents errored usage; nest_backend interruptedlongago; canonical siblingNest complete as earlier recordstates.
 
-### Validation/state as of checkpoint
+### Validation/state as of checkpoint (historical interim notes; superseded by closeout above)
+
+The details below preserve the Nov 29 takeover snapshot only. Do not treat its pending sessions, earlier 151-test count, old UI failure or cleanup instructions as current state; the Dec 1 closeout at the top records final acceptance and remaining limits.
 - Verified unified ONE-floor base before latest expansion:149/149 alltests, complete actual browser+SDKpartner walkthrough through escape ERROR[];502drawcalls/1289rendercomponents/33.4ms desktop capture, no hardware acceptance. Source backup diff `verification.local/unified-verified.patch` (newuntrackedfilesnotincluded); do NOT blindlyrevertuserwork.
 - New FIVE-floor focused domain suite **12/12 passed** (hospital-pair, hospital-floors, hospital-lighting), includes120room/evidence IDs, stair skipping rejection, all5reciprocal investigations and topfloor release, same-floor phone checks,6annex routes, bounded flicker. Fullsuite notyet rerunafter5floor conversion.
 - Latest typecheck/lint session26898 pending (earlier19410passedbeforelatestsmallpatch). Formatting done throughcurrentwardworld. New pure modules use explicit.ts imports forNode tests.
