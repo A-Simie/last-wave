@@ -57,24 +57,23 @@ export class BeachLife extends Script {
         if (this.suspended || dt <= 0) return;
         const step = Math.min(dt, 0.1);
         this.time += step;
+        const blockers = [this.player, ...this.obstacles, ...this.walkers.map(({ entity }) => entity)];
         for (const walker of this.walkers) {
             const position = walker.entity.getPosition();
             this.direction.sub2(walker.route[walker.waypoint], position);
             const distance = this.direction.length();
             this.direction.normalize();
-            const blocked = [this.player, ...this.obstacles, ...this.walkers.map(({ entity }) => entity)].some(
-                (entity) => {
-                    if (entity === walker.entity) return false;
-                    const other = entity.getPosition();
-                    const x = other.x - position.x;
-                    const z = other.z - position.z;
-                    return (
-                        Math.abs(other.y - position.y) < 2 &&
-                        Math.hypot(x, z) < 1.1 &&
-                        x * this.direction.x + z * this.direction.z > -0.1
-                    );
-                }
-            );
+            const blocked = blockers.some((entity) => {
+                if (entity === walker.entity) return false;
+                const other = entity.getPosition();
+                const x = other.x - position.x;
+                const z = other.z - position.z;
+                return (
+                    Math.abs(other.y - position.y) < 2 &&
+                    x * x + z * z < 1.21 &&
+                    x * this.direction.x + z * this.direction.z > -0.1
+                );
+            });
             walker.character.move(blocked ? 0 : Math.min(distance / step, 1));
             walker.character.root.setLocalPosition(
                 0,

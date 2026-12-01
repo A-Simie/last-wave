@@ -2,8 +2,12 @@ import type { ForestAudioState } from './ForestAudio';
 import type { ForestTimeline } from './ForestTimeline';
 
 export type ForestAuthentication = {
-    login: (credentials: { username: string; password: string }) => Promise<void>;
-    createAccount?: () => void;
+    login: (credentials: { email: string; password: string }) => Promise<void>;
+    register?: (credentials: { email: string; password: string }) => Promise<boolean>;
+    signedIn?: () => boolean;
+    signOut?: () => Promise<void>;
+    ready?: Promise<unknown>;
+    configured?: boolean;
 };
 
 export class ForestLogin {
@@ -18,6 +22,7 @@ export class ForestLogin {
     private readonly sound: HTMLButtonElement;
     private ready = false;
     private busy = false;
+    private registering = false;
     private disposed = false;
     private audioState: ForestAudioState = 'loading';
     private readonly timeline: ForestTimeline;
@@ -58,16 +63,17 @@ export class ForestLogin {
                     <h1>Welcome back, wanderer.</h1>
                     <p class="forest-intro">The forest remembers. Do you?</p>
                     <form data-forest-form>
-                        <label for="forest-username">Username or email</label>
-                        <input id="forest-username" name="username" autocomplete="username" required maxlength="254" placeholder="Your name in the dark" />
+                        <label for="forest-username">Email</label>
+                        <input id="forest-username" name="username" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" />
                         <label for="forest-password">Password</label>
                         <div class="forest-password"><input id="forest-password" name="password" type="password" autocomplete="current-password" required placeholder="Keep it close" />
                             <button type="button" data-forest-password aria-controls="forest-password" aria-pressed="false" aria-label="Show password">Show</button></div>
-                        <p class="forest-feedback" data-forest-feedback role="status" aria-live="polite">${authentication ? 'Sign in to continue your story.' : 'Online accounts are coming soon. Continue locally to play.'}</p>
+                        <p class="forest-feedback" data-forest-feedback role="status" aria-live="polite">${authentication?.configured ? 'Sign in to continue your story.' : 'Online accounts need service configuration. Continue locally to play.'}</p>
                         <button class="forest-enter" type="submit">SIGN IN <span aria-hidden="true">→</span></button>
                     </form>
                     <button class="forest-local" type="button" data-forest-local>Continue locally <span aria-hidden="true">↗</span></button>
                     <p class="forest-account">New to the unknown? <button type="button" data-forest-account>Create an account</button></p>
+                    <p class="forest-account" data-forest-session hidden>Signed in. Checkpoints sync to your account. <button type="button" data-forest-signout>Sign out</button></p>
                     <button class="forest-replay" type="button" data-forest-replay>↻ Replay the entrance</button>
                     <button class="forest-replay" type="button" data-forest-autoplay hidden>▶ Play the intro on every visit</button>
                 </div>
@@ -88,6 +94,7 @@ export class ForestLogin {
             </dialog>
             <p class="forest-caption" data-forest-caption role="status" aria-live="polite" aria-atomic="true"></p>
             <footer class="forest-footer"><span>STAY CLOSE. KEEP THE LIGHT ON.</span><a href="${import.meta.env.BASE_URL}assets/credits.html" target="_blank" rel="noopener">Asset credits ↗</a></footer>`;
+        this.setAccountState(authentication?.signedIn?.() ?? false);
         this.board = this.root.querySelector('[data-forest-board]')!;
         this.form = this.root.querySelector('form')!;
         this.feedback = this.root.querySelector('[data-forest-feedback]')!;
@@ -159,8 +166,39 @@ export class ForestLogin {
         });
         listen('[data-forest-account]', () => {
             if (this.busy) return;
-            if (authentication?.createAccount) authentication.createAccount();
-            else this.setFeedback('Online accounts are coming soon. You can continue locally.');
+            if (authentication?.configured === false) {
+                this.setFeedback('Online accounts need service configuration. You can continue locally.');
+                return;
+            }
+            if (!authentication?.register) {
+                this.setFeedback('Online accounts are not configured yet. You can continue locally.');
+                return;
+            }
+            this.registering = !this.registering;
+            this.root.querySelector('[data-forest-account]')!.textContent = this.registering
+                ? 'I already have an account — sign in'
+                : 'Create an account';
+            this.form.querySelector<HTMLButtonElement>('[type=submit]')!.innerHTML = this.registering
+                ? 'CREATE ACCOUNT <span aria-hidden="true">→</span>'
+                : 'SIGN IN <span aria-hidden="true">→</span>';
+            const password = this.form.elements.namedItem('password') as HTMLInputElement;
+            password.autocomplete = this.registering ? 'new-password' : 'current-password';
+            password.minLength = this.registering ? 8 : 0;
+            this.setFeedback(
+                this.registering ? 'Create an account to keep your progress online.' : 'Sign in to continue your story.'
+            );
+        });
+        listen('[data-forest-signout]', () => {
+            if (!authentication?.signOut || this.busy) return;
+            this.busy = true;
+            void authentication
+                .signOut()
+                .then(() => {
+                    this.setAccountState(false);
+                    this.setFeedback('Signed out. You can still continue locally.');
+                })
+                .catch(() => this.setFeedback('Sign out could not reach the account service.'))
+                .finally(() => (this.busy = false));
         });
         this.form.addEventListener(
             'submit',
@@ -187,6 +225,10 @@ export class ForestLogin {
 
     private async login() {
         if (this.busy || !this.ready || !this.form.reportValidity()) return;
+        if (this.authentication?.configured === false) {
+            this.setFeedback('Online accounts need service configuration. Choose Continue locally to play.');
+            return;
+        }
         if (!this.authentication) {
             this.setFeedback('Online accounts are coming soon. Choose Continue locally to play.');
             return;
@@ -194,15 +236,27 @@ export class ForestLogin {
         this.busy = true;
         this.root.setAttribute('aria-busy', 'true');
         this.form.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = true;
-        this.setFeedback('Signing in…');
+        this.setFeedback(this.registering ? 'Creating your account…' : 'Signing in…');
         try {
-            await this.authentication.login({
-                username: (this.form.elements.namedItem('username') as HTMLInputElement).value.trim(),
+            const credentials = {
+                email: (this.form.elements.namedItem('username') as HTMLInputElement).value.trim(),
                 password: (this.form.elements.namedItem('password') as HTMLInputElement).value
-            });
+            };
+            if (this.registering) {
+                if (!this.authentication.register) throw new Error('Registration is unavailable.');
+                const signedIn = await this.authentication.register(credentials);
+                if (!signedIn) {
+                    this.registering = false;
+                    this.root.querySelector('[data-forest-account]')!.textContent = 'Create an account';
+                    this.form.querySelector<HTMLButtonElement>('[type=submit]')!.innerHTML =
+                        'SIGN IN <span aria-hidden="true">→</span>';
+                    this.setFeedback('Check your email to confirm the account, then sign in here.');
+                    return;
+                }
+            } else await this.authentication.login(credentials);
             if (!this.disposed) this.onEnter();
         } catch {
-            if (!this.disposed) this.setFeedback('Unable to sign in. Check your details and try again.');
+            if (!this.disposed) this.setFeedback('Unable to continue online. Check your details and try again.');
         } finally {
             if (!this.disposed) {
                 this.busy = false;
@@ -226,6 +280,11 @@ export class ForestLogin {
 
     setFeedback(message: string) {
         this.feedback.textContent = message;
+    }
+
+    setAccountState(signedIn: boolean) {
+        this.root.querySelector<HTMLElement>('[data-forest-session]')!.hidden = !signedIn;
+        (this.root.querySelector('[data-forest-account]')!.closest('.forest-account') as HTMLElement).hidden = signedIn;
     }
 
     setSound(state: ForestAudioState, feedback: string) {

@@ -30,14 +30,15 @@ import type { EntryLesson } from '../episodes/episode-01/entry';
 import { WAVE_AUTOSTART_DELAY, WAVE_WARNING, warningBeatDuration } from '../episodes/episode-01/wave';
 import { WAVE_PLAYER_MARK } from '../episodes/episode-01/waveLayout';
 import { HOSPITAL_CLUES } from '../episodes/episode-02/hospital';
-import { HospitalSaveSystem } from '../episodes/episode-02/HospitalState';
+import { HospitalSaveSystem, validateHospitalSave } from '../episodes/episode-02/HospitalState';
 import { HospitalSession } from '../networking/HospitalSession';
+import { OnlineAccount } from '../networking/OnlineAccount';
 import { createFoundationScene } from '../scenes/FoundationScene';
 import type { FoundationScene } from '../scenes/FoundationScene';
 import type { FoundationSnapshot } from '../scenes/FoundationState';
 import { createBeachArrivalSnapshot } from '../scenes/FoundationState';
 import { createPairedHospitalScene } from '../scenes/PairedHospitalScene';
-import { SaveSystem } from '../systems/SaveSystem';
+import { SaveSystem, validateSaveState } from '../systems/SaveSystem';
 import { CheckpointPanel } from '../ui/CheckpointPanel';
 import { CluePanel } from '../ui/CluePanel';
 import { CutscenePanel } from '../ui/CutscenePanel';
@@ -92,6 +93,8 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     const saves = new SaveSystem(() => window.localStorage);
     // Episode 2 keeps its own checkpoint slot, so nothing here can overwrite the Episode 1 save.
     const hospitalSaves = new HospitalSaveSystem(() => window.localStorage);
+    const onlineAccount = new OnlineAccount();
+    const accountRestore = onlineAccount.restore();
     let hospitalAssets: HospitalAssets | null = null;
     let hospitalLoading: Promise<HospitalAssets> | null = null;
     let sliceEndDismissed = false;
@@ -402,6 +405,24 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         }
         if (scene.hospital) {
             const saved = hospitalSaves.save(scene.hospital.getSnapshot());
+            if (saved.status === 'ready' && onlineAccount.signedIn) {
+                checkpointPanel.render(saved, 'Saved on this device. Syncing your account…', 2);
+                void onlineAccount
+                    .saveCheckpoint(2, saved.save)
+                    .then(
+                        () => checkpointOpen && checkpointPanel.render(saved, 'Episode 2 checkpoint saved online.', 2)
+                    )
+                    .catch(
+                        () =>
+                            checkpointOpen &&
+                            checkpointPanel.render(
+                                saved,
+                                'Local copy saved. Online sync failed; sign in and try again.',
+                                2
+                            )
+                    );
+                return;
+            }
             checkpointPanel.render(
                 saved.status === 'ready' ? saved : hospitalSaves.load(),
                 saved.status === 'ready'
@@ -414,6 +435,18 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             return;
         }
         const result = saves.save(scene.getSnapshot());
+        if (result.status === 'ready' && onlineAccount.signedIn) {
+            checkpointPanel.render(result, 'Saved on this device. Syncing your account…');
+            void onlineAccount
+                .saveCheckpoint(1, result.save)
+                .then(() => checkpointOpen && checkpointPanel.render(result, 'Checkpoint saved online.'))
+                .catch(
+                    () =>
+                        checkpointOpen &&
+                        checkpointPanel.render(result, 'Local copy saved. Online sync failed; sign in and try again.')
+                );
+            return;
+        }
         const message =
             result.status === 'ready'
                 ? scene.beach && !scene.beach.wave.calm && scene.beach.wave.progress.checkpoint === 'before-wave'
@@ -424,28 +457,75 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                   : 'Current state could not be saved. Move to a clear spot and try again.';
         checkpointPanel.render(result.status === 'ready' ? result : saves.load(), message);
     };
-    const loadCheckpoint = () => {
+    const loadCheckpoint = async () => {
         if (destroyed || transitioning || !checkpointOpen) return;
         if (scene?.hospital?.online) {
             renderSlot('Leave the live ward before loading a local checkpoint. Your local save has not changed.');
             return;
         }
         if (scene?.hospital) {
-            const stored = hospitalSaves.load();
+            let stored = hospitalSaves.load();
+            let loadMessage = 'Checkpoint loaded. Close to resume exploring.';
+            if (onlineAccount.signedIn) {
+                try {
+                    const cloud = await onlineAccount.loadCheckpoint(2);
+                    if (cloud !== null) {
+                        const remote = validateHospitalSave(cloud);
+                        if (remote.status === 'ready') {
+                            stored = remote;
+                            hospitalSaves.save(remote.save.state);
+                        } else if (stored.status === 'ready') {
+                            loadMessage = 'Online checkpoint is invalid. Loaded your local copy.';
+                        } else stored = remote;
+                    } else if (stored.status === 'ready') await onlineAccount.saveCheckpoint(2, stored.save);
+                } catch {
+                    if (stored.status !== 'ready') {
+                        checkpointPanel.render(
+                            stored,
+                            'Online checkpoint unavailable. Your local copy is unchanged.',
+                            2
+                        );
+                        return;
+                    }
+                    loadMessage = 'Online checkpoint unavailable. Loaded your local copy.';
+                }
+            }
             if (stored.status !== 'ready') {
                 checkpointPanel.render(stored, '', 2);
                 return;
             }
             try {
                 openHospitalLobby();
-                checkpointPanel.render(stored, 'Checkpoint loaded. Close to resume exploring.', 2);
+                checkpointPanel.render(stored, loadMessage, 2);
             } catch (error) {
                 console.error('The Episode 2 checkpoint could not be loaded.', error);
                 checkpointPanel.render(stored, 'Load failed. Your current area is still available.', 2);
             }
             return;
         }
-        const result = saves.load();
+        let result = saves.load();
+        let loadMessage = '';
+        if (onlineAccount.signedIn) {
+            try {
+                await accountRestore;
+                const cloud = await onlineAccount.loadCheckpoint(1);
+                if (cloud !== null) {
+                    const remote = validateSaveState(cloud);
+                    if (remote.status === 'ready') {
+                        result = remote;
+                        saves.save(remote.save.state);
+                    } else if (result.status === 'ready') {
+                        loadMessage = 'Online checkpoint is invalid. Loaded your local copy.';
+                    } else result = remote;
+                } else if (result.status === 'ready') await onlineAccount.saveCheckpoint(1, result.save);
+            } catch {
+                if (result.status !== 'ready') {
+                    checkpointPanel.render(result, 'Online checkpoint unavailable. Your local copy is unchanged.');
+                    return;
+                }
+                loadMessage = 'Online checkpoint unavailable. Loaded your local copy.';
+            }
+        }
         if (result.status !== 'ready') {
             checkpointPanel.render(result);
             return;
@@ -456,22 +536,31 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             scene?.beach?.audio.start();
             checkpointPanel.render(
                 result,
-                result.save.state.wave === 'after-blackout'
-                    ? 'Blackout checkpoint loaded. Close for replay and recovery options.'
-                    : 'Checkpoint loaded. Close to resume exploring.'
+                loadMessage ||
+                    (result.save.state.wave === 'after-blackout'
+                        ? 'Blackout checkpoint loaded. Close for replay and recovery options.'
+                        : 'Checkpoint loaded. Close to resume exploring.')
             );
         } catch (error) {
             console.error('The checkpoint could not be loaded.', error);
             checkpointPanel.render(result, 'Load failed. Your current area is still available.');
         }
     };
-    const deleteCheckpoint = () => {
+    const deleteCheckpoint = async () => {
         if (destroyed || transitioning || !checkpointOpen) return;
         if (scene?.hospital?.online) {
             renderSlot('Your local checkpoint is preserved during live play.');
             return;
         }
         if (scene?.hospital) {
+            if (onlineAccount.signedIn) {
+                try {
+                    await onlineAccount.deleteCheckpoint(2);
+                } catch {
+                    checkpointPanel.render(hospitalSaves.load(), 'Online checkpoint could not be deleted.', 2);
+                    return;
+                }
+            }
             const removed = hospitalSaves.clear();
             checkpointPanel.render(
                 hospitalSaves.load(),
@@ -481,6 +570,14 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                 2
             );
             return;
+        }
+        if (onlineAccount.signedIn) {
+            try {
+                await onlineAccount.deleteCheckpoint(1);
+            } catch {
+                checkpointPanel.render(saves.load(), 'Online checkpoint could not be deleted.');
+                return;
+            }
         }
         const deleted = saves.clear();
         checkpointPanel.render(
@@ -746,9 +843,18 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             const result = saves.save(scene.getSnapshot());
             waveEndPanel.feedback(
                 result.status === 'ready'
-                    ? 'Blackout checkpoint saved.'
+                    ? onlineAccount.signedIn
+                        ? 'Blackout checkpoint saved on this device. Syncing online…'
+                        : 'Blackout checkpoint saved.'
                     : 'Checkpoint could not be saved. The previous checkpoint is intact. Try again.'
             );
+            if (result.status === 'ready' && onlineAccount.signedIn)
+                void onlineAccount
+                    .saveCheckpoint(1, result.save)
+                    .then(() => waveEndPanel.feedback('Blackout checkpoint saved online.'))
+                    .catch(() =>
+                        waveEndPanel.feedback('Local checkpoint saved. Online sync failed; try again from Save / load.')
+                    );
         },
         () => replayWave(true),
         () => replayWave(false),
@@ -767,9 +873,20 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             const result = hospitalSaves.save(scene.hospital.getSnapshot());
             sliceEndPanel.feedback(
                 result.status === 'ready'
-                    ? 'Episode 2 checkpoint saved.'
+                    ? onlineAccount.signedIn
+                        ? 'Episode 2 checkpoint saved on this device. Syncing online…'
+                        : 'Episode 2 checkpoint saved.'
                     : 'Checkpoint could not be saved. The previous checkpoint is intact. Try again.'
             );
+            if (result.status === 'ready' && onlineAccount.signedIn)
+                void onlineAccount
+                    .saveCheckpoint(2, result.save)
+                    .then(() => sliceEndPanel.feedback('Episode 2 checkpoint saved online.'))
+                    .catch(() =>
+                        sliceEndPanel.feedback(
+                            'Local checkpoint saved. Online sync failed; try again from Save / load.'
+                        )
+                    );
         },
         () => {
             sliceEndDismissed = true;
@@ -1010,6 +1127,20 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             () => replaceScene(),
             async () => {
                 assets = await loadGameAssets(app);
+            },
+            {
+                ready: accountRestore,
+                configured: onlineAccount.configured,
+                login: async (credentials) => {
+                    await accountRestore;
+                    await onlineAccount.login(credentials);
+                },
+                register: async (credentials) => {
+                    await accountRestore;
+                    return onlineAccount.register(credentials);
+                },
+                signedIn: () => onlineAccount.signedIn,
+                signOut: () => onlineAccount.signOut()
             }
         );
         return app;

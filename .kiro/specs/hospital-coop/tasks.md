@@ -14,15 +14,19 @@ Imported current implementation status on 2026-11-29. Checked implementation ite
     - Requirement: R8. Sibling backend build and four tests previously passed; live database/container acceptance remains open.
 - [x] 6. Restore Episode Two Shift configuration to the shared controller values.
     - Requirement: R7. Source correction implemented; native input acceptance is task 9.
-- [ ] 7. Complete cafe/beach stall fixes and verify crowd streaming, water updates and route performance.
-    - Requirement: R7. Bounded rigs, mesh updates and A* are under final review.
-- [ ] 8. Run final TypeScript, lint, full tests, standard/commercial builds and two-client five-floor protocol acceptance.
-    - Requirements: R1-R8. Previous five-floor full suite: 151 tests; latest movement/history focus: 14 tests. Rerun after current changes.
+- [x] 7. Complete cafe/beach stall fixes and verify crowd streaming, water updates and route performance.
+    - Requirement: R7. `scripts/verify-beach-life.mjs` passed all 9 groups. The live desktop-emulated 60-frame sample (561 logical people, 80 spawned/visible rigs, 15 animated) improved from 48.14 ms mean / 63.10 ms p95 to 30.94 ms / 45.70 ms after removing repeated blocker-array allocation and replacing the square-root proximity check. Draw calls stayed at 1,324. This is one headless browser run per revision, not physical-device acceptance.
+- [x] 8. Run final TypeScript, lint, full tests, standard/commercial builds and two-client five-floor protocol acceptance.
+    - Requirements: R1-R8. `node scripts/kiro-workflow.mjs verify` passed typecheck, repository ESLint and **162/162 tests**. Standard and commercial production builds passed. `scripts/verify-kiro-ui.mjs` passed the muted five-floor two-client walkthrough with no unexpected issues; its final sample was 568 draw calls / 16.7 ms, 1,947 render components and 166 loaded resources.
 - [ ] 9. Complete muted production browser walkthrough, native Shift check and cafe/beach smoke test.
-    - Requirements: R1-R7. Latest full graphical run stopped at SDK partner band timeout; not accepted.
+    - Requirements: R1-R7. Muted two-client five-floor walk and all 9 beach-life groups now pass. Native hardware Shift and physical-device checks remain open; synthetic CDP key input is not native-device acceptance.
 - [ ] 10. Validate real PostgreSQL migration/concurrency, containers, WAN TURN and physical devices when infrastructure is available.
     - Requirements: R4, R8. Docker engine was stopped; no public deployment performed.
 - [ ] 11. Finish current handoff and submission evidence with accurate remaining limits.
     - Requirement: R8. No award, puzzle-duration or Kiro execution claims without evidence.
 - [ ] 12. Confirm hook event dispatch in the installed Kiro IDE.
     - Requirement: R8. Local command execution and configuration review are separate from IDE dispatch.
+- [x] 13. Add online player registration and account-owned Episode 1 / Episode 2 checkpoint sync while preserving local play.
+    - Requirements: R1, R8. Supabase Auth REST plus an RLS-protected Postgres checkpoint migration, email registration/sign-in UI, cloud save/load/delete integration, and local fallback are implemented. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are placeholders only; no hosted project, migration, real provider request or public deployment has been configured or verified.
+- [ ] 14. Configure and deploy the free demo stack, then verify remote account saves and live voice/TURN.
+    - Requirements: R4, R8. Choose the provider accounts, apply the Supabase migration, configure private deployment environment values and test cold starts, account confirmation, cross-browser save ownership and relay billing before claiming online acceptance.

@@ -5,6 +5,7 @@ import type { ForestCharacters } from '../core/AssetManager';
 import { loadForestAssets, loadLoginModels } from './ForestAssets';
 import { ForestAudio } from './ForestAudio';
 import { ForestLogin } from './ForestLogin';
+import type { ForestAuthentication } from './ForestLogin';
 import { createForestScene } from './ForestScene';
 import { ForestTimeline, prefersSkippingIntro, rememberIntroSkip } from './ForestTimeline';
 
@@ -14,7 +15,8 @@ export const openForestEntrance = async (
     app: AppBase,
     characters: ForestCharacters,
     enter: () => void,
-    prepare: () => Promise<void>
+    prepare: () => Promise<void>,
+    authentication?: ForestAuthentication
 ) => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // The intro plays on every load unless the visitor chose Always skip (or the OS requests reduced motion).
@@ -48,8 +50,10 @@ export const openForestEntrance = async (
                 dialogOpen = open;
                 audio.setPaused(open);
             }
-        }
+        },
+        authentication
     );
+    void authentication?.ready?.then(() => ui.setAccountState(authentication.signedIn?.() ?? false));
     ui.root.append(audio.ambience, audio.dialogue);
     const beginEntry = async () => {
         if (destroyed || entering) return;

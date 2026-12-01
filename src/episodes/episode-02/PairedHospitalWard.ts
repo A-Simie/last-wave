@@ -11,6 +11,7 @@ import { createBoxVisual, createMaterial, createStaticBody, createStaticBox } fr
 
 import { drawWindow, drawVitals, drawFootage } from './HospitalDisplays';
 import { HOSPITAL_FLOORS, floorTagLines } from './hospitalFloors';
+import { createHospitalHalloween } from './HospitalHalloween';
 import { createHospitalHorror } from './HospitalHorror';
 import {
     PAIR_EXPLORATION,
@@ -229,6 +230,7 @@ export const createPairedHospitalWard = (
         display(`live-vitals-${r}`, o + 5.4, 1.28, 2.04, false);
         display(`camera-feed-${r}`, o + 24, 1.08, 2.2, true);
         createHospitalHorror(root, o, 0, compact, floorIndex);
+        createHospitalHalloween(app, root, o, compact, floorIndex);
         for (const [i, room] of PAIR_ROOMS.slice(0, 6).entries())
             sign(
                 `room-number-${r}-${i}`,

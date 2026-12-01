@@ -1,4 +1,18 @@
-# Active takeover handoff - 2026-11-29
+# Active takeover handoff - 2026-12-01
+
+## Current checkpoint - Kiro hospital theming, online saves, beach profiling
+
+The current implementation is complete locally. `.kiro/specs/hospital-coop/` and `.kiro/steering/` remain the active requirements and source of truth. Do not replace these with an inferred feature checklist.
+
+- Online accounts: optional Supabase email registration/sign-in and owner-scoped Episode 1 v5 / Episode 2 v1 checkpoint save/load/delete. Local checkpoints remain available and are written first. Transient cloud failures retain cached sessions and valid local load fallback. The browser uses only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; `.env.example` values are blank placeholders. The migration is `supabase/migrations/202612010001_player_checkpoints.sql`. No hosted project, live SQL, provider auth, cross-browser restore or public deployment has been verified.
+- Hospital Halloween: `HospitalHalloween.ts` adds static batched decor to each streamed wing: 28 pumpkins, 12 bats, 18 bunting flags, 20 web spokes and six candle accents per wing on a full-size floor; compact mode uses 12 pumpkins and six bats. No colliders/rigidbodies are added. The first-floor map and prompt remain readable; camera framing only shows two nearby lanterns at spawn.
+- Beach profiling: `BeachLife.update` now builds the blocker list once per frame and uses squared-distance checks at the same threshold. The muted production beach runner passed 9/9 groups. The active headless sample changed from 48.14 ms mean / 63.10 ms p95 to 30.94 / 45.70 at 1,324 draws; this does not certify target hardware.
+- Checks: `node scripts/kiro-workflow.mjs verify` passed typecheck, ESLint and 162/162 tests. Standard and commercial builds passed. Supported muted `scripts/verify-kiro-ui.mjs` completed the two-client five-floor route, reciprocal clues, reunion, dual circuit and shared escape with zero unexpected browser/network issues (568 draws, 16.7 ms, headless). The isolated runner closes its browser. A stale ignored smoke script was not used for acceptance.
+- Free demo: Vercel can host the static client, Render can host Colyseus with cold-start delay, and Supabase can provide free-tier Auth/Postgres within current quotas. This is not a guarantee that TURN relay use or all service use stays free. Current limits and official links are recorded at the end of the closeout in `docs/TASKS.md`.
+
+Next action: provision a Supabase project, apply the versioned migration, configure the publishable browser values, then deploy the static client and Colyseus service. Configure Nest/Postgres/TURN secrets only on the server. Verify email confirmation, cross-browser ownership and restore, cold starts, WAN voice, and quotas before claiming live acceptance. Physical-device/performance acceptance also remains open. No deployment, commit or push was performed. See the latest `.kiro/specs/hospital-coop/tasks.md` entries and `docs/TASKS.md` closeout for detailed evidence.
+
+Historical checkpoints follow; their status is superseded by this current section and the dated closeouts below.
 
 ## CURRENT takeover checkpoint (2026-12-01): five-floor acceptance passed; Shift/performance follow-up
 
