@@ -1,0 +1,33 @@
+# Cooperative hospital requirements
+
+## R1 - Continuous story
+
+When either player completes Episode One's blackout, the game shall offer the cooperative hospital lobby and construct only the intercom hospital. Both players shall retain the same preceding story. Legacy local saves shall remain compatible and preserved.
+
+## R2 - Separate exploration
+
+The hospital shall have five floors with twelve rooms in each wing per floor, including intentionally sealed medical vignettes. Players shall awaken in different wings and remain physically separated until the final floor. Each floor shall offer searchable rooms, distinct evidence locations and departmental dressing. Only the current floor shall occupy the client's render/physics world.
+
+## R3 - Reciprocal progression
+
+Players shall discover initial evidence locally, then use physical ward phones to exchange clues required by the opposite player. Each floor shall require reciprocal authorization before ascent. The server shall reject skipped floors, remote interactions and invalid movement. Optional discoveries and completed-floor evidence shall survive reconnect.
+
+## R4 - Communication
+
+Phones shall introduce communication through crackling audio, support microphone voice plus text fallback, and stop media/signaling when phone use ends or focus is lost. Microphone denial shall leave text usable. Public voice across restricted networks shall support server-issued TURN credentials without embedding secrets in browser code.
+
+## R5 - Reunion and escape
+
+Only on floor five shall the players see their partner and reach separate surge circuits. Both shall sustain the required hold simultaneously before the exit unlocks. Disconnect, pause or releasing a circuit shall cancel an incomplete hold.
+
+## R6 - Horror and accessibility
+
+Rooms shall contain readable dark lighting, varied flicker and Halloween medical props including blood, covered bodies, coffins, skulls, skeletons, candles and webs. Reduced motion shall suppress flicker; shared mute and focus/pause safeguards shall remain functional. The intro scene and dialogue shall remain visible.
+
+## R7 - Movement and performance
+
+Shift shall visibly increase native Episode Two movement and select running animation within the authority speed budget. Cafe-to-beach transitions shall avoid synchronous mass rig construction. Nearby moving beach characters shall retain animation, the crowd shall preserve logical activity, and water shall retain smooth shared height sampling. Route hints shall never cross blocked solids.
+
+## R8 - Deployability and honest evidence
+
+The project shall provide deployable game and separate NestJS/PostgreSQL configuration, with optional coturn. Local core gameplay shall work without hosted services. Documentation shall distinguish implemented code, automated verification, real browser acceptance and unverified WAN/device/database behavior. The `.kiro/` directory shall contain active specs, steering and useful hooks; no generated submission history shall be presented as actual Kiro use.

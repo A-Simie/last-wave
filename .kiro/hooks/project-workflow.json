@@ -1,0 +1,24 @@
+{
+    "version": "v1",
+    "hooks": [
+        {
+            "name": "Load Last Wave task context",
+            "trigger": "PreTaskExecution",
+            "action": { "type": "command", "command": "node scripts/kiro-workflow.mjs context" }
+        },
+        {
+            "name": "Verify Last Wave spec task",
+            "trigger": "PostTaskExecution",
+            "timeout": 600,
+            "action": { "type": "command", "command": "node scripts/kiro-workflow.mjs verify" }
+        },
+        {
+            "name": "Preserve Last Wave takeover before compaction",
+            "trigger": "PreCompact",
+            "action": {
+                "type": "agent",
+                "prompt": "Update docs/ACTIVE_TAKEOVER_HANDOFF.md and .kiro/specs/hospital-coop/tasks.md before compaction. Record accepted five-floor scope, actual changed files and checks, unresolved failures, isolated process ports, and the next concrete command. Preserve user work and secrets. Do not mark acceptance complete from implementation alone or rerun unchanged successful checks. Follow .kiro/steering/structure.md."
+            }
+        }
+    ]
+}

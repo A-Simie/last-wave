@@ -42,6 +42,7 @@ export class MapRouter {
     private readonly step: number;
     private readonly clear: (p: MapPoint) => boolean;
     private readonly cells = new Map<string, boolean>();
+    private readonly edges = new Map<string, boolean>();
     private readonly clearSegment?: (a: MapPoint, b: MapPoint) => boolean;
 
     constructor(
@@ -93,18 +94,74 @@ export class MapRouter {
             }
             return this.cells.get(k)!;
         };
-        if (Math.hypot(from[0] - target[0], from[1] - target[1]) <= radius) return [from];
-        const queue: [number, number][] = [];
+        const distance = Math.hypot(from[0] - target[0], from[1] - target[1]);
+        if (distance <= radius) return [from];
+        const approach: MapPoint = [
+            target[0] + ((from[0] - target[0]) * radius * 0.8) / distance,
+            target[1] + ((from[1] - target[1]) * radius * 0.8) / distance
+        ];
+        if (
+            approach[0] > bounds.x[0] &&
+            approach[0] < bounds.x[1] &&
+            approach[1] > bounds.z[0] &&
+            approach[1] < bounds.z[1] &&
+            this.segment(from, approach)
+        )
+            return [from, approach];
+        const queue: [number, number, number, number][] = [];
+        const costs = new Map<string, number>();
+        const closed = new Set<string>();
+        const push = (x: number, z: number, cost: number) => {
+            const p = point(x, z);
+            const node: [number, number, number, number] = [
+                x,
+                z,
+                cost,
+                cost + Math.hypot(p[0] - target[0], p[1] - target[1]) / this.step
+            ];
+            let index = queue.length;
+            queue.push(node);
+            while (index > 0) {
+                const parent = (index - 1) >> 1;
+                if (queue[parent][3] <= node[3]) break;
+                queue[index] = queue[parent];
+                index = parent;
+            }
+            queue[index] = node;
+        };
+        const pop = () => {
+            const first = queue[0],
+                last = queue.pop()!;
+            if (queue.length) {
+                let index = 0;
+                while (index * 2 + 1 < queue.length) {
+                    let child = index * 2 + 1;
+                    if (child + 1 < queue.length && queue[child + 1][3] < queue[child][3]) child++;
+                    if (last[3] <= queue[child][3]) break;
+                    queue[index] = queue[child];
+                    index = child;
+                }
+                queue[index] = last;
+            }
+            return first;
+        };
         const parents = new Map<string, string | null>();
         for (let dx = -1; dx <= 1; dx++)
             for (let dz = -1; dz <= 1; dz++) {
                 if (!valid(sx + dx, sz + dz) || !this.segment(from, point(sx + dx, sz + dz))) continue;
                 const k = key(sx + dx, sz + dz);
                 parents.set(k, null);
-                queue.push([sx + dx, sz + dz]);
+                const cost =
+                    Math.hypot(from[0] - point(sx + dx, sz + dz)[0], from[1] - point(sx + dx, sz + dz)[1]) / this.step;
+                costs.set(k, cost);
+                push(sx + dx, sz + dz, cost);
             }
-        for (let head = 0; head < queue.length && head < 65000; head++) {
-            const [x, z] = queue[head];
+        for (let visited = 0; queue.length && visited < 65000;) {
+            const [x, z, cost] = pop();
+            const current = key(x, z);
+            if (closed.has(current)) continue;
+            closed.add(current);
+            visited++;
             const p = point(x, z);
             if (Math.hypot(p[0] - target[0], p[1] - target[1]) <= radius) {
                 const result: MapPoint[] = [p];
@@ -131,9 +188,14 @@ export class MapRouter {
                 const nx = x + dx,
                     nz = z + dz,
                     k = key(nx, nz);
-                if (parents.has(k) || !valid(nx, nz) || !this.segment(p, point(nx, nz))) continue;
-                parents.set(k, key(x, z));
-                queue.push([nx, nz]);
+                const nextCost = cost + 1;
+                if (closed.has(k) || nextCost >= (costs.get(k) ?? Infinity) || !valid(nx, nz)) continue;
+                const edgeKey = current < k ? `${current}:${k}` : `${k}:${current}`;
+                if (!this.edges.has(edgeKey)) this.edges.set(edgeKey, this.segment(p, point(nx, nz)));
+                if (!this.edges.get(edgeKey)) continue;
+                costs.set(k, nextCost);
+                parents.set(k, current);
+                push(nx, nz, nextCost);
             }
         }
         return [];

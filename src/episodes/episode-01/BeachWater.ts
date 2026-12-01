@@ -27,8 +27,10 @@ export const createBeachWater = (parent: Entity, device: GraphicsDevice) => {
         foam.destroy();
     });
 
-    const columns = 128;
-    const rows = 64;
+    const compact = globalThis.matchMedia?.('(max-width: 600px), (pointer: coarse)').matches ?? false;
+    const columns = compact ? 64 : 96;
+    const rows = compact ? 32 : 48;
+    const depthStep = 128 / rows;
     const positions = new Float32Array((columns + 1) * (rows + 1) * 3);
     const normals = new Float32Array(positions.length);
     const colors = new Float32Array((positions.length / 3) * 4);
@@ -37,8 +39,8 @@ export const createBeachWater = (parent: Entity, device: GraphicsDevice) => {
         for (let column = 0; column <= columns; column++) {
             const i = row * (columns + 1) + column;
             positions[i * 3] = -200 + (column * 400) / columns;
-            positions[i * 3 + 2] = BEACH_SHORE_Z - row * 2;
-            const deep = Math.min(1, row / 10);
+            positions[i * 3 + 2] = BEACH_SHORE_Z - row * depthStep;
+            const deep = Math.min(1, (row * depthStep) / 20);
             colors.set([0.26 - deep * 0.14, 0.68 - deep * 0.28, 0.67 - deep * 0.14, 1], i * 4);
             if (row < rows && column < columns)
                 indices.push(i, i + 1, i + columns + 1, i + 1, i + columns + 2, i + columns + 1);
@@ -73,14 +75,18 @@ export const createBeachWater = (parent: Entity, device: GraphicsDevice) => {
     root.addChild(wash);
     let time = 0;
     let retreat = 0;
+    let visualTime = Infinity;
     const sample = { height: 0, dx: 0, dz: 0 };
     const update = (dt: number, retreatTarget = 0) => {
         time += Math.min(dt, 0.1);
         retreat += Math.max(-dt * 2.6, Math.min(dt * 2.6, retreatTarget - retreat));
+        visualTime += Math.max(0, dt);
+        if (visualTime < 1 / (compact ? 20 : 30)) return;
+        visualTime = 0;
         for (let i = 0; i < positions.length; i += 3) {
             const x = positions[i];
             const row = Math.floor(i / 3 / (columns + 1));
-            const z = BEACH_SHORE_Z + calmShoreAdvance(time) * Math.exp(-row / 2) - retreat - row * 2;
+            const z = BEACH_SHORE_Z + calmShoreAdvance(time) * Math.exp(-row / 2) - retreat - row * depthStep;
             positions[i + 2] = z;
             sampleBeachWater(x, z, time, sample);
             positions[i + 1] = sample.height;

@@ -36,7 +36,10 @@ const attach = (room, existing) => {
     room.onMessage('radio', (message) => {
         peer.lastRadio = message;
     });
-    room.onMessage('correction', () => peer.corrections++);
+    room.onMessage('correction', (position) => {
+        peer.corrections++;
+        console.error('Movement correction', { role: peer.view?.self.role, floor: peer.view?.self.floor, action: peer.action, position, sent: peer.position });
+    });
     room.onMessage('phone-state', (state) => {
         peer.phone = state;
     });
@@ -89,10 +92,13 @@ const walk = async (p, action) => {
     p.walking = false;
 };
 const act = async (p, action, value) => {
+    p.action = action;
+    p.walking = true;
     sendMove(p);
     const before = p.replies.length;
     p.room.send('action', { action, value });
     await wait(() => p.replies.length > before, action);
+    p.walking = false;
     return p.replies.at(-1).text;
 };
 

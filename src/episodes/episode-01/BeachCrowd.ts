@@ -24,7 +24,8 @@ const SEAT = { y: -0.07, z: -0.12 };
 const LYING_LIFT = 0.15;
 const VISIBLE_RANGE = 60;
 const ANIMATED_RANGE = 24;
-const SPAWN_PER_FRAME = 36;
+const SPAWN_PER_FRAME = 2;
+const SPAWN_BUDGET_MS = 3;
 
 type Person = {
     readonly definition: CrowdMember | null;
@@ -70,6 +71,10 @@ export class BeachCrowd extends Script {
     retreat = () => 0;
     waterHeight = (x: number, z: number) => beachWaterHeight(x, z, this.time);
     private pending: Person[] = [];
+    private readonly compact = globalThis.matchMedia?.('(max-width: 600px), (pointer: coarse)').matches ?? false;
+    get rigLimit() {
+        return this.compact ? 40 : 80;
+    }
     private time = 0;
     private lodTime = 0;
 
@@ -82,7 +87,7 @@ export class BeachCrowd extends Script {
     }
 
     get spawned() {
-        return this.people.length - this.pending.length;
+        return this.people.reduce((count, person) => count + Number(!!person.character), 0);
     }
 
     /** Builds the rig for a person and applies its pose. */
@@ -92,18 +97,20 @@ export class BeachCrowd extends Script {
             person.model,
             `${person.holder.name}-rig`
         );
+        person.holder.enabled = true;
         person.holder.addChild(character.root);
         person.character = character;
+        for (const render of character.root.findComponents('render')) render.castShadows = false;
         this.applyPose(person, person.pose);
         character.anim.baseLayer!.activeStateCurrentTime = (this.people.indexOf(person) % 11) * 0.37;
         character.anim.playing = !this.paused;
     }
 
     private applyPose(person: Person, pose: Person['pose']) {
+        person.pose = pose;
         const character = person.character;
         if (!character) return;
         const heights = BEACH_POSE_HEIGHTS[person.model];
-        person.pose = pose;
         character.root.setLocalEulerAngles(0, 0, 0);
         character.root.setLocalPosition(0, 0, 0);
         if (pose === 'seated') {
@@ -125,30 +132,61 @@ export class BeachCrowd extends Script {
         }
     }
 
-    /** Queues every rig for spawning, building the first immediate straight away. */
-    prime(order: Person[], immediate: number) {
-        this.pending = [...order];
-        for (let i = 0; i < immediate && this.pending.length; i++) this.spawn(this.pending.shift()!);
+    /** Logical people persist; only nearby rigs are constructed within a frame budget. */
+    prime(_order: Person[], immediate: number) {
+        this.syncLod();
+        this.streamRigs(Math.min(immediate, SPAWN_PER_FRAME));
     }
 
-    private flush() {
-        while (this.pending.length) this.spawn(this.pending.shift()!);
+    private streamRigs(limit = SPAWN_PER_FRAME) {
+        const start = performance.now();
+        for (let i = 0; i < limit && this.pending.length; i++) {
+            this.spawn(this.pending.shift()!);
+            if (performance.now() - start >= SPAWN_BUDGET_MS) break;
+        }
     }
 
     private syncLod() {
         const p = this.player.getPosition();
         const paused = this.paused;
+        const range = this.compact ? 40 : VISIBLE_RANGE;
+        const candidates = this.people
+            .map((person) => {
+                const q = person.holder.getPosition();
+                const distance = Math.abs(q.x - p.x) + Math.abs(q.z - p.z);
+                return { person, distance, score: distance - (person.character ? 3 : 0) };
+            })
+            .filter(({ person, distance }) => distance < range && (this.mode !== 'running' || !!person.run))
+            .sort((a, b) => a.score - b.score)
+            .slice(0, this.rigLimit);
+        const wanted = new Set(candidates.map(({ person }) => person));
         for (const person of this.people) {
-            if (!person.character) continue;
+            const character = person.character;
+            if (!wanted.has(person)) {
+                if (character) {
+                    for (const game of this.games)
+                        if (game.thrower === character) {
+                            game.thrower = undefined;
+                            game.releaseAt = undefined;
+                        }
+                    character.root.destroy();
+                    person.character = null;
+                }
+                person.holder.enabled = false;
+                continue;
+            }
+            person.holder.enabled = !!character;
+            if (!character) continue;
             const q = person.holder.getPosition();
             const distance = Math.abs(q.x - p.x) + Math.abs(q.z - p.z);
-            // Runners stay visible until they leave the beach; everyone else is culled beyond the haze.
-            if (this.mode === 'running') person.holder.enabled = !!person.run;
-            else person.holder.enabled = distance < VISIBLE_RANGE;
             const moving =
                 person.pose === 'walk' || person.pose === 'swim' || person.pose === 'float' || person.pose === 'run';
-            person.character.anim.playing = !paused && distance < (moving ? VISIBLE_RANGE : ANIMATED_RANGE);
+            character.anim.playing = !paused && distance < (moving ? range : ANIMATED_RANGE);
         }
+        this.pending = candidates.filter(({ person }) => !person.character).map(({ person }) => person);
+        for (const game of this.games)
+            game.ball.enabled =
+                this.mode === 'calm' && game.players.every((person) => !!person.character && person.holder.enabled);
     }
 
     setPausedFor(mode: 'calm' | 'wave', paused: boolean) {
@@ -159,8 +197,8 @@ export class BeachCrowd extends Script {
 
     watch() {
         if (this.mode !== 'calm') return;
-        this.flush();
         this.mode = 'watching';
+        this.lodTime = 0;
         // Everyone gets up and turns to face the strangely retreating sea.
         for (const person of this.people) {
             if (person.pose === 'swim' || person.pose === 'float') continue;
@@ -191,7 +229,7 @@ export class BeachCrowd extends Script {
         this.bodies.enabled = false;
         for (const person of this.people) {
             const p = person.holder.getPosition();
-            person.character!.anim.speed = 1;
+            if (person.character) person.character.anim.speed = 1;
             person.run = {
                 delay: Math.max(0, (p.z - BEACH_SHORE_Z) * 0.04) + Math.random() * 1.2,
                 speed: 4.4 + Math.random() * 1.6,
@@ -204,16 +242,13 @@ export class BeachCrowd extends Script {
     }
 
     update(dt: number) {
-        // Rigs stream in nearest-first after arrival so the black loading handoff stays short.
-        if (this.pending.length && this.mode === 'calm') {
-            for (let i = 0; i < SPAWN_PER_FRAME && this.pending.length; i++) this.spawn(this.pending.shift()!);
-        }
         this.lodTime -= Math.max(dt, 0);
         if (this.lodTime <= 0) {
             this.lodTime = 0.3;
             this.syncLod();
         }
         if (this.paused || dt <= 0) return;
+        this.streamRigs();
         const step = Math.min(dt, 0.1);
         this.time += step;
         if (this.mode === 'calm') this.updateCalm(step);
@@ -302,7 +337,7 @@ export class BeachCrowd extends Script {
     private updateRunning(step: number) {
         for (const person of this.people) {
             const run = person.run;
-            if (!run || !person.character) continue;
+            if (!run) continue;
             run.delay -= step;
             if (run.delay > 0) continue;
             const p = person.holder.getPosition();
@@ -317,6 +352,7 @@ export class BeachCrowd extends Script {
             run.heading = math.lerpAngle(run.heading, 0, Math.min(1, step * 8));
             person.holder.setEulerAngles(0, run.heading, 0);
             person.holder.setPosition(p.x, z < BEACH_SHORE_Z ? -0.31 : 0, z);
+            if (!person.character) continue;
             if (person.pose !== 'run' || person.character.anim.baseLayer!.activeState !== 'sprint') {
                 person.character.play('sprint', 0.15);
                 person.character.root.setLocalPosition(0, BEACH_POSE_HEIGHTS[person.model].sprint, 0);
@@ -442,7 +478,7 @@ export const createBeachCrowd = (app: AppBase, parent: Entity, assets: GameAsset
         const pb = b.holder.getPosition();
         return Math.hypot(pa.x - arrival.x, pa.z - arrival.z) - Math.hypot(pb.x - arrival.x, pb.z - arrival.z);
     });
-    crowd.prime(order, 90);
+    crowd.prime(order, 2);
     const group = app.batcher!.addGroup('beach-crowd-static', false, 40);
     root.once('destroy', () => app.batcher?.removeGroup(group.id));
     props.findComponents('render').forEach((render) => {

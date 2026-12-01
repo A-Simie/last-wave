@@ -345,16 +345,15 @@ try {
         await shot(beach ? '16-beach-checkpoint' : '15-street-checkpoint');
         record(`Existing ${area} checkpoint loads after forest entry`);
         if (beach) {
-            await wait(
-                `${app}.root.findByName('beach-crowd').script.get('beachCrowd').spawned===${app}.root.findByName('beach-crowd').script.get('beachCrowd').count`
-            );
+            await wait(`${app}.root.findByName('beach-crowd').script.get('beachCrowd').spawned>=16`);
             const performanceSample = await evaluate(
-                `(async()=>{const a=${app},crowd=a.root.findByName('beach-crowd').script.get('beachCrowd');const times=[];let previous=performance.now();for(let i=0;i<180;i++){await new Promise(r=>requestAnimationFrame(r));const now=performance.now();times.push(now-previous);previous=now;}times.sort((a,b)=>a-b);return {count:crowd.count,spawned:crowd.spawned,visible:crowd.people.filter(p=>p.holder.enabled).length,animated:crowd.people.filter(p=>p.character?.anim.playing).length,meanMs:times.reduce((a,b)=>a+b,0)/times.length,p95Ms:times[Math.floor(times.length*.95)],drawCalls:a.stats.drawCalls.total};})()`
+                `(async()=>{const a=${app},crowd=a.root.findByName('beach-crowd').script.get('beachCrowd');const times=[];let previous=performance.now();for(let i=0;i<180;i++){await new Promise(r=>requestAnimationFrame(r));const now=performance.now();times.push(now-previous);previous=now;}times.sort((a,b)=>a-b);return {count:crowd.count,rigLimit:crowd.rigLimit,spawned:crowd.spawned,visible:crowd.people.filter(p=>p.holder.enabled).length,animated:crowd.people.filter(p=>p.character?.anim.playing).length,meanMs:times.reduce((a,b)=>a+b,0)/times.length,p95Ms:times[Math.floor(times.length*.95)],drawCalls:a.stats.drawCalls.total};})()`
             );
             await writeFile(new URL('beach-performance.json', output), JSON.stringify(performanceSample, null, 2));
-            assert.ok(performanceSample.spawned >= 500);
+            assert.ok(performanceSample.count >= 500);
+            assert.ok(performanceSample.spawned > 0 && performanceSample.spawned <= performanceSample.rigLimit);
             record(
-                `Beach crowd fully spawns: ${performanceSample.spawned}; mean frame ${performanceSample.meanMs.toFixed(1)} ms (headless host only)`
+                `Beach crowd streams ${performanceSample.spawned}/${performanceSample.count} rigs within cap${performanceSample.rigLimit}; mean frame ${performanceSample.meanMs.toFixed(1)} ms (headless host only)`
             );
             await shot('18-beach-populated');
             fixture.state.beach = progress(BEACH_QUEST);

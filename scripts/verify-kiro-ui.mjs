@@ -36,6 +36,13 @@ const attach = (room, existing) => {
     room.reconnection.enabled = false;
     const peer = existing ?? { view: null, position: null, replies: [], corrections: 0 };
     peer.room = room;
+    peer.connected = true;
+    room.onLeave((code) => {
+        peer.connected = false;
+        peer.leaveCode = code;
+        console.error('SDK partner left', code);
+    });
+    room.onError((code, message) => console.error('SDK partner error', code, message));
     room.onMessage('ward', (view) => {
         if (peer.view && peer.view.self.floor !== view.self.floor) peer.position = [...view.self.position];
         peer.view = view;
@@ -72,7 +79,7 @@ const sdkWalk = async (p, action) => {
     p.walking = true;
     const target = stationPoint(p.view.self.role, action, p.view.self.floor);
     const definition = {
-        bounds: { x: [0, 96], z: [0, 28] },
+        bounds: { x: [0, 96], z: [-14, 28] },
         walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]),
         rooms: []
     };
@@ -98,10 +105,13 @@ const sdkWalk = async (p, action) => {
     p.walking = false;
 };
 const sdkAct = async (p, action, value) => {
+    assert.ok(p.connected && p.room.connection.isOpen, `SDK partner connected before ${action}`);
+    p.walking = true;
     sendMove(p);
     const before = p.replies.length;
     p.room.send('action', { action, value });
     await sdkWait(() => p.replies.length > before, action);
+    p.walking = false;
     return p.replies.at(-1).text;
 };
 
