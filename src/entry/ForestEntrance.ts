@@ -72,7 +72,7 @@ export const openForestEntrance = async (
             if (destroyed) return;
             console.error('The story could not be entered.', error);
             if (!scene) ui.root.classList.add('forest-fallback');
-            ui.setFeedback('The game could not open. Select Continue locally to retry. Your checkpoint is unchanged.');
+            ui.setFeedback('The game could not open. Use the entry button to retry. Your checkpoint is unchanged.');
         } finally {
             entering = false;
             if (!destroyed) ui.setEntering(false);
@@ -150,10 +150,10 @@ export const openForestEntrance = async (
             .catch((error: unknown) => console.warn('Optional login scenery unavailable.', error));
     } catch (error) {
         if (destroyed) return;
-        console.warn('Forest scenery unavailable; local entry remains available.', error);
+        console.warn('Forest scenery unavailable; the sign-in board remains available.', error);
         timeline.skip();
         ui.root.classList.add('forest-fallback');
-        ui.setFeedback('The forest scenery could not load. You can still continue locally.');
+        ui.setFeedback('The forest scenery could not load. Sign in to retry entry.');
     }
     if (destroyed) return;
     update(0);

@@ -26,7 +26,9 @@ Imported current implementation status on 2026-11-29. Checked implementation ite
     - Requirement: R8. No award, puzzle-duration or Kiro execution claims without evidence.
 - [ ] 12. Confirm hook event dispatch in the installed Kiro IDE.
     - Requirement: R8. Local command execution and configuration review are separate from IDE dispatch.
-- [x] 13. Add online player registration and account-owned Episode 1 / Episode 2 checkpoint sync while preserving local play.
-    - Requirements: R1, R8. Supabase Auth REST plus an RLS-protected Postgres checkpoint migration, email registration/sign-in UI, cloud save/load/delete integration, and local fallback are implemented. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are placeholders only; no hosted project, migration, real provider request or public deployment has been configured or verified.
+- [x] 13. Add online player registration and account-owned Episode 1 / Episode 2 checkpoint sync.
+    - Requirements: R1, R8. Supabase Auth REST plus an RLS-protected Postgres checkpoint migration, required email registration/sign-in UI, cloud save/load/delete integration, and per-account local fallback are implemented. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are placeholders only; no hosted project, migration, real provider request or public deployment has been configured or verified.
 - [ ] 14. Configure and deploy the free demo stack, then verify remote account saves and live voice/TURN.
     - Requirements: R4, R8. Choose the provider accounts, apply the Supabase migration, configure private deployment environment values and test cold starts, account confirmation, cross-browser save ownership and relay billing before claiming online acceptance.
+- [x] 15. Remove unauthenticated guest entry and require online sign-in as the single game-entry action.
+    - Requirements: R1, R8. Configured accounts enter after successful sign-in/registration; when configuration is missing the form remains visible and sign-in is disabled with setup guidance. Per-account local checkpoint fallback remains available after sign-in. No separate guest or “Continue locally” action remains.

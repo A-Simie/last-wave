@@ -248,7 +248,7 @@ await send('Page.navigate', { url: process.env.GAME_URL ?? 'http://127.0.0.1:418
 try {
     await wait("document.querySelector('#startup-status')?.hidden");
     await wait(`!${app}.assets.list().some(a=>a.loading)`);
-    await click('[data-forest-local]');
+    await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}?.root.findByName('foundation-scene')`);
     console.log('PASS normal forest entry');
     console.log('PASS cafe entry preserves Play story');

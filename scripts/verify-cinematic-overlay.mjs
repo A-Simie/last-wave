@@ -163,9 +163,9 @@ try {
         await send('Emulation.setFocusEmulationEnabled', { enabled: true });
         await send('Page.navigate', { url: process.env.GAME_URL ?? 'http://127.0.0.1:5186/' });
         await waitFor(
-            "document.querySelector('#startup-status')?.hidden && !!document.querySelector('[data-forest-local]')"
+            "document.querySelector('#startup-status')?.hidden && !!document.querySelector('[data-forest-form] [type=submit]')"
         );
-        await evaluate("document.querySelector('[data-forest-local]').click()");
+        await evaluate("document.querySelector('[data-forest-form] [type=submit]').click()");
         await waitFor(
             "!!document.querySelector('[data-story]')?.offsetParent && !document.querySelector('#forest-entry') && !document.querySelector('.transition-panel[open]')"
         );

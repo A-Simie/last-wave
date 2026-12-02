@@ -182,10 +182,10 @@ try {
     assert.equal(await evaluate(`document.querySelector('[data-forest-board]').inert`), false);
     await shot('reduced-motion-login');
     record('Reduced motion keeps the grounded form available without the descent');
-    await click('[data-forest-local]');
+    await click('[data-forest-form] [type=submit]');
     await wait(`!document.querySelector('#forest-entry') && !!${app}.root.findByName('foundation-scene')`);
     assert.equal(await evaluate(`!!${app}.root.findByName('forest-login-sign')`), false);
-    record('Portrait form fits; Continue locally opens the game and removes bridge/forest UI');
+    record('Portrait form fits; entry action opens the game and removes bridge/forest UI');
     assert.equal(issues.length, 0, JSON.stringify(issues));
 } catch (error) {
     failure = error;

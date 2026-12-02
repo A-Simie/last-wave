@@ -111,7 +111,7 @@ try {
     record(
         `Forest dressing: ${halloween.pumpkins} pumpkins, ${halloween.skeletons} skeletons, ${halloween.webs} imported webs`
     );
-    await click('[data-forest-local]');
+    await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
     const progress = (quest, count = quest.objectives.length) => ({
         questId: quest.id,

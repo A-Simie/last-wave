@@ -107,7 +107,7 @@ try {
     await send('Page.navigate', { url });
     await loaded;
     await wait(`document.querySelector('#startup-status')?.hidden`);
-    await click('[data-forest-local]');
+    await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
     record('Immediate local entry completes with activity assets preloaded');
     const progress = (quest, count = quest.objectives.length) => ({

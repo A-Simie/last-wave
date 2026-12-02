@@ -244,15 +244,15 @@ try {
     await shot('10-mobile');
     assert.equal(await evaluate('document.querySelector("#forest-entry").scrollWidth<=innerWidth'), true);
     await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
-    await evaluate('document.querySelector("[data-forest-local]").scrollIntoView({block:"center"})');
+    await evaluate('document.querySelector("[data-forest-form] [type=submit]").scrollIntoView({block:"center"})');
     await shot('11-landscape');
     assert.equal(
-        await evaluate('document.querySelector("[data-forest-local]").getBoundingClientRect().height>=44'),
+        await evaluate('document.querySelector("[data-forest-form] [type=submit]").getBoundingClientRect().height>=44'),
         true
     );
-    record('Portrait and short landscape are scrollable with touch-sized local entry');
+    record('Portrait and short landscape are scrollable with a touch-sized entry action');
     await evaluate(`${app}.timeScale=1;true`);
-    await click('[data-forest-local]');
+    await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
     await evaluate('new Promise(resolve=>setTimeout(resolve,300))');
     assert.equal(await evaluate('!!document.querySelector("#forest-entry")'), false);
@@ -442,9 +442,9 @@ try {
     await wait(`document.querySelector('#startup-status')?.hidden`);
     assert.equal(await evaluate('document.querySelector("#forest-entry").classList.contains("forest-fallback")'), true);
     await shot('14-fallback');
-    await click('[data-forest-local]');
+    await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
-    record('Failed scenery loading retains a working local entry');
+    record('Failed scenery loading retains a working guest entry action');
 } catch (error) {
     failure = error;
     console.error(error);
