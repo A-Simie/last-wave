@@ -6,11 +6,11 @@ When either player completes Episode One's blackout, the game shall offer the co
 
 ## R2 - Separate exploration
 
-The hospital shall have five floors with twelve rooms in each wing per floor, including intentionally sealed medical vignettes. Players shall awaken in different wings and remain physically separated until the final floor. Each floor shall offer searchable rooms, distinct evidence locations and departmental dressing. Only the current floor shall occupy the client's render/physics world.
+The hospital shall have five floors with twelve rooms in each wing per floor, including intentionally sealed medical vignettes. Episode Two shall begin on floor 5 and descend through floors 4, 3, and 2 to the ground/bottom floor 1. Players shall awaken in different wings and remain physically separated until the bottom floor. Each floor shall offer searchable rooms, distinct evidence locations and departmental dressing. Only the current floor shall occupy the client's render/physics world.
 
 ## R3 - Reciprocal progression
 
-Players shall discover initial evidence locally, then use physical ward phones to exchange clues required by the opposite player. Each floor shall require reciprocal authorization before ascent. The server shall reject skipped floors, remote interactions and invalid movement. Optional discoveries and completed-floor evidence shall survive reconnect.
+Players shall discover initial evidence locally, then use physical ward phones to exchange clues required by the opposite player. Each floor shall require reciprocal authorization before descending one floor. The server shall reject skipped floors, remote interactions and invalid movement. Optional discoveries and completed-floor evidence shall survive reconnect.
 
 ## R4 - Communication
 
@@ -18,7 +18,7 @@ Phones shall introduce communication through crackling audio, support microphone
 
 ## R5 - Reunion and escape
 
-Only on floor five shall the players see their partner and reach separate surge circuits. Both shall sustain the required hold simultaneously before the exit unlocks. Disconnect, pause or releasing a circuit shall cancel an incomplete hold.
+Only on the bottom/ground floor 1 shall the players see their partner and reach separate surge circuits. Both shall sustain the required hold simultaneously before the exit unlocks. Disconnect, pause or releasing a circuit shall cancel an incomplete hold.
 
 ## R6 - Horror and accessibility
 

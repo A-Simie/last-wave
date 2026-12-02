@@ -405,7 +405,7 @@ try {
             ? room.label.toLowerCase()
             : {
                   phone: 'phone',
-                  stairs: 'Climb',
+                  stairs: 'Descend',
                   gate: 'Authorize',
                   machine: 'surge contact',
                   exit: 'Leave together',
@@ -450,7 +450,8 @@ try {
         await walk(`annex-${PAIR_EXPLORATION[floor % PAIR_EXPLORATION.length].id}`);
         await wait("document.querySelector('#clue-view').open");
         assert.ok(await ev("document.querySelector('[data-clue-count]').textContent.includes('Ward record')"));
-        await shot(`floor-${floor + 1}-exploration`);
+        const physicalFloor = partner.view.floorCount - floor;
+        await shot(`floor-${physicalFloor}-exploration`);
         await click('[data-clue-close]');
         await walk('tags');
         await walk('file');
@@ -459,7 +460,7 @@ try {
             `document.querySelector('#puzzle-code').value='${codes.file}';document.querySelector('.puzzle-panel form').requestSubmit();true`
         );
         await wait("document.querySelector('#clue-view').open");
-        await shot(`floor-${floor + 1}-file`);
+        await shot(`floor-${physicalFloor}-file`);
         await click('[data-clue-close]');
         for (const action of ['band', 'tags', 'file']) {
             await sdkWalk(partner, action);
@@ -505,7 +506,7 @@ try {
             await sdkAct(partner, 'stairs');
             await walk('stairs');
             await wait(
-                `!!${app}.root.findByName('hospital-floor-${floor + 2}') && document.querySelector('.hospital-stair-transition').hidden`
+                `!!${app}.root.findByName('hospital-floor-${partner.view.floorCount - floor - 1}') && document.querySelector('.hospital-stair-transition').hidden`
             );
             assert.equal(
                 await ev(
@@ -514,7 +515,7 @@ try {
                 1
             );
             console.log(
-                `PASS floor ${floor + 1}: clue search, reciprocal phone authorizations and streamed stair transition`
+                `PASS floor ${physicalFloor}: clue search, reciprocal phone authorizations and streamed descent`
             );
         }
     }
@@ -528,7 +529,9 @@ try {
     await sdkWait(() => partner.view.unlocked, 'both contacts release the exit', 20000);
     await walk('exit');
     await wait("document.querySelector('.slice-end')?.open");
-    console.log('PASS all five floors, separate wings, reciprocal clues, final reunion, dual surge and shared escape');
+    console.log(
+        'PASS floors 5 to 1, separate wings, reciprocal clues, ground-floor reunion, dual surge and shared escape'
+    );
     await click('[data-slice-stay]');
     const measures = await ev(
         `(()=>{const a=${app};return {drawCalls:a.stats.drawCallCount,frameMs:a.stats.frame.ms,renderComponents:a.root.findComponents('render').length,resources:performance.getEntriesByType('resource').length};})()`

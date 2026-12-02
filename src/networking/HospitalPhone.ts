@@ -243,7 +243,7 @@ export class HospitalPhone {
         } else if (type === 'phone-ice' && this.opened && record(data)) {
             const servers = readIceServers(data.iceServers);
             if (!servers || typeof data.relayConfigured !== 'boolean') {
-                this.failVoice('Voice configuration is unavailable. The text receiver still works.');
+                this.failVoice('Live voice is unavailable right now. You can still use text.');
                 return;
             }
             this.iceServers = servers;

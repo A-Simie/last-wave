@@ -3,7 +3,8 @@ import {
     HOSPITAL_FLOORS,
     floorCodes,
     floorPhoneClue,
-    floorTagLines
+    floorTagLines,
+    hospitalFloorNumber
 } from '../src/episodes/episode-02/hospitalFloors.ts';
 import {
     PAIR_EXPLORATION,
@@ -161,7 +162,7 @@ export class HospitalRun {
                 return 'Facilities: your load ratings were filed in the opposite ward. Use the corridor phone. The register you found belongs to the other patient.';
             case 'tags':
                 p.tags = true;
-                return floorTagLines(p.role, p.floor).join(' / ');
+                return floorTagLines(p.role, p.floor, this.floorCount).join(' / ');
             case 'file':
                 if (!p.band) return 'The cabinet requires your patient number. Check your wristband.';
                 if (value !== floorCodes(p.role, p.floor).file) {
@@ -171,7 +172,7 @@ export class HospitalRun {
                 }
                 if (now < p.cooldown) return 'Wait for the cabinet lock to reset.';
                 p.file = true;
-                return `Floor ${p.floor + 1}: ${HOSPITAL_FLOORS[p.floor].record}`;
+                return `Floor ${hospitalFloorNumber(p.floor, this.floorCount)}: ${HOSPITAL_FLOORS[p.floor].record}`;
             case 'fuses':
                 if (!p.file) return 'Restricted panel. The file contains the authorization strip.';
                 if (!p.chartReceived)
@@ -201,15 +202,15 @@ export class HospitalRun {
                 p.gate = true;
                 return p.floor === this.floorCount - 1
                     ? 'Isolation released. FIND YOUR PARTNER. Follow the amber conduit to the surge room.'
-                    : 'Stair access authorized. Find your wing stairwell and climb to the next floor.';
+                    : 'Stair access authorized. Find your wing stairwell and descend to the next floor.';
             case 'stairs': {
                 if (p.floor >= this.floorCount - 1)
-                    return 'You are on the final floor. Find your partner at the circuit door.';
+                    return 'You are on the ground floor. Find your partner at the circuit door.';
                 if (!p.gate || !p.releaseReceived)
                     return 'The stairwell is locked. Complete this floor and exchange authorizations.';
                 const partner = [...this.patients.values()].find((other) => other !== p);
                 if (!partner || (partner.floor === p.floor && !partner.releaseReceived))
-                    return 'Pass your partner their authorization before climbing. Do not leave them locked below.';
+                    return 'Pass your partner their authorization before descending. Do not leave them locked above.';
                 p.floor++;
                 p.position = [...PAIR_SPAWNS[p.role]];
                 p.phone =
@@ -227,10 +228,10 @@ export class HospitalRun {
                 p.lastSeen = now;
                 p.movementCredit = 0.65;
                 p.cooldown = 0;
-                return `You climb the sealed stairwell. FLOOR ${p.floor + 1}: ${HOSPITAL_FLOORS[p.floor].title}. Your partner remains in the other wing.`;
+                return `You descend the sealed stairwell. FLOOR ${hospitalFloorNumber(p.floor, this.floorCount)}: ${HOSPITAL_FLOORS[p.floor].title}. Your partner remains in the other wing.`;
             }
             case 'machine':
-                if (p.floor !== this.floorCount - 1) return 'The exit circuit is on the final floor.';
+                if (p.floor !== this.floorCount - 1) return 'The exit circuit is on the ground floor.';
                 if (!p.gate) return 'Isolation authorization required.';
                 if (
                     this.patients.size !== 2 ||
@@ -299,7 +300,7 @@ export class HospitalRun {
         const other = this.patients.get(otherId)!;
         if (kind === 'load-chart') other.chartReceived = true;
         else other.releaseReceived = true;
-        return { from: p.role, text: floorPhoneClue(p.role, p.floor, kind), kind };
+        return { from: p.role, text: floorPhoneClue(p.role, p.floor, kind, this.floorCount), kind };
     }
 
     phoneState(id: string, now: number) {

@@ -4,7 +4,7 @@ Imported current implementation status on 2026-11-29. Checked implementation ite
 
 - [x] 1. Consolidate blackout-to-lobby flow into one cooperative hospital; preserve Episode One slots and intro visibility.
     - Requirements: R1, R6.
-- [x] 2. Implement five authoritative floors and twelve rooms per wing, floor themes, shuffled clues, streamed geometry and top-floor reunion.
+- [x] 2. Implement five authoritative floors and twelve rooms per wing, floor themes, shuffled clues, streamed geometry and final-floor reunion.
     - Requirements: R2, R3, R5. Counts include sealed scenic rooms.
 - [x] 3. Integrate physical phones, reciprocal evidence, voice/text, reconnect evidence and simultaneous circuit escape.
     - Requirements: R3, R4, R5. Local voice previously verified; WAN TURN remains open.
@@ -31,4 +31,12 @@ Imported current implementation status on 2026-11-29. Checked implementation ite
 - [ ] 14. Configure and deploy the free demo stack, then verify remote account saves and live voice/TURN.
     - Requirements: R4, R8. Choose the provider accounts, apply the Supabase migration, configure private deployment environment values and test cold starts, account confirmation, cross-browser save ownership and relay billing before claiming online acceptance.
 - [x] 15. Remove unauthenticated guest entry and require online sign-in as the single game-entry action.
-    - Requirements: R1, R8. Configured accounts enter after successful sign-in/registration; when configuration is missing the form remains visible and sign-in is disabled with setup guidance. Per-account local checkpoint fallback remains available after sign-in. No separate guest or “Continue locally” action remains.
+    - Requirements: R1, R8. Configured accounts enter after successful sign-in/registration; the form remains a normal sign-in/register screen while service setup is pending. Per-account local checkpoint fallback remains available after sign-in. No separate guest or “Continue locally” action remains.
+- [x] 16. Keep deployment/configuration diagnostics out of player-facing UI.
+    - Requirements: R8. Sign-in, account sync and voice errors use player-facing recovery copy. Build/configuration details remain in developer handoff only; a source scan found no “not configured” copy under `src/` UI messages.
+- [x] 17. Support local sign-in flow without bypassing live authentication.
+    - Requirements: R8. In Vite development builds only, a syntactically valid email and password of at least eight characters can enter as a local preview when Supabase is not configured. It does not create an online account or sync checkpoints. Production builds require Supabase Auth and contain no demo sign-in bypass.
+- [x] 18. Reverse the hospital's physical route: begin on floor 5, descend to ground floor 1 and complete the surge there.
+    - Requirements: R2, R3, R5. Kept authoritative zero-based stage indexes/checkpoint contracts stable while reversing player-facing floor numbers, transitions, hints, maps and signage. The server's existing final-stage reunion/surge gate now displays on physical floor1.
+- [ ] 19. Repeat authenticated two-client browser acceptance for the floor 5 to ground-floor 1 route.
+    - Requirements: R2, R3, R5, R8. The production walkthrough runner reports physical floor numbers and descents. It must be supplied with a configured test account; browser acceptance was not run for the direction correction.

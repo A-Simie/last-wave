@@ -14,7 +14,7 @@ import {
 } from '../episodes/episode-02/hospital';
 import { HospitalAudio } from '../episodes/episode-02/HospitalAudio';
 import { createFloorEvidence, floorRecordId } from '../episodes/episode-02/hospitalFloorEvidence';
-import { HOSPITAL_FLOORS, floorPhoneClue } from '../episodes/episode-02/hospitalFloors';
+import { HOSPITAL_FLOORS, floorPhoneClue, hospitalFloorNumber } from '../episodes/episode-02/hospitalFloors';
 import { hospitalLampLevel } from '../episodes/episode-02/hospitalLighting';
 import { HospitalPower } from '../episodes/episode-02/hospitalPower';
 import { createPairedHospitalWard } from '../episodes/episode-02/PairedHospitalWard';
@@ -60,6 +60,7 @@ export const createPairedHospitalScene = (
     session: HospitalSession
 ): FoundationScene => {
     if (!session.view) throw new Error('The paired ward has not assigned a patient.');
+    const floorCount = session.view.floorCount;
     const role = session.view.self.role;
     const compact = matchMedia('(max-width: 600px), (pointer: coarse)').matches;
     const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
@@ -108,7 +109,7 @@ export const createPairedHospitalScene = (
         frame.update();
     }
     let activeFloor = session.view.self.floor;
-    let world = new Entity(`hospital-floor-${activeFloor + 1}`);
+    let world = new Entity(`hospital-floor-${hospitalFloorNumber(activeFloor, floorCount)}`);
     root.addChild(world);
     let { gates, exit, lamps, updateDisplays } = createPairedHospitalWard(
         world,
@@ -116,7 +117,8 @@ export const createPairedHospitalScene = (
         hospitalAssets,
         role,
         compact,
-        activeFloor
+        activeFloor,
+        floorCount
     );
     const floorCurtain = document.createElement('div');
     floorCurtain.className = 'hospital-stair-transition';
@@ -131,7 +133,7 @@ export const createPairedHospitalScene = (
     remote.root.enabled = false;
     const quest = new QuestSystem({
         id: 'e2-patient-unknown',
-        title: `Patient ${role}: five floors to daylight`,
+        title: `Patient ${role}: five floors down to daylight`,
         order: 'any',
         objectives: [
             {
@@ -139,20 +141,20 @@ export const createPairedHospitalScene = (
                 text: 'Check your identity bracelet.',
                 event: { type: 'interaction', targetId: HOSPITAL_TARGETS.bed }
             },
-            ...HOSPITAL_FLOORS.slice(0, session.view.floorCount).map((floor, i) => ({
+            ...HOSPITAL_FLOORS.slice(0, floorCount).map((floor, i) => ({
                 id: `floor-${i}`,
-                text: `Floor ${i + 1}: ${floor.title}. Exchange both authorizations.`,
+                text: `Floor ${hospitalFloorNumber(i, floorCount)}: ${floor.title}. Exchange both authorizations.`,
                 event: { type: 'interaction' as const, targetId: `floor-cleared-${i}` }
             })),
             {
                 id: 'exit',
-                text: 'Meet on the top floor, sustain both contacts and leave together.',
+                text: 'Meet on the ground floor, sustain both contacts and leave together.',
                 event: { type: 'interaction', targetId: HOSPITAL_TARGETS.exit }
             }
         ],
         completionMessage: 'Two strangers leave the hospital together.'
     });
-    const allFloorEvidence = HOSPITAL_FLOORS.map((_, floor) => createFloorEvidence(role, floor));
+    const allFloorEvidence = HOSPITAL_FLOORS.map((_, floor) => createFloorEvidence(role, floor, floorCount));
     let clues = allFloorEvidence[activeFloor];
     const otherRole = role === '017' ? '018' : '017';
     const receivedId = (kind: 'load-chart' | 'transfer-strip', floor = activeFloor) =>
@@ -169,10 +171,10 @@ export const createPairedHospitalScene = (
         ...HOSPITAL_FLOORS.flatMap((_, floor) =>
             (['load-chart', 'transfer-strip'] as const).map((kind) => ({
                 id: receivedId(kind, floor),
-                title: `Floor ${floor + 1}: ${kind === 'load-chart' ? 'partner load chart' : 'partner authorization'}`,
+                title: `Floor ${hospitalFloorNumber(floor, floorCount)}: ${kind === 'load-chart' ? 'partner load chart' : 'partner authorization'}`,
                 kind: 'quest' as const,
-                source: `Floor ${floor + 1} phone`,
-                description: floorPhoneClue(otherRole, floor, kind)
+                source: `Floor ${hospitalFloorNumber(floor, floorCount)} phone`,
+                description: floorPhoneClue(otherRole, floor, kind, floorCount)
             }))
         )
     ]);
@@ -221,8 +223,8 @@ export const createPairedHospitalScene = (
             return 'Your transfer strip releases the opposite ward. Return to the phone, exchange both strips, and read the one your partner gives you.';
         if (!p.gate) return 'Use this floor?s isolation authorization station at the end of your corridor.';
         if (p.floor < session.view!.floorCount - 1)
-            return 'Your stairwell is authorized. Make sure you have passed your partner their strip, then climb to the next floor.';
-        return 'Follow the amber conduit. Meet the stranger, then each latch a different machine. Remain there together for six seconds.';
+            return 'Your stairwell is authorized. Make sure you have passed your partner their strip, then descend to the next floor.';
+        return 'Follow the amber conduit to the ground floor. Meet the stranger, then each latch a different machine. Remain there together for six seconds.';
     });
     session.onCorrection = (p) => player.rigidbody!.teleport(...p);
     const sound = new HospitalAudio();
@@ -264,7 +266,7 @@ export const createPairedHospitalScene = (
         recording: 'Review Camera 04',
         phone: 'Pick up the corridor phone',
         gate: 'Authorize this floor exit',
-        stairs: 'Climb to the next hospital floor',
+        stairs: 'Descend to the next hospital floor',
         machine: 'Latch your surge contact',
         exit: 'Leave together'
     };
@@ -373,12 +375,12 @@ export const createPairedHospitalScene = (
             player.rigidbody!.teleport(p.position[0], p.position[1], p.position[2]);
             viewer.close();
             phone.hangup();
-            const next = new Entity(`hospital-floor-${p.floor + 1}`);
+            const next = new Entity(`hospital-floor-${hospitalFloorNumber(p.floor, view.floorCount)}`);
             next.enabled = false;
             root.addChild(next);
             let built;
             try {
-                built = createPairedHospitalWard(next, app, hospitalAssets, role, compact, p.floor);
+                built = createPairedHospitalWard(next, app, hospitalAssets, role, compact, p.floor, view.floorCount);
             } catch (error) {
                 next.destroy();
                 throw error;
@@ -395,7 +397,7 @@ export const createPairedHospitalScene = (
             gateKey = '';
             navKey = '';
             floorArrival = 1.1;
-            floorCurtain.textContent = `Floor ${activeFloor + 1}: ${HOSPITAL_FLOORS[activeFloor].title}`;
+            floorCurtain.textContent = `Floor ${hospitalFloorNumber(activeFloor, view.floorCount)}: ${HOSPITAL_FLOORS[activeFloor].title}`;
             floorCurtain.hidden = false;
             setPlayerControlsEnabled(controller, false);
         }
@@ -483,7 +485,7 @@ export const createPairedHospitalScene = (
                 ? PAIR_WALLS
                 : PAIR_WALLS.filter((w) => w.position[0] >= o && w.position[0] <= o + 30);
             definition = {
-                id: `hospital-pair-floor-${activeFloor + 1}`,
+                id: `hospital-pair-floor-${hospitalFloorNumber(activeFloor, view.floorCount)}`,
                 bounds: { x: view.revealed ? [0, 96] : [o, o + 30], z: [-14, 28] },
                 walls: floorRects([
                     ...PAIR_MACHINES,
@@ -592,7 +594,7 @@ export const createPairedHospitalScene = (
             updateDisplays(time, steady, !!session.view?.self.fuses);
             if (time > 14 + intercom * 38 && !viewer.state) {
                 const lines = [
-                    `INTERCOM: Floor ${activeFloor + 1}. ${HOSPITAL_FLOORS[activeFloor].warning}`,
+                    `INTERCOM: Floor ${hospitalFloorNumber(activeFloor, session.view!.floorCount)}. ${HOSPITAL_FLOORS[activeFloor].warning}`,
                     'INTERCOM: A heartbeat is not proof of identity.',
                     'RADIO STATIC: “…if you hear this, do not restore the ward lamps…”',
                     'INTERCOM: Contact between paired subjects is prohibited.',
@@ -632,7 +634,7 @@ export const createPairedHospitalScene = (
             if (action === 'tags' || action === 'file' || action === 'recording') {
                 const f = character.root.forward;
                 return {
-                    label: `Floor ${activeFloor + 1}/${v.floorCount}: search the rooms for ${action === 'tags' ? 'procedure tags' : action === 'file' ? 'the restricted file' : 'the transfer recording'}`,
+                    label: `Floor ${hospitalFloorNumber(activeFloor, v.floorCount)}/${v.floorCount}: search the rooms for ${action === 'tags' ? 'procedure tags' : action === 'file' ? 'the restricted file' : 'the transfer recording'}`,
                     distance: 0,
                     map: {
                         definition,
@@ -669,7 +671,7 @@ export const createPairedHospitalScene = (
             }
             const f = character.root.forward;
             return {
-                label: `Floor ${activeFloor + 1}/${v.floorCount} - ${labels[action]}`,
+                label: `Floor ${hospitalFloorNumber(activeFloor, v.floorCount)}/${v.floorCount} - ${labels[action]}`,
                 distance: routeDistance(route),
                 map: { definition, player: [at.x, at.z], heading: Math.atan2(-f.x, f.z), target, route }
             };

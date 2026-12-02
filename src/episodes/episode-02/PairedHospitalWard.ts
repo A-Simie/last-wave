@@ -10,7 +10,7 @@ import { createTextSign } from '../../scenes/createTextSign';
 import { createBoxVisual, createMaterial, createStaticBody, createStaticBox } from '../../scenes/primitives';
 
 import { drawWindow, drawVitals, drawFootage } from './HospitalDisplays';
-import { HOSPITAL_FLOORS, floorTagLines } from './hospitalFloors';
+import { HOSPITAL_FLOORS, floorTagLines, hospitalFloorNumber } from './hospitalFloors';
 import { createHospitalHalloween } from './HospitalHalloween';
 import { createHospitalHorror } from './HospitalHorror';
 import {
@@ -34,8 +34,10 @@ export const createPairedHospitalWard = (
     hospitalAssets: HospitalAssets,
     role: WardRole,
     compact: boolean,
-    floorIndex = 0
+    floorIndex = 0,
+    floorCount: number = HOSPITAL_FLOORS.length
 ) => {
+    const floorNumber = hospitalFloorNumber(floorIndex, floorCount);
     const materials: ReturnType<typeof createMaterial>[] = [];
     root.once('destroy', () => materials.forEach((m) => m.destroy()));
     const mat = (name: string, rgb: readonly [number, number, number], emissive = 0) => {
@@ -193,7 +195,7 @@ export const createPairedHospitalWard = (
             sign(
                 `annex-sign-${r}-${room.id}`,
                 [
-                    `${r === '017' ? 'L' : 'R'}${floorIndex + 1}${String(PAIR_EXPLORATION.indexOf(room) + 7).padStart(2, '0')} - ${room.label}`,
+                    `${r === '017' ? 'L' : 'R'}${floorNumber}${String(PAIR_EXPLORATION.indexOf(room) + 7).padStart(2, '0')} - ${room.label}`,
                     HOSPITAL_FLOORS[floorIndex].department
                 ],
                 o + room.x,
@@ -234,7 +236,7 @@ export const createPairedHospitalWard = (
         for (const [i, room] of PAIR_ROOMS.slice(0, 6).entries())
             sign(
                 `room-number-${r}-${i}`,
-                [`${r === '017' ? 'L' : 'R'}${floorIndex + 1}${String(i + 1).padStart(2, '0')}`, room.label],
+                [`${r === '017' ? 'L' : 'R'}${floorNumber}${String(i + 1).padStart(2, '0')}`, room.label],
                 o + room.x,
                 room.z < 10 ? 0.14 : 25.85,
                 1.2,
@@ -253,14 +255,14 @@ export const createPairedHospitalWard = (
             2.5
         ).setEulerAngles(90, 180, 0);
         const tags = stationPoint(r, 'tags', floorIndex);
-        sign(`tag-order-${r}`, floorTagLines(r, floorIndex), tags[0], tags[2] - 0.55, 2.4, 1.1);
+        sign(`tag-order-${r}`, floorTagLines(r, floorIndex, floorCount), tags[0], tags[2] - 0.55, 2.4, 1.1);
         for (const action of ['file', 'recording'] as const) {
             const point = stationPoint(r, action, floorIndex);
             sign(
                 `${action}-location-${r}`,
                 [
                     action === 'file' ? 'RESTRICTED FLOOR FILE' : 'CAMERA TRANSFER RECORD',
-                    `FLOOR ${floorIndex + 1} - ${HOSPITAL_FLOORS[floorIndex].department}`
+                    `FLOOR ${floorNumber} - ${HOSPITAL_FLOORS[floorIndex].department}`
                 ],
                 point[0],
                 point[2] - 0.6,
@@ -276,17 +278,27 @@ export const createPairedHospitalWard = (
                 [1.3, 0.2 + step * 0.2, 0.24],
                 metal
             );
-        if (floorIndex < HOSPITAL_FLOORS.length - 1) {
+        if (floorIndex < floorCount - 1) {
             sign(
                 `stairs-label-${r}`,
-                [`STAIR ${r === '017' ? 'LEFT' : 'RIGHT'} - FLOOR ${floorIndex + 2}`, 'FLOOR AUTHORIZATION REQUIRED'],
+                [
+                    `DESCEND ${r === '017' ? 'LEFT' : 'RIGHT'} - FLOOR ${floorNumber - 1}`,
+                    'FLOOR AUTHORIZATION REQUIRED'
+                ],
                 o + 20,
                 -3.8,
                 1.7,
                 2.7
             );
         } else
-            sign(`top-floor-label-${r}`, ['FINAL FLOOR', 'FIND YOUR PARTNER - DUAL CIRCUIT'], o + 20, -3.8, 1.7, 2.7);
+            sign(
+                `ground-floor-label-${r}`,
+                ['GROUND FLOOR', 'FIND YOUR PARTNER - DUAL CIRCUIT'],
+                o + 20,
+                -3.8,
+                1.7,
+                2.7
+            );
         sign(
             'fuse-ratings',
             ['ISOLATE WARD LIGHTS · LOW → HIGH', 'YOUR LOAD REGISTER IS IN THE OPPOSITE WARD'],

@@ -1,6 +1,6 @@
 # Last Wave — Task tracker
 
-Current scope (2026-12-01): one cooperative hospital with five streamed floors and 12 rooms in each wing per floor. Both players follow Episode One, wake separately, exchange clues on every floor, and meet at the floor-five circuit door. The old solo renderer is removed. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for ownership, source contracts and current acceptance status.
+Current scope (2026-12-02): Episode Two begins on physical floor5, descends to ground floor1, and reunites both players at the bottom-floor surge. The current revision changes floor labels and descent copy while retaining zero-based server progress. The previous browser acceptance covered the upward route; corrected-route browser acceptance remains open. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md).
 
 ## LW-M002 closeout continuation — 2026-12-01
 
@@ -1435,7 +1435,22 @@ Next action: create/configure the Supabase project, apply the versioned migratio
 
 ## LW-LOGIN001 - Required online sign-in entry (2026-12-02)
 
-- [x] Removed the separate “Continue locally” button and the guest-entry fallback. The forest form is the only game-entry action: configured accounts sign in/register and proceed after success; an existing session gets “Enter game.” Without auth configuration the credential form stays visible, sign-in is disabled, and setup guidance explains that online service configuration is required. Signed-in players retain local checkpoint fallback.
+- [x] Removed the separate “Continue locally” button and the guest-entry fallback. The forest form is the only game-entry action: configured accounts sign in/register and proceed after success; an existing session gets “Enter game.” If sign-in cannot reach the account service, the form remains usable and shows generic retry guidance without exposing setup/configuration details. Signed-in players retain local checkpoint fallback.
 - [x] Updated the Kiro requirement and current architecture/story handoffs. Existing browser walkthrough scripts target the primary form but do not yet inject account credentials, so they are not runnable for authenticated acceptance until a test project/account and credential path are configured. The “Just this time” intro-skip choice remains separate.
 
-Verification: `pnpm typecheck`, `pnpm lint`, focused Prettier checks, and `pnpm build -- --outDir dist-auth-required-verification` passed. The sandbox blocked Vite's config subprocess with `EPERM`; the elevated retry passed. Browser acceptance requires a configured test Supabase project/account and was not run. Next action: configure the Supabase project and test registration, sign-in, cloud sync and signed-in local fallback. No deployment, commit or push was performed.
+Verification: `pnpm typecheck`, `pnpm lint`, focused Prettier checks, and `pnpm build -- --outDir dist-live-ui-verification` passed. A source scan confirmed no player-facing configuration/setup message remains. Browser acceptance requires a configured test Supabase project/account and was not run. Next action: configure the Supabase project and test registration, sign-in, cloud sync and signed-in local fallback. No deployment, commit or push was performed.
+
+## LW-LOGIN002 - Development sign-in preview (2026-12-02)
+
+- [x] When Supabase is absent in Vite development mode, accept a valid email and password of at least eight characters through the normal Sign In button and enter the existing local game flow. No fake online session is created; saves remain local. Registration still requires the real account service.
+- [x] The bypass is guarded by `import.meta.env.DEV`, so production builds retain required Supabase authentication.
+
+Verification: `pnpm typecheck`, `pnpm lint`, focused Prettier checks for `ForestLogin.ts` and the Kiro spec, and `pnpm build -- --outDir dist-signin-preview-verification` passed. The bundle is a production build, so the `import.meta.env.DEV` demo path is disabled. No browser run or automated tests were requested/performed. A broader Prettier check flags four edited legacy Markdown documents; they were not globally reformatted to avoid unrelated documentation churn. No deployment, commit or push was performed.
+
+## LW-HOSP-DESC001 - Start Episode Two on floor 5 and descend to ground floor (2026-12-02)
+
+- [x] Changed the displayed hospital route so both patients wake on physical floor 5 and descend through floors 4, 3, 2 and 1. Floor 1 is labeled ground/bottom floor and gates the first reunion, dual-circuit surge and exit.
+- [x] Mapped existing zero-based server stage indexes to physical floor labels without changing progression or checkpoint serialization. Updated ward room numbers, clues, phone packets, map labels, interaction hints, stair signage, transition curtain and walkthrough runner output.
+- [x] Updated `.kiro/specs/hospital-coop/` requirements/design/tasks and current architecture, agent context and hospital handoff documentation. Kiro task 18 is complete; task 19 tracks the remaining authenticated two-client browser acceptance.
+
+Verification: `pnpm typecheck`, `pnpm lint`, focused Prettier checks for the changed TypeScript/scripts/Kiro spec, `git diff --check`, and `pnpm run build` passed. The first in-sandbox build attempt hit Windows `spawn EPERM`; the approved build rerun completed successfully. Browser acceptance was not run because the runner needs configured test accounts; no automated tests were run. Next action: run the muted authenticated two-client walkthrough from floor 5 to floor 1 and verify the reunion/surge gate there. No deployment, commit or push was performed.

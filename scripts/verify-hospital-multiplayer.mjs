@@ -38,7 +38,13 @@ const attach = (room, existing) => {
     });
     room.onMessage('correction', (position) => {
         peer.corrections++;
-        console.error('Movement correction', { role: peer.view?.self.role, floor: peer.view?.self.floor, action: peer.action, position, sent: peer.position });
+        console.error('Movement correction', {
+            role: peer.view?.self.role,
+            floor: peer.view?.self.floor,
+            action: peer.action,
+            position,
+            sent: peer.position
+        });
     });
     room.onMessage('phone-state', (state) => {
         peer.phone = state;
@@ -173,8 +179,10 @@ try {
         if (floor < peers[0].view.floorCount - 1) {
             assert.ok(peers.every((peer) => peer.view.partner === null && peer.view.gates.length === 0));
             await phase(['stairs']);
-            await wait(() => peers.every((peer) => peer.view.self.floor === floor + 1), 'both ascend');
-            console.log(`PASS floor ${floor + 1}: reciprocal authorization, sealed wings and server-authorized stairs`);
+            await wait(() => peers.every((peer) => peer.view.self.floor === floor + 1), 'both descend');
+            console.log(
+                `PASS floor ${peers[0].view.floorCount - floor}: reciprocal authorization, sealed wings and server-authorized descent`
+            );
         }
     }
     await Promise.all(peers.map((peer) => walk(peer, 'machine')));

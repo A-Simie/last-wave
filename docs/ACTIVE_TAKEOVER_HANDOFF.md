@@ -1,8 +1,12 @@
 # Active takeover handoff - 2026-12-01
 
+## Hospital direction correction - 2026-12-02
+
+The hospital now displays episode start as physical floor 5 and descends through floor 4, 3, and 2 to ground floor 1. The existing zero-based authoritative progression/checkpoint contract remains unchanged. Stair interaction, room tags, clue labels, maps, quests, transition curtains, radio text and surge instructions now describe descent; the server still gates reunion and dual surge to the last progression stage, which displays as ground floor 1. The previous browser run accepted the old upward route. Re-run authenticated two-client acceptance after configuring test credentials; that verification is still open. See `.kiro/specs/hospital-coop/requirements.md` and `docs/FIVE_FLOOR_HOSPITAL_HANDOFF.md`.
+
 ## Login entry update - 2026-12-02
 
-The separate “Continue locally” and guest-entry actions are removed. The forest form is the only game-entry action: users sign in/create an account and proceed after success; signed-in users get “Enter game.” When online auth is not configured, the form remains visible, sign-in is disabled, and setup guidance is shown. Local checkpoints remain a fallback for authenticated users. Existing browser walkthrough scripts target the sign-in action but do not yet fill configured test credentials, so authenticated acceptance remains pending. Strict-auth typecheck, ESLint, focused formatting and standard production build passed; see `docs/TASKS.md`.
+The separate “Continue locally” and guest-entry buttons are removed. In Vite development mode only, the normal Sign In action accepts a valid email plus a password of at least eight characters when Supabase is absent and enters local play; it creates no account and syncs no cloud saves. Registration still requires the service. This bypass is removed from production builds, where real account auth is required. If production sign-in fails, UI copy gives generic recovery guidance and does not expose deployment/configuration status. Account sync and live voice failures also use player-facing recovery copy. Local checkpoints remain as signed-in fallback. Typecheck, ESLint, focused formatting and production build passed; see `docs/TASKS.md`.
 
 ## Current checkpoint - Kiro hospital theming, online saves, beach profiling
 

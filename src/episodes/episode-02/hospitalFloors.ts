@@ -38,6 +38,8 @@ export const HOSPITAL_FLOORS = [
     }
 ] as const;
 export const FLOOR_COUNT = HOSPITAL_FLOORS.length;
+export const hospitalFloorNumber = (progressIndex: number, floorCount: number = FLOOR_COUNT) =>
+    floorCount - progressIndex;
 export const floorCodes = (role: WardRole, floor: number) => {
     const offset = role === '017' ? 0 : 1;
     const files = ['314', '241', '423', '132', '342', '214'];
@@ -46,20 +48,26 @@ export const floorCodes = (role: WardRole, floor: number) => {
     const index = floor + offset;
     return { file: files[index], fuses: fuses[index], gate: gates[index] };
 };
-export const floorTagLines = (role: WardRole, floor: number) => {
+export const floorTagLines = (role: WardRole, floor: number, floorCount: number = FLOOR_COUNT) => {
     const code = floorCodes(role, floor).file;
     return [
-        `FLOOR ${floor + 1}: ORDER BY TRIANGLE COUNT`,
+        `FLOOR ${hospitalFloorNumber(floor, floorCount)}: ORDER BY TRIANGLE COUNT`,
         `1 triangle: ${code[0]} / 2 triangles: ${code[1]} / 3 triangles: ${code[2]}`
     ];
 };
-export const floorPhoneClue = (role: WardRole, floor: number, kind: 'load-chart' | 'transfer-strip') => {
+export const floorPhoneClue = (
+    role: WardRole,
+    floor: number,
+    kind: 'load-chart' | 'transfer-strip',
+    floorCount: number = FLOOR_COUNT
+) => {
     const other = role === '017' ? '018' : '017';
     const codes = floorCodes(other, floor);
+    const number = hospitalFloorNumber(floor, floorCount);
     if (kind === 'transfer-strip')
-        return `FLOOR ${floor + 1} / PATIENT ${other}: RELEASE AUTHORIZATION\nSequence: ${codes.gate.split('').join(' - ')}. This releases the other ward only. Pass it over the phone.`;
+        return `FLOOR ${number} / PATIENT ${other}: RELEASE AUTHORIZATION\nSequence: ${codes.gate.split('').join(' - ')}. This releases the other ward only. Pass it over the phone.`;
     const ratings = [1, 2, 3]
         .map((fuse) => `Fuse ${fuse}: ${(codes.fuses.indexOf(String(fuse)) + 1) * 10}A`)
         .join(' / ');
-    return `FLOOR ${floor + 1} / PATIENT ${other}: REMOTE LOAD REGISTER\n${ratings}. Enter fuse numbers from low to high amperage. Keep WARD LIGHTS isolated.`;
+    return `FLOOR ${number} / PATIENT ${other}: REMOTE LOAD REGISTER\n${ratings}. Enter fuse numbers from low to high amperage. Keep WARD LIGHTS isolated.`;
 };

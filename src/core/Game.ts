@@ -417,7 +417,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                             checkpointOpen &&
                             checkpointPanel.render(
                                 saved,
-                                'Local copy saved. Online sync failed; sign in and try again.',
+                                'Saved on this device. We could not sync your account. Please try again later.',
                                 2
                             )
                     );
@@ -443,7 +443,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                 .catch(
                     () =>
                         checkpointOpen &&
-                        checkpointPanel.render(result, 'Local copy saved. Online sync failed; sign in and try again.')
+                        checkpointPanel.render(
+                            result,
+                            'Saved on this device. We could not sync your account. Please try again later.'
+                        )
                 );
             return;
         }
@@ -853,7 +856,9 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                     .saveCheckpoint(1, result.save)
                     .then(() => waveEndPanel.feedback('Blackout checkpoint saved online.'))
                     .catch(() =>
-                        waveEndPanel.feedback('Local checkpoint saved. Online sync failed; try again from Save / load.')
+                        waveEndPanel.feedback(
+                            'Saved on this device. We could not sync your account. Please try again from Save / load.'
+                        )
                     );
         },
         () => replayWave(true),
@@ -884,7 +889,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                     .then(() => sliceEndPanel.feedback('Episode 2 checkpoint saved online.'))
                     .catch(() =>
                         sliceEndPanel.feedback(
-                            'Local checkpoint saved. Online sync failed; try again from Save / load.'
+                            'Saved on this device. We could not sync your account. Please try again from Save / load.'
                         )
                     );
         },

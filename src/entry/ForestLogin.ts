@@ -175,7 +175,7 @@ export class ForestLogin {
                 : 'SIGN IN <span aria-hidden="true">→</span>';
             const password = this.form.elements.namedItem('password') as HTMLInputElement;
             password.autocomplete = this.registering ? 'new-password' : 'current-password';
-            password.minLength = this.registering ? 8 : 0;
+            password.minLength = 8;
             this.setFeedback(
                 this.registering ? 'Create an account to keep your progress online.' : 'Sign in to continue your story.'
             );
@@ -188,7 +188,7 @@ export class ForestLogin {
                 .then(() => {
                     this.setAccountState(false);
                 })
-                .catch(() => this.setFeedback('Sign out could not reach the account service.'))
+                .catch(() => this.setFeedback('We could not sign you out right now. Please try again.'))
                 .finally(() => (this.busy = false));
         });
         this.form.addEventListener(
@@ -217,7 +217,15 @@ export class ForestLogin {
     private async login() {
         if (this.busy || !this.ready) return;
         if (!this.authentication?.configured) {
-            this.setFeedback('Online sign-in is not configured yet. Add the account service settings to continue.');
+            if (import.meta.env.DEV && !this.registering && this.form.reportValidity()) {
+                this.onEnter();
+                return;
+            }
+            this.setFeedback(
+                this.registering
+                    ? 'We could not create your account right now. Please try again later.'
+                    : 'We could not sign you in right now. Please try again later.'
+            );
             return;
         }
         if (this.authentication.signedIn?.()) {
@@ -251,7 +259,12 @@ export class ForestLogin {
                 this.onEnter();
             }
         } catch {
-            if (!this.disposed) this.setFeedback('Unable to continue online. Check your details and try again.');
+            if (!this.disposed)
+                this.setFeedback(
+                    this.registering
+                        ? 'We could not create your account. Check your details or try again later.'
+                        : 'We could not sign you in. Check your details or try again later.'
+                );
         } finally {
             if (!this.disposed) {
                 this.busy = false;
@@ -281,7 +294,6 @@ export class ForestLogin {
         const configured = Boolean(this.authentication?.configured);
         signedIn = configured && signedIn;
         this.signedIn = signedIn;
-        const onlineSignIn = configured && !signedIn;
         const credentials = this.root.querySelector<HTMLElement>('.forest-credentials')!;
         const account = this.root
             .querySelector<HTMLElement>('[data-forest-account]')!
@@ -291,19 +303,19 @@ export class ForestLogin {
         const submit = this.form.querySelector<HTMLButtonElement>('[type=submit]')!;
 
         credentials.hidden = signedIn;
-        account.hidden = !onlineSignIn || !this.authentication?.register;
+        account.hidden = signedIn || !this.authentication?.register;
         username.required = !signedIn;
         password.required = !signedIn;
+        password.minLength = signedIn ? 0 : 8;
         this.root.querySelector<HTMLElement>('[data-forest-session]')!.hidden = !signedIn;
         submit.innerHTML = signedIn
             ? 'ENTER GAME <span aria-hidden="true">→</span>'
             : this.registering
               ? 'CREATE ACCOUNT <span aria-hidden="true">→</span>'
               : 'SIGN IN <span aria-hidden="true">→</span>';
-        submit.disabled = !configured && !signedIn;
+        submit.disabled = false;
         if (signedIn) this.setFeedback('Signed in. Your checkpoints sync to your account.');
-        else if (onlineSignIn) this.setFeedback('Sign in to continue your story.');
-        else this.setFeedback('Online sign-in is not configured yet. Add the account service settings to continue.');
+        else this.setFeedback('Sign in to continue your story.');
     }
 
     setSound(state: ForestAudioState, feedback: string) {
@@ -352,9 +364,8 @@ export class ForestLogin {
 
     setEntering(entering: boolean) {
         this.busy = entering;
-        const submit = this.form.querySelector<HTMLButtonElement>('[type=submit]')!;
         this.root.querySelectorAll<HTMLButtonElement>('.forest-wood button').forEach((button) => {
-            button.disabled = entering || (button === submit && !this.authentication?.configured && !this.signedIn);
+            button.disabled = entering;
         });
         if (entering) this.setFeedback('Opening your story…');
     }

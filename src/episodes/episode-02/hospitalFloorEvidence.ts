@@ -1,12 +1,17 @@
 import { HOSPITAL_CLUES } from './hospital.ts';
 import type { ClueDefinition } from './hospital.ts';
-import { HOSPITAL_FLOORS, floorPhoneClue } from './hospitalFloors.ts';
+import { HOSPITAL_FLOORS, floorPhoneClue, hospitalFloorNumber } from './hospitalFloors.ts';
 import { PAIR_EXPLORATION } from './pairLayout.ts';
 import type { WardRole } from './pairLayout.ts';
 
 export const floorRecordId = (floor: number, id: string) => (floor === 0 ? id : `floor-${floor + 1}-${id}`);
-export const createFloorEvidence = (role: WardRole, floor: number): ClueDefinition[] => {
+export const createFloorEvidence = (
+    role: WardRole,
+    floor: number,
+    floorCount: number = HOSPITAL_FLOORS.length
+): ClueDefinition[] => {
     const spec = HOSPITAL_FLOORS[floor];
+    const number = hospitalFloorNumber(floor, floorCount);
     const personalize = (text: string) =>
         role === '017'
             ? text
@@ -19,16 +24,16 @@ export const createFloorEvidence = (role: WardRole, floor: number): ClueDefiniti
         title:
             floor === 0
                 ? clue.title
-                : `Floor ${floor + 1}: ${index === 0 ? 'Observation bracelet' : index === 1 ? spec.title : 'Transfer authorization'}`,
-        found: `Floor ${floor + 1}, ${role === '017' ? 'left' : 'right'} wing / ${spec.department}`,
+                : `Floor ${number}: ${index === 0 ? 'Observation bracelet' : index === 1 ? spec.title : 'Transfer authorization'}`,
+        found: `Floor ${number}, ${role === '017' ? 'left' : 'right'} wing / ${spec.department}`,
         body: [
             ...clue.body.map(personalize),
-            `FLOOR ${floor + 1}: ${spec.department}`,
+            `FLOOR ${number}: ${spec.department}`,
             spec.record,
             ...(index === 1
-                ? [floorPhoneClue(role, floor, 'load-chart')]
+                ? [floorPhoneClue(role, floor, 'load-chart', floorCount)]
                 : index === 2
-                  ? [floorPhoneClue(role, floor, 'transfer-strip')]
+                  ? [floorPhoneClue(role, floor, 'transfer-strip', floorCount)]
                   : [])
         ],
         summary: floor === 0 ? personalize(clue.summary) : spec.record,
@@ -48,7 +53,7 @@ export const createFloorEvidence = (role: WardRole, floor: number): ClueDefiniti
             number: 0,
             evidence: 'file' as const,
             title: `${spec.department}: ${room.label}`,
-            found: `Floor ${floor + 1}, ${role === '017' ? 'left' : 'right'} wing`,
+            found: `Floor ${number}, ${role === '017' ? 'left' : 'right'} wing`,
             summary: room.text,
             body: [room.text, spec.record, spec.warning],
             observed: room.text,
