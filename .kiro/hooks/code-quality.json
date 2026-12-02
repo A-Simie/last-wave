@@ -1,0 +1,16 @@
+{
+    "version": "v1",
+    "hooks": [
+        {
+            "name": "Lint the saved Last Wave source file",
+            "description": "Runs the repository ESLint configuration on the single file the agent just saved, so style and unused-symbol problems surface immediately instead of at the next full verify.",
+            "trigger": "PostFileSave",
+            "matcher": "\\.(ts|mjs)$",
+            "timeout": 120,
+            "action": {
+                "type": "command",
+                "command": "node node_modules/eslint/bin/eslint.js \"{{filePath}}\""
+            }
+        }
+    ]
+}

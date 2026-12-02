@@ -4,7 +4,7 @@
 
 With Node 22.23.4 or newer, run `pnpm server` and `pnpm dev` in separate terminals. Two players use the same optional ward code or the public queue. The default server address uses the page hostname on port 2567. Set `VITE_MULTIPLAYER_URL` before building when deploying elsewhere; hosted play needs secure WebSockets.
 
-Express supplies Colyseus HTTP endpoints in the same Node process. A separate NestJS/PostgreSQL service supplies private checkpoints and short-lived TURN credentials through server/WardApi.mjs. Set WARD_API_URL and WARD_API_KEY only on the Colyseus server. Live rooms are in memory, with 120-second reconnection; local Episode 1 and Episode 2 checkpoints stay independent.
+The room process serves Colyseus over `node:http` with the WebSocket transport and a `/health` route; it uses no HTTP framework. An optional separate service can supply private room snapshots and short-lived TURN credentials through server/WardApi.mjs, which is a no-op when no URL is configured. Set WARD_API_URL and WARD_API_KEY only on the Colyseus server. Live rooms are in memory, with 120-second reconnection; local Episode 1 and Episode 2 checkpoints stay independent.
 
 See [the hospital handoff](../../docs/KIRO_HOSPITAL_HANDOFF.md) for ownership, verification and limits.
 

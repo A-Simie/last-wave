@@ -40,7 +40,7 @@ pnpm dev
 
 Continue locally through the forest and load or finish Episode 1's blackout. **Continue to Episode 2** loads hospital resources, then offers **Find my partner**. Two browsers/devices can enter the same 4–12 character ward code; a blank code uses public matchmaking. The connection panel can be closed to review the legacy local investigation. Its exit now requires joining the paired chapter. Historical completed local saves still open as before.
 
-Express is the HTTP dependency of the Colyseus process in this repository. It is a separate running process from Vite, with the separate NestJS/PostgreSQL service now supplying private snapshot persistence and ICE credentials. Permanent accounts are not implemented.
+The Colyseus process serves over `node:http` with no HTTP framework, and runs separately from Vite. An optional backend service can supply private snapshot persistence and ICE credentials through `server/WardApi.mjs`. Accounts are implemented against Supabase Auth with owner-scoped cloud checkpoints (`src/networking/OnlineAccount.ts`) and are unconfigured by default.
 
 For hosted play, build with `VITE_MULTIPLAYER_URL=wss://<your-server-host>`. Host `server/index.mjs` on a Node host supporting WebSockets and TLS termination. Server configuration: `PORT` (2567), `HOST` (0.0.0.0), and optional exact `ALLOWED_ORIGIN`. `/health` reports process readiness. No public deployment, DNS changes or Git push were performed. The browser includes the SDK; server packages and puzzle authorization stay outside the browser import graph.
 

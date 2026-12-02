@@ -1,0 +1,15 @@
+{
+    "version": "v1",
+    "hooks": [
+        {
+            "name": "Require a licence record for new runtime assets",
+            "description": "Every file under public/assets/ ships to the browser, so each one needs a source and licence record before it is considered done. This fires when the agent adds such a file.",
+            "trigger": "PostFileCreate",
+            "matcher": "^public/assets/.*\\.(glb|gltf|bin|mp3|ogg|wav|mp4|webm|vtt|png|jpg|jpeg|webp|ktx2)$",
+            "action": {
+                "type": "agent",
+                "prompt": "A runtime asset was just added under public/assets/ ({{filePath}}). Before reporting the task done: record its source URL, author, licence and any preparation step in docs/ASSET_LICENSES.md, add the attribution that licence requires to public/assets/credits.html, and keep the preserved original plus its hash under asset-library/ rather than in the runtime folder. If the licence is non-commercial, also confirm the commercial asset policy substitutes or excludes it. Follow .kiro/steering/tech.md. Do not invent a licence: if the source is unknown, say so and stop."
+            }
+        }
+    ]
+}

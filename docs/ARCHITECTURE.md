@@ -506,7 +506,7 @@ Each later zone is planned as its own scene built through `SceneManager`: lazy/p
 
 ### Episode 2 service boundary
 
-Local checkpoints remain separate from live rooms. Colyseus owns realtime hospital sessions; its server dependencies stay outside the browser import graph. NestJS and PostgreSQL remain future services for accounts and durable progression. Later zones must define deliberate migration and recovery contracts before extending either checkpoint. Only the hospital is implemented in Episode Two; grounds, Lantern Hub and later city scenes remain absent.
+Local checkpoints remain separate from live rooms. Colyseus owns realtime hospital sessions; its server dependencies stay outside the browser import graph. Accounts and durable progression use Supabase Auth with an RLS-protected Postgres table (`src/networking/OnlineAccount.ts`, `supabase/migrations/`), implemented in code and unconfigured by default. The separate NestJS service remains optional and owns only room snapshots and TURN credentials, reached through `server/WardApi.mjs`; see `.kiro/specs/online-accounts-and-backend/`. Later zones must define deliberate migration and recovery contracts before extending either checkpoint. Only the hospital is implemented in Episode Two; grounds, Lantern Hub and later city scenes remain absent.
 
 ## API sources consulted
 

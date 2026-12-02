@@ -1,0 +1,12 @@
+{
+    "version": "v1",
+    "hooks": [
+        {
+            "name": "Brief Last Wave scope at session start",
+            "description": "Prints the current scope line and the open spec tasks when a session starts, so work begins from the checked roadmap rather than from assumptions.",
+            "trigger": "SessionStart",
+            "timeout": 60,
+            "action": { "type": "command", "command": "node scripts/kiro-workflow.mjs brief" }
+        }
+    ]
+}

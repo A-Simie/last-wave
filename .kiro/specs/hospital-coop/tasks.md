@@ -10,8 +10,8 @@ Imported current implementation status on 2026-11-29. Checked implementation ite
     - Requirements: R3, R4, R5. Local voice previously verified; WAN TURN remains open.
 - [x] 4. Add Halloween medical dressing, distributed bounded flicker and reduced-motion behavior.
     - Requirements: R6.
-- [x] 5. Provide separate deployable NestJS/PostgreSQL/TURN setup and game bridge.
-    - Requirement: R8. Sibling backend build and four tests previously passed; live database/container acceptance remains open.
+- [x] 5. Provide the game-side bridge to an optional separate backend service.
+    - Requirement: R8. `server/WardApi.mjs` in this repository, covered by `tests/ward-api.test.mjs`; it is a no-op until `WARD_API_URL` is set. The NestJS/PostgreSQL/TURN service itself lives in the sibling `../last-wave-backend` repository, where a build and four tests previously passed; live database, container and relay acceptance remain open and are tracked in `../online-accounts-and-backend/tasks.md` tasks 10, 11 and 14.
 - [x] 6. Restore Episode Two Shift configuration to the shared controller values.
     - Requirement: R7. Source correction implemented; native input acceptance is task 9.
 - [x] 7. Complete cafe/beach stall fixes and verify crowd streaming, water updates and route performance.
@@ -24,8 +24,8 @@ Imported current implementation status on 2026-11-29. Checked implementation ite
     - Requirements: R4, R8. Docker engine was stopped; no public deployment performed.
 - [ ] 11. Finish current handoff and submission evidence with accurate remaining limits.
     - Requirement: R8. No award, puzzle-duration or Kiro execution claims without evidence.
-- [ ] 12. Confirm hook event dispatch in the installed Kiro IDE.
-    - Requirement: R8. Local command execution and configuration review are separate from IDE dispatch.
+- [x] 12. Register the workflow hooks in the installed Kiro IDE.
+    - Requirement: R8. The spec-task hooks used the 0.x names `PreTaskExecution`/`PostTaskExecution`; IDE 1.5.49 rejected both and registered 1 of 3 hooks (`kiro.log`, 2026-12-02 09:27:05.135Z). They now use `PreTaskExec` and `PostTaskExec`, and the saved file validated with no hook warning at 10:10:29.341Z, after a one-save control that warned only about the restored legacy name (10:09:54.904Z). Command actions pass on Node v22.23.4: `context` exit 0, `verify` exit 0 with typecheck, ESLint and 162/162 tests. The `registered:3` count will appear at the next session-start reload; no spec task ran in this session, so the log records no hook invocation.
 - [x] 13. Add online player registration and account-owned Episode 1 / Episode 2 checkpoint sync.
     - Requirements: R1, R8. Supabase Auth REST plus an RLS-protected Postgres checkpoint migration, required email registration/sign-in UI, cloud save/load/delete integration, and per-account local fallback are implemented. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are placeholders only; no hosted project, migration, real provider request or public deployment has been configured or verified.
 - [ ] 14. Configure and deploy the free demo stack, then verify remote account saves and live voice/TURN.

@@ -3,11 +3,33 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+const specs = ['.kiro/specs/entry-and-episode-01/tasks.md', '.kiro/specs/hospital-coop/tasks.md'];
+
+/** Current scope line plus every unchecked spec task, for cheap session-start context. */
+function brief() {
+    const scope = read('docs/AGENT_CONTEXT.md')
+        .split('\n')
+        .find((line) => line.startsWith('Current scope'));
+    if (scope) console.log(`${scope}\n`);
+    for (const path of specs) {
+        const open = read(path)
+            .split('\n')
+            .filter((line) => line.startsWith('- [ ]'));
+        console.log(`${path}: ${open.length} open task(s)`);
+        for (const line of open) console.log(`  ${line.replace('- [ ] ', '')}`);
+    }
+    console.log('\nRun `node scripts/kiro-workflow.mjs verify` after changes. Steering: .kiro/steering/.');
+}
+
 const mode = process.argv[2];
 if (mode === 'context') {
-    for (const path of ['.kiro/specs/hospital-coop/tasks.md', 'docs/AGENT_CONTEXT.md']) {
-        console.log(`\n${path}\n${readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')}`);
+    for (const path of [...specs, 'docs/AGENT_CONTEXT.md']) {
+        console.log(`\n${path}\n${read(path)}`);
     }
+} else if (mode === 'brief') {
+    brief();
 } else if (mode === 'verify') {
     const report = { startedAt: new Date().toISOString(), node: process.version, checks: [] };
     const checks = [
@@ -30,6 +52,6 @@ if (mode === 'context') {
     mkdirSync(directory, { recursive: true });
     writeFileSync(new URL('verification.json', directory), `${JSON.stringify(report, null, 2)}\n`);
 } else {
-    console.error('Usage: node scripts/kiro-workflow.mjs context|verify');
+    console.error('Usage: node scripts/kiro-workflow.mjs brief|context|verify');
     process.exitCode = 2;
 }

@@ -223,12 +223,7 @@ const readSignal = (data) => {
 
 const port = Number(process.env.PORT ?? 2567);
 const allowedOrigin = process.env.ALLOWED_ORIGIN;
-const http = createServer((req, res) => {
-    if (req.url === '/health') {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"status":"ok"}');
-    }
-});
+const http = createServer();
 const transport = new WebSocketTransport({
     server: http,
     maxPayload: 65536,
@@ -237,5 +232,18 @@ const transport = new WebSocketTransport({
 const server = new Server({ transport, greet: false });
 server.define('hospital', HospitalRoom).filterBy(['code']);
 await server.listen(port, process.env.HOST ?? '0.0.0.0');
+
+// Answer /health here and delegate every other request to Colyseus. Both handlers writing to
+// the same response raises ERR_HTTP_HEADERS_SENT, so ours replaces them and forwards instead.
+const colyseusRequestHandlers = http.listeners('request');
+http.removeAllListeners('request');
+http.on('request', (req, res) => {
+    if (req.url === '/health') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end('{"status":"ok"}');
+        return;
+    }
+    for (const handler of colyseusRequestHandlers) handler.call(http, req, res);
+});
 console.log(`Last Wave hospital listening on ${port}`);
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => void server.gracefullyShutdown());

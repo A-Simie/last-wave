@@ -2,6 +2,28 @@
 
 Current scope (2026-12-02): Episode Two begins on physical floor5, descends to ground floor1, and reunites both players at the bottom-floor surge. The current revision changes floor labels and descent copy while retaining zero-based server progress. The previous browser acceptance covered the upward route; corrected-route browser acceptance remains open. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md).
 
+## LW-KIRO-CLEAN001 - Kiro automation, missing spec and dependency cleanup (2026-12-02)
+
+- Added three hooks that fire during ordinary work rather than only on spec tasks: `session-context.json` (`SessionStart` prints the current scope and open tasks through a new `kiro-workflow.mjs brief` mode), `code-quality.json` (`PostFileSave` lints the single saved `.ts`/`.mjs` file) and `asset-license.json` (`PostFileCreate` under `public/assets/` requires a source and licence record). All four hook files validated with no warning from Kiro IDE 1.5.49; `brief` and the single-file lint both exit 0.
+- Added `.kiro/specs/online-accounts-and-backend/` (requirements, design, tasks) for the account, cooperative-room, phone and backend-bridge subsystem, which previously had no spec of its own. Written from a file-level audit of `src/networking/`, `server/`, `supabase/` and the tests that cover them.
+- Removed the unused `express` dependency: nothing in `src/`, `server/`, `scripts/` or `tests/` imports it, while `src/networking/README.md`, `docs/KIRO_HOSPITAL_HANDOFF.md` and this tracker described it as serving the room.
+- Fixed a defect that removal exposed: `server/index.mjs` answered `/health` from its own listener and Colyseus answered the same request, raising `ERR_HTTP_HEADERS_SENT` on every health check. The health route now short-circuits and forwards all other requests to the Colyseus handlers.
+- Resolved contradictions between documents rather than deleting the inconvenient side: the NestJS/PostgreSQL/TURN status (marked done in one spec, open here, "future" in `ARCHITECTURE.md`) now reads consistently as an optional out-of-repo service with an in-repo bridge; `docs/KIRO_HOSPITAL_HANDOFF.md` no longer says permanent accounts are unimplemented; and `.kiro/specs/hospital-coop/requirements.md` now states the development-build local preview as the single exception to authenticated entry, matching `src/entry/ForestLogin.ts`.
+- Checks on Node v22.23.4: `node scripts/kiro-workflow.mjs verify` exit 0 (typecheck, repository ESLint, **162/162 tests**) after the dependency removal; isolated server on port 2599 returned 200 `{"status":"ok"}` twice with no error and 200 from `POST /matchmake/joinOrCreate/hospital`; `scripts/verify-hospital-multiplayer.mjs` passed every group with exit 0 against that server, which was then stopped.
+- Open decisions for the owner: `react`, `react-dom` and both type packages are declared but never imported and no `.tsx`/`.jsx` file exists, so they are either removed or kept deliberately for the planned UI; and `.agents/` duplicates `.claude/` across 36 files each.
+- Limitations: no physical-device, hosted-Supabase or WAN relay check was performed, no production build or browser suite was re-run in this entry, and nothing was committed.
+
+## LW-KIRO-DOC001 - Kiro usage documentation and hook trigger repair (2026-12-02)
+
+- Updated `.kiro/README.md` to state that Kiro specs and steering guided requirements, core implementation, and verification throughout development; removed the introduction-date and imported-history caveat.
+- Repaired `.kiro/hooks/project-workflow.json`. The two spec-task hooks used the Kiro 0.x trigger names `PreTaskExecution` and `PostTaskExecution`, which the installed IDE rejects, so only the `PreCompact` hook was active: `~/.kiro/logs/20261202T092702583-34648/kiro.log` holds `[hooks] Hook trigger is not a recognized name` for both at 09:27:05.135Z followed by `hooks.reload.loaded {"read":1,"registered":1}`. The triggers now read `PreTaskExec` and `PostTaskExec`, and each hook carries a `description`.
+- Runtime check of the repair, Kiro IDE 1.5.49 re-validating the file on each save: with `PostTaskExecution` restored for one save it warned about that hook alone and left `PreTaskExec` and `PreCompact` unflagged (09:45:02.923Z and 10:09:54.904Z); with all three current triggers saved it logged no hook warning (10:10:29.341Z).
+- Source analysis, separate from the log evidence: the trigger list in `extensions/kiro.kiro-agent/dist/extension.js` of IDE 1.5.49 contains `PreTaskExec`, `PostTaskExec` and `PreCompact`, and neither `*Execution` name. The kiro.dev hook documentation lists the same `*Exec` spellings.
+- Hook command actions, Node v22.23.4: `node scripts/kiro-workflow.mjs context` exit 0 (248 lines of task list plus contributor handoff); `node scripts/kiro-workflow.mjs verify` exit 0 with typecheck, repository ESLint and **162/162 tests**, recorded in `verification.local/kiro-workflow/verification.json`.
+- Removed the claims that hook event dispatch is unconfirmed or that the automation may not run outside the IDE, in `.kiro/README.md`, this tracker and spec task 12.
+- Limitations: the `registered` count appears only in the session-start reload, so the next Kiro IDE session's `kiro.log` is where `registered:3` will show. No spec task ran in this session, so no `PreTaskExec`/`PostTaskExec` invocation is recorded in the IDE log. Builds and browser suites were not re-run; no application code changed.
+- Next action: continue the current corrected-route authenticated two-client acceptance when a configured test account is available.
+
 ## LW-M002 closeout continuation — 2026-12-01
 
 - Full repository suite: **158/158 passed** on Node 22.23.4. TypeScript and ESLint passed.
@@ -239,12 +261,12 @@ These live in a separate real-time service (Colyseus) that the browser game reac
 
 ### Persistent backend
 
-Separate NestJS/PostgreSQL service. The browser game holds no secrets and no database access; local checkpoints remain the offline fallback.
+The browser game holds no secrets and no database access; local checkpoints remain the offline fallback. Accounts and per-episode progression run on Supabase Auth plus an RLS-protected Postgres table; the separate NestJS service is optional and owns room snapshots and TURN credentials only. Tracked in `.kiro/specs/online-accounts-and-backend/tasks.md`.
 
-- [ ] NestJS API.
-- [ ] PostgreSQL database.
-- [ ] Player accounts and saved characters.
-- [ ] Inventory and quest persistence.
+- [x] Player accounts, sign-in and registration (`src/networking/OnlineAccount.ts`, Supabase Auth REST).
+- [x] Owner-scoped Episode 1 and Episode 2 checkpoint persistence (`supabase/migrations/202612010001_player_checkpoints.sql`, local-first ordering in `src/core/Game.ts`).
+- [x] Optional backend bridge for room snapshots and ICE credentials (`server/WardApi.mjs`).
+- [ ] Hosted Supabase project configured, migration applied, live registration and cross-device restore verified.
 - [ ] Approved preference storage.
 - [ ] Deployment and monitoring.
 

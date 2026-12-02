@@ -3,17 +3,20 @@
     "hooks": [
         {
             "name": "Load Last Wave task context",
-            "trigger": "PreTaskExecution",
+            "description": "Prints the hospital-coop task list and agent context before a spec task starts.",
+            "trigger": "PreTaskExec",
             "action": { "type": "command", "command": "node scripts/kiro-workflow.mjs context" }
         },
         {
             "name": "Verify Last Wave spec task",
-            "trigger": "PostTaskExecution",
+            "description": "Runs typecheck, repository ESLint and the Node test suite after a spec task completes.",
+            "trigger": "PostTaskExec",
             "timeout": 600,
             "action": { "type": "command", "command": "node scripts/kiro-workflow.mjs verify" }
         },
         {
             "name": "Preserve Last Wave takeover before compaction",
+            "description": "Asks the agent to refresh the takeover handoff and task list before context compaction.",
             "trigger": "PreCompact",
             "action": {
                 "type": "agent",
