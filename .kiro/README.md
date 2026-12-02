@@ -4,6 +4,9 @@ Active specs covering the full experience:
 - [entry-and-episode-01](specs/entry-and-episode-01/tasks.md) — Forest dungeon bridge login reveal and Episode One (Tideline café → Seafront Avenue → living beach → wave evacuation → blackout).
 - [hospital-coop/tasks.md](specs/hospital-coop/tasks.md) — Episode Two (five-floor cooperative hospital, floor 5 to ground-floor 1 descent, Colyseus authority, WebRTC ward phones and ground-floor dual-circuit escape).
 - [online-accounts-and-backend/tasks.md](specs/online-accounts-and-backend/tasks.md) — Supabase Auth sign-in, owner-scoped cloud checkpoints, the authoritative two-seat room, proximity phone voice/text and the optional backend bridge.
+- [halloween-dressing-and-ambience/tasks.md](specs/halloween-dressing-and-ambience/tasks.md) — the density pass over existing scenes: ward pumpkins, supplied street buildings, walkers and traffic.
+
+Episode One was built without these specs and the Episode Two hospital was built with them; [the workflow comparison](../docs/KIRO_WORKFLOW_COMPARISON.md) sets out the dates, the artifact differences and the limits of that comparison.
 
 Kiro specs and steering were used throughout core development to shape requirements, guide implementation, and keep the work aligned with the project's architecture and verification rules. Read the requirements and design before changing the game. These checklists track current delivery; `docs/TASKS.md` retains milestone history and detailed acceptance evidence.
 

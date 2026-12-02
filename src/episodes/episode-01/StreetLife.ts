@@ -102,7 +102,9 @@ const EXTRA_PEDESTRIANS: readonly Pedestrian[] = [
         district: 'market' as const,
         south: true,
         returning: i % 2 === 0
-    }))
+    })),
+    ...[-56, -16, 24, 58].map((x, i) => ({ x, south: i % 2 === 0, returning: i % 3 === 2 })),
+    ...[86, 136].map((x, i) => ({ x, district: 'east' as const, south: i % 2 === 1, returning: i % 2 === 0 }))
 ].map((definition, i) => ({ ...definition, model: EXTRA_MODELS[i % EXTRA_MODELS.length], umbrella: i % 3 !== 2 }));
 
 const PEDESTRIANS: readonly Pedestrian[] = [...ORIGINAL_PEDESTRIANS, ...EXTRA_PEDESTRIANS];
@@ -132,7 +134,9 @@ const TRAFFIC: readonly {
     { start: 100, lane: 15.2, direction: -1, vehicle: 'policeCar' },
     { start: -34, lane: 15.2, direction: -1, vehicle: 'pickup' },
     { start: 24, lane: STREET_EXTENTS.marketZ - 2, direction: 1, vehicle: 'bus' },
-    { start: -20, lane: STREET_EXTENTS.marketZ + 2, direction: -1, vehicle: 'policeCar' }
+    { start: -20, lane: STREET_EXTENTS.marketZ + 2, direction: -1, vehicle: 'policeCar' },
+    { start: 10, lane: 15.2, direction: -1, vehicle: 'porsche' },
+    { start: -70, lane: 11.2, direction: 1, vehicle: 'policeCar' }
 ];
 
 export class StreetLife extends Script {

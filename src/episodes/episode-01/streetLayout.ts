@@ -30,7 +30,13 @@ export const STREET_BUILDING_MODELS: Readonly<Record<string, PreparedModelId>> =
     'market-street-building-2': 'modernHouse',
     'market-street-building-5': 'smallHouse',
     'market-street-building-7': 'house',
-    'market-street-building-9': 'oldHouse'
+    'market-street-building-9': 'oldHouse',
+    'market-street-building-3': 'suburbanHouse',
+    'market-street-building-4': 'luginHouse',
+    'market-street-building-6': 'lowPolyStreetHouse',
+    'market-street-building-8': 'smallHouse',
+    'west-seafront-shop-0': 'cornerShop',
+    'west-seafront-shop-2': 'fishShop'
 };
 
 export type KioskDefinition = BoxDefinition & {

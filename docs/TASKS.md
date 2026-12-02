@@ -2,6 +2,17 @@
 
 Current scope (2026-12-02): Episode Two begins on physical floor5, descends to ground floor1, and reunites both players at the bottom-floor surge. The current revision changes floor labels and descent copy while retaining zero-based server progress. The previous browser acceptance covered the upward route; corrected-route browser acceptance remains open. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md).
 
+## LW-DRESS001 - Halloween dressing pass and workflow comparison (2026-12-02)
+
+- Added `.kiro/specs/halloween-dressing-and-ambience/` (requirements R1-R6, design with a before/after count table, 7 tasks) and implemented it.
+- Hospital wards: pumpkin placement moved from a literal inside the draw loop to `src/episodes/episode-02/hospitalDressing.ts`, a module with no engine imports, and raised from 16 to **22 spots per wing per floor** (11 for reduced-detail runs). Across two wings and five floors that is 220 pumpkins, up from 160.
+- Added `tests/hospital-dressing.test.mjs`: all solids are axis aligned, every spot is inside `insidePairFloor` for both wings, no spot overlaps a wall, prop, barrier, machine, gate or the exit, and the reduced set is every other spot. The first run rejected a candidate that clipped `annex-partition-0-5`; a position scan replaced it with `[2.4, -6.5]`.
+- Street: six more blocks use supplied building models (`market-street-building-3`, `-4`, `-6`, `-8`, `west-seafront-shop-0`, `-2`), taking placements from 24 to **30** with collision boxes unchanged, so no saved checkpoint position is displaced. Walkers went 45 to **51** and moving vehicles 14 to **16**, all on existing sidewalk loops and lanes, using no non-commercial model.
+- Checks on Node v22.23.4: `node scripts/kiro-workflow.mjs verify` exit 0 with typecheck, repository ESLint and **166/166 tests**; `vite build` exit 0; `VITE_ASSET_POLICY=commercial vite build` exit 0. Temporary output folders were removed.
+- Added `docs/KIRO_WORKFLOW_COMPARISON.md`: Episode One was built without Kiro specs and the hospital with them, with the commit dates, the artifact differences, the owner's first-hand account labelled as such, and the limits of the comparison, including that Episode One has the higher test density and that the hospital's first draft predates the spec by one day.
+- Limitations: no physical-device check of the added density, and the muted browser suites were not re-run in this pass.
+- Next action: structure arrangement (root images and review artifacts into `docs/`), then the asset-pipeline spec and the submission document.
+
 ## LW-KIRO-CLEAN001 - Kiro automation, missing spec and dependency cleanup (2026-12-02)
 
 - Added three hooks that fire during ordinary work rather than only on spec tasks: `session-context.json` (`SessionStart` prints the current scope and open tasks through a new `kiro-workflow.mjs brief` mode), `code-quality.json` (`PostFileSave` lints the single saved `.ts`/`.mjs` file) and `asset-license.json` (`PostFileCreate` under `public/assets/` requires a source and licence record). All four hook files validated with no warning from Kiro IDE 1.5.49; `brief` and the single-file lint both exit 0.

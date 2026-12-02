@@ -3,6 +3,8 @@ import type { StandardMaterial } from 'playcanvas';
 
 import { createBoxVisual, createMaterial } from '../../scenes/primitives';
 
+import { HOSPITAL_PUMPKIN_SPOTS, compactPumpkinSpots } from './hospitalDressing';
+
 /** Original geometric props; shared materials are owned by the hospital scene. */
 export const createHospitalHorror = (root: Entity, x: number, z: number, compact: boolean, floor = 0) => {
     const materials: StandardMaterial[] = [];
@@ -83,25 +85,7 @@ export const createHospitalHorror = (root: Entity, x: number, z: number, compact
         [28.4, 0.23, -2]
     ])
         skull(x + sx, sy, z + sz);
-    const pumpkins = [
-        [24, 18],
-        [16, 24],
-        [1.1, 12.2],
-        [1.3, -12.5],
-        [8.8, -12.5],
-        [11.2, -5],
-        [18.5, -5.5],
-        [21.2, -12.4],
-        [28.5, -12.3],
-        [28.5, -5.3],
-        [1.3, 8],
-        [18.8, 8.5],
-        [28.5, 8],
-        [1.2, 24.5],
-        [8.4, 24.5],
-        [21.3, 24.4]
-    ];
-    for (const [px, pz] of compact ? pumpkins.filter((_, i) => i % 2 === 0) : pumpkins) {
+    for (const [px, pz] of compact ? compactPumpkinSpots() : HOSPITAL_PUMPKIN_SPOTS) {
         ellipsoid('hospital-pumpkin', [x + px, 0.26, z + pz], [0.52, 0.46, 0.49], orange);
         createBoxVisual(root, 'pumpkin-stem', [x + px, 0.52, z + pz], [0.07, 0.14, 0.07], wood);
         for (const side of [-1, 1])
