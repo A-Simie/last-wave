@@ -33,6 +33,9 @@ importers:
       '@playcanvas/inspector':
         specifier: ^0.4.0
         version: 0.4.0(playcanvas@2.23.3)
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0

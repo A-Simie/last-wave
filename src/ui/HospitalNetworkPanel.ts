@@ -8,8 +8,8 @@ export class HospitalNetworkPanel {
         this.root.className = 'network-panel';
         this.root.setAttribute('aria-labelledby', 'network-title');
         this.root.innerHTML = `<div class="modal-heading"><p class="eyebrow">Episode 02 · Two strangers</p><button type="button" data-close>Close</button></div>
-            <h2 id="network-title">A second heartbeat.</h2><p>You both survive the wave and wake on floor one, in separate wings. Search five floors, exchange the clues your partner needs, and unlock your own stair access. On floor five, the final circuit door needs both of you.</p>
-            <p>Enter the same ward code on two devices to play together, or leave it blank to find another survivor. This is the hospital chapter. Your Episode 1 checkpoint stays available.</p>
+            <h2 id="network-title">A second heartbeat.</h2><p>You both survive the wave and wake on floor five, in separate wings. Search each floor, exchange the clues your partner needs, and unlock your own stair access downward. On the ground floor you finally meet, and the last circuit door needs both of you at once.</p>
+            <p>Invent a ward code, share it with the person you want to play with, and you both type it here on your own device. Leave it blank to be matched with another survivor. This is the hospital chapter. Your Episode 1 checkpoint stays available.</p>
             <form><label for="ward-code">Private ward code (optional)</label><input id="ward-code" name="code" autocomplete="off" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="e.g. LANTERN" /><button type="submit">Find my partner</button></form>
             <p data-network-status role="status" aria-live="polite"></p><p class="modal-footnote">Headphones recommended. Wall phones carry live voice, text and clues once you restore their circuit. A live run survives a connection break for two minutes.</p>`;
         const opts = { signal: this.events.signal };

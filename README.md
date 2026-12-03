@@ -4,13 +4,24 @@ A browser-based, stylized third-person social-discovery game built with **PlayCa
 
 Prepared runtime assets are versioned under `public/assets/`. Raw downloads and offline preparation materials in `asset-library/`, `New FIles/` and `Sign-login/` stay local and are excluded from Git. A fresh clone can build/test using the prepared assets; regeneration requires restoring the source library separately.
 
-## Current playable milestone
+## Current playable experience
 
-A playable **Tideline café → guided Seafront Avenue → beach exploration → wave evacuation → blackout** story route. Meet your friend, collect belongings, learn the controls, follow directions and enter the populated beach together. Share a conversation, chilled drinks and a quiet shoreline moment, then continue into the retreating-water warning and playable evacuation. Expanded streets feature Porsche traffic; rigged characters use relaxed, speed-matched everyday locomotion. Quests, inventory/journal and recoverable local checkpoints support the experience. [Project checklist and verification](docs/TASKS.md) · [Architecture and project structure](docs/ARCHITECTURE.md) · [Contributor handoff](docs/AGENT_CONTEXT.md).
+**Last Wave** spans two complete playable episodes connected by an authoritative cooperative multiplayer server (`pnpm server`) and Supabase account persistence:
+
+1. **Forest Dungeon Login & Episode One** — An atmospheric 44-second forest bridge and dungeon pit entrance leading to a perspective-projected sign-in board, followed by **Tideline café → guided Seafront Avenue (with walkable restaurant interiors & Porsche traffic) → living beach → automatic tsunami warning → playable evacuation → blinking blackout**.
+2. **Episode Two — Five-Floor Cooperative Kiroween Hospital** — Players awaken in isolated left/right wings on **Floor 5** and descend through Floors 4, 3, and 2 to **Ground Floor 1** for their first reunion and simultaneous dual-circuit escape. Features dark Halloween medical dressing (carved pumpkins, skulls, coffins, skeletons, cobwebs, candles, and flickering fixtures with reduced-motion support), **proximity-gated WebRTC ward phone voice with text fallback**, authoritative Colyseus movement/puzzle validation (`server/HospitalRun.ts`), and single-floor geometry streaming (`src/scenes/PairedHospitalScene.ts`).
+
+### Kiro spec-driven workflow (`.kiro/`)
+
+Episode One was built mainly without `.kiro` specs, while Episode Two (the cooperative hospital, ward communications, dark Halloween theming, and online persistence) was built with `.kiro/` specs, steering rules, and automated verification hooks. See [`.kiro/README.md`](.kiro/README.md) and [the workflow comparison](docs/KIRO_WORKFLOW_COMPARISON.md) for the engineering breakdown, active specs, and hooks.
+
+**Start here if you are reviewing the code:** [Where the engineering is](docs/HIGHLIGHTS.md) · [Verification evidence](docs/evidence/README.md)
+
+[Project checklist and verification](docs/TASKS.md) · [Architecture and project structure](docs/ARCHITECTURE.md) · [Contributor handoff](docs/AGENT_CONTEXT.md).
 
 ### Play from the café to the blackout
 
-1. The forest opens automatically. If the browser blocks sound, choose **Play with sound** inside the forest, or **Watch muted**. Watch the 44-second voiced entrance or **Skip intro**, then choose **Continue locally** to load the café and **Play story** to start the report. Accounts are not connected yet. Reduced-motion visits and visitors who chose Always skip show the board directly; **Replay the entrance** is available when motion is enabled. City/beach assets load only on local entry.
+1. The forest opens automatically. If the browser blocks sound, choose **Play with sound** inside the forest, or **Watch muted**. Watch the 44-second voiced entrance or **Skip intro**. The timber sign then turns to reveal the sign-in board: register or sign in to load the café, then **Play story** to start the report. A development build with no Supabase project configured accepts any valid email and an eight-character password as a local preview that creates no account; a production build requires real sign-in. Reduced-motion visits and visitors who chose Always skip show the board directly; **Replay the entrance** is available when motion is enabled. City/beach assets load only after entry.
 2. Watch the 15.4-second climate report presented by **Elizabeth Lee / Voice of America**. It advances to the conversation automatically; **Skip bulletin** advances immediately. Read the four friend replies using **Next**, then **Let’s go**. **Skip intro** or Esc also hands over to gameplay.
 3. **CC** starts enabled. **Sound** mutes both tracks and keeps subtitles readable; **Retry playback** recovers failed media. **Steady camera** removes camera motion and defaults to your system's reduced-motion preference.
 4. Your friend stands and walks outside. Approach the table until **Collect belongings** appears, then press E or tap it to take your bag and phone.
@@ -23,7 +34,7 @@ A playable **Tideline café → guided Seafront Avenue → beach exploration →
 11. After all three discoveries, wait three unpaused seconds. The retreating-water, fleeing-birds, pointing-crowd and wave-reveal shots play automatically. Movement controls return for player-controlled evacuation; turn inland and follow the green arrows along the boardwalk and up the dune ramp. The crowd separates you from your friend before a falling sign triggers the fall and blinking blackout.
 12. The black ending offers **Save blackout checkpoint**, **Replay wave & evacuation**, **Return to the calm beach**, and **Save / load menu**. Replay and calm-beach recovery keep your discoveries; only an explicit save replaces your checkpoint. **Retry wave** is also available during evacuation.
 
-The **320×240 m city** has 39 neighboring buildings, 20 pedestrians, carried umbrellas/briefcases, eight Porsche cars and four animated drivers. The **96×48 m beach** has 18 umbrellas, 31 loungers, 17 stationary beachgoers, an attendant, eight walkers and eight swimmers around the two friends. The entrance cross-gate/rear barrier and shoreline fence are open; shallow water has ground support. Runtime assets comprise **28 prop GLBs, 13 rigged character GLBs and one Porsche GLB** under `public/assets/`. The Porsche adapts Lionsharp Studios' model from the supplied PlayCanvas reference under **CC BY-SA 4.0**. Source records and originals live in `asset-library/`; **Save / load → Art & audio credits** lists attribution.
+The **320×240 m city** has 39 collision blocks, 30 of them wearing supplied building models, plus six kiosks, 51 sidewalk walkers, 10 crossing pedestrians, carried umbrellas/briefcases, 16 moving vehicles and animated drivers. The **240×48 m beach** carries roughly 600 people, of whom a streamed subset is visible at any time, with 18 umbrellas, 31 loungers, an attendant, walkers, swimmers, two mounted horses, two quad bikes and two boats. The entrance cross-gate/rear barrier and shoreline fence are open; shallow water has ground support. Runtime assets comprise **142 GLBs and 87.5 MB** under `public/assets/` (37 supplied models, 36 forest, 28 Tideline props, 23 hospital, 13 rigged characters, 4 beach activities, 1 vehicle). The Porsche adapts Lionsharp Studios' model from the supplied PlayCanvas reference under **CC BY-SA 4.0**. Source records and originals live in `asset-library/`; **Save / load → Art & audio credits** lists attribution.
 
 The TV uses credited VOA newsroom footage with the reporter's original voice and six matching caption cues. The source story's fictional coastal bulletin remains available through the optional TV interaction. After the bulletin, the screen loops silently beneath the music. [LW-S004](docs/TASKS.md#lw-s004--wave-panic-and-blackout) completes the warning, evacuation and recoverable blackout. The warning starts automatically three unpaused seconds after all three beach discoveries; warning and blackout shots advance without Next or Skip. The player controls the escape running. The friend is a fictional NPC; the design introduces the real-player meeting in Episode 2.
 
@@ -83,16 +94,58 @@ New checkpoints use **version 5**. Valid versions 1–4 migrate in memory; only 
 
 ## Prerequisites
 
-Node.js 22.23.2 or later.
+Node.js 22.23.2 or later and pnpm 9 or later. The lockfile is pnpm v9 format, and `server/index.mjs` imports a TypeScript module directly, which relies on Node's built-in type stripping from 22.18 onward.
 
-## Getting started
+## Quick start: Episode One
 
 ```bash
 pnpm install
 pnpm run dev
 ```
 
-The app opens in your browser at <http://localhost:5173>. Edit the files under `src/` and save to see the scene update.
+The app opens at <http://localhost:5173>. The forest entrance plays, the timber sign turns to the sign-in board, and in a development build you can enter with any valid email and an eight-character password. No Supabase project, server or network is needed to play Episode One through to the blackout.
+
+## Quick start: the cooperative hospital
+
+Episode Two needs the authoritative room server, so run two processes in separate terminals:
+
+```bash
+pnpm run server   # Colyseus hospital room on port 2567
+pnpm run dev      # game on port 5173
+```
+
+Then open <http://localhost:5173> in **two browser windows**, play or skip to Episode Two in each, and choose **Find my partner**. Either enter the same 4–12 character ward code in both windows, or leave it blank in both to use public matchmaking. One window becomes patient 017 in the left wing and the other 018 in the right, on floor 5.
+
+The two of you hold different halves of every clue, so progress needs the ward phones: walk to your floor's phone, and when both players are at their phones the panel allows voice, text and evidence sharing. Voice needs a secure context, which `localhost` satisfies; if a microphone is unavailable the panel stays in text mode. Descend together through floors 4, 3 and 2 to ground floor 1, reunite, hold the dual circuit for six seconds and escape.
+
+The client dials `ws://<page hostname>:2567` by default. Set `VITE_MULTIPLAYER_URL` at build time to point elsewhere, and use `wss://` for any hosted deployment.
+
+## Accounts and configuration
+
+Copy `.env.example` to `.env` and fill in what you need. Every value is optional for local play.
+
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | browser | Supabase Auth sign-in and owner-scoped cloud checkpoints. Publishable/anon key only; a service-role key must never appear here |
+| `VITE_MULTIPLAYER_URL` | browser, build time | Room server address when it is not the page host on 2567 |
+| `PORT`, `HOST`, `ALLOWED_ORIGIN` | room server | Listen address and an exact allowed origin |
+| `WARD_API_URL`, `WARD_API_KEY`, `STUN_URLS` | room server | Optional backend bridge for room snapshots and ICE/TURN credentials |
+
+With Supabase configured, apply `supabase/migrations/202612010001_player_checkpoints.sql` to the project first; it creates the checkpoint table, its row-level security policy and the two owner-scoped functions. Without it, sign-in works and cloud saves fail back to the local checkpoint.
+
+Local checkpoints always work and are written before any cloud call, so a network failure never costs progress.
+
+## Building
+
+```bash
+pnpm run build                               # full asset set
+VITE_ASSET_POLICY=commercial pnpm run build  # substitutes or removes the five non-commercial models
+pnpm run start                               # preview the build
+```
+
+**Build with `VITE_ASSET_POLICY=commercial` for any public, contest or commercial distribution.** Five supplied models carry non-commercial licences, and that policy strips them from the output; see [asset licences](docs/ASSET_LICENSES.md). A production build also requires a configured Supabase project, because the development-only local preview is compiled out: without one, sign-in correctly refuses and there is no way into the game.
+
+`dist/` uses relative paths, so it serves from any subfolder, including a GitHub Pages project site or an itch.io upload.
 
 ## Inspector
 
@@ -107,10 +160,11 @@ Run these with `pnpm run <script>`:
 | `dev`       | Start the Vite development server and open the app                     |
 | `build`     | Build for production                                                   |
 | `start`     | Preview the production build and open the app                          |
+| `server`    | Start the authoritative Colyseus multiplayer hospital server           |
 | `lint`      | Run ESLint                                                             |
 | `fmt`       | Check formatting                                                       |
 | `typecheck` | Run TypeScript checks                                                  |
-| `test`      | Run gameplay, checkpoint validation/storage, and scene-lifecycle tests |
+| `test`      | Run gameplay, hospital authority, checkpoint, and scene-lifecycle tests |
 
 Run `pnpm run build` to generate a deployable static site in `dist/`. Its paths are relative, so it runs from any folder, such as a GitHub Pages project site or an itch.io upload.
 
@@ -122,7 +176,7 @@ Run `pnpm run build` to generate a deployable static site in `dist/`. Its paths 
 
 - [Game design](docs/GAME_DESIGN.md) and [Episode 01 reference](docs/EPISODE_01.md) index the original design documents.
 - `public/assets/` holds runtime models, audio, video, captions, and credits. See its [asset notes](public/assets/README.md).
-- The foundation combines imported props and animated characters with project-created architecture/artwork and the starter's licensed Ammo runtime. The [source library](asset-library/README.md) tracks originals, licenses, preparation, and hashes. Later story areas and backend/multiplayer systems are reserved for future milestones.
+- The foundation combines imported props and animated characters with project-created architecture/artwork and the starter's licensed Ammo runtime. The source library tracks originals, licenses, preparation, and hashes; it stays local and out of Git, so its pointers are not browsable from a clone. [Verification evidence](docs/evidence/README.md) carries a tracked subset of the browser-run artifacts. Story areas beyond the hospital, and public deployment, remain future work.
 
 ## Agent skills
 

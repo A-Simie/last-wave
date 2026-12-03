@@ -1,5 +1,28 @@
 # Active takeover handoff - 2026-12-01
 
+## CURRENT takeover checkpoint - backend/deployment session (2026-12-02)
+
+Objective for this session was deployment preparation only. No source code was modified; no commit, push or deployment was performed. The accepted scope below is unchanged: one cooperative Episode Two hospital, five floors, physical floor 5 descending to ground floor 1, streamed one floor at a time, with Episode One preserved.
+
+Changed files: `docs/ACTIVE_TAKEOVER_HANDOFF.md` (this section) and the new `../last-wave-backend/DEPLOYMENT_HANDOFF.md`. The IDE is being handed over to the sibling `last-wave-backend` folder; that file is the full deployment handoff and lists the backend contract, Supabase steps, secret placement, deploy order, verification commands and open limits.
+
+Checks actually completed this session:
+
+- Game repo: `node scripts/kiro-workflow.mjs verify` passed typecheck, ESLint and **169/169 tests** (25.3 s). `pnpm run build` passed in 1.80 s: 1,434 modules, `Game-BA_v3emY.js` 1,950.34 kB (543.95 kB gzip), `dist` = **176 files / 90.6 MB**, largest file 8.4 MB (`pickup.glb`). Repository hygiene re-confirmed: no `: any`, `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, TODO/FIXME/HACK in `src`, `server`, `tests`, `scripts`. Test file count is **22**, not 23, correcting an external write-up figure.
+- Sibling backend: `pnpm typecheck`, `pnpm lint` clean and `pnpm test` **4/4** in 5.8 s, including real Nest HTTP ICE authorization and `503` readiness while the database is down.
+- Source analysis, not runtime evidence: Vercel can host the client as a static Vite build with no code change (`base: './'`, single `index.html`, no router, no `SharedArrayBuffer`); it cannot host Colyseus or Nest.
+
+Unresolved failures and blockers:
+
+- Docker's Linux engine is not running on this machine, so the backend compose stack, image build, live PostgreSQL migration and revision-concurrency checks are unexercised.
+- No hosted Supabase project exists yet. The game `.env` holds only `VITE_MULTIPLAYER_URL`, `WARD_API_URL`, `WARD_API_KEY`, `STUN_URLS`; `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are unset. Because `OnlineAccount.configured` requires both and the `import.meta.env.DEV` sign-in bypass is absent from production builds, a deployed client without them cannot be entered at all.
+- `VITE_MULTIPLAYER_URL` is baked at build time; unset, the client dials `wss://<host>:2567`, which Vercel does not serve.
+- Still open and not to be claimed: live registration/sign-in and cross-device restore, WAN TURN, public deployment, physical-device performance, and the authenticated two-client floor 5 to ground-floor 1 acceptance (hospital-coop task 19).
+
+Active process ports: none started or stopped by this session. The production build wrote only to the gitignored `dist/`.
+
+Next actions: create the Supabase project and choose the email-confirmation setting, run `supabase/migrations/202612010001_player_checkpoints.sql` in its SQL Editor, set the two browser values in the untracked `.env`, verify a real registration and sign-in, then deploy Colyseus over WSS before building the Vercel client with all three `VITE_*` values. Record each result against the open tasks in `.kiro/specs/online-accounts-and-backend/tasks.md` (10, 11, 16) and `.kiro/specs/hospital-coop/tasks.md` (9, 10, 14, 19).
+
 ## Hospital direction correction - 2026-12-02
 
 The hospital now displays episode start as physical floor 5 and descends through floor 4, 3, and 2 to ground floor 1. The existing zero-based authoritative progression/checkpoint contract remains unchanged. Stair interaction, room tags, clue labels, maps, quests, transition curtains, radio text and surge instructions now describe descent; the server still gates reunion and dual surge to the last progression stage, which displays as ground floor 1. The previous browser run accepted the old upward route. Re-run authenticated two-client acceptance after configuring test credentials; that verification is still open. See `.kiro/specs/hospital-coop/requirements.md` and `docs/FIVE_FLOOR_HOSPITAL_HANDOFF.md`.
@@ -15,7 +38,7 @@ The current implementation is complete locally. `.kiro/specs/hospital-coop/` and
 - Online accounts: required Supabase email registration/sign-in for public entry and owner-scoped Episode 1 v5 / Episode 2 v1 checkpoint save/load/delete. Signed-in users retain local checkpoints, written first, as cloud-failure fallback. The browser uses only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; `.env.example` values are blank placeholders. The migration is `supabase/migrations/202612010001_player_checkpoints.sql`. No hosted project, live SQL, provider auth, cross-browser restore or public deployment has been verified.
 - Hospital Halloween: `HospitalHalloween.ts` adds static batched decor to each streamed wing: 28 pumpkins, 12 bats, 18 bunting flags, 20 web spokes and six candle accents per wing on a full-size floor; compact mode uses 12 pumpkins and six bats. No colliders/rigidbodies are added. The first-floor map and prompt remain readable; camera framing only shows two nearby lanterns at spawn.
 - Beach profiling: `BeachLife.update` now builds the blocker list once per frame and uses squared-distance checks at the same threshold. The muted production beach runner passed 9/9 groups. The active headless sample changed from 48.14 ms mean / 63.10 ms p95 to 30.94 / 45.70 at 1,324 draws; this does not certify target hardware.
-- Checks: `node scripts/kiro-workflow.mjs verify` passed typecheck, ESLint and 162/162 tests. Standard and commercial builds passed. Supported muted `scripts/verify-kiro-ui.mjs` completed the two-client five-floor route, reciprocal clues, reunion, dual circuit and shared escape with zero unexpected browser/network issues (568 draws, 16.7 ms, headless). The isolated runner closes its browser. A stale ignored smoke script was not used for acceptance.
+- Checks: `node scripts/kiro-workflow.mjs verify` passed typecheck, ESLint and 169/169 tests. Standard and commercial builds passed. Supported muted `scripts/verify-kiro-ui.mjs` completed the two-client five-floor route, reciprocal clues, reunion, dual circuit and shared escape with zero unexpected browser/network issues (568 draws, 16.7 ms, headless). The isolated runner closes its browser. A stale ignored smoke script was not used for acceptance.
 - Free demo: Vercel can host the static client, Render can host Colyseus with cold-start delay, and Supabase can provide free-tier Auth/Postgres within current quotas. This is not a guarantee that TURN relay use or all service use stays free. Current limits and official links are recorded at the end of the closeout in `docs/TASKS.md`.
 
 Next action: provision a Supabase project, apply the versioned migration, configure the publishable browser values, then deploy the static client and Colyseus service. Configure Nest/Postgres/TURN secrets only on the server. Verify email confirmation, cross-browser ownership and restore, cold starts, WAN voice, and quotas before claiming live acceptance. Physical-device/performance acceptance also remains open. No deployment, commit or push was performed. See the latest `.kiro/specs/hospital-coop/tasks.md` entries and `docs/TASKS.md` closeout for detailed evidence.

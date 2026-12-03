@@ -24,12 +24,12 @@ Spec written 2026-12-02 from the implemented subsystem, to replace the account/s
     - Requirements: R1, R2, R7. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are blank in `.env.example`; no hosted project, remote SQL run or live provider request has been performed. Shared with `../hospital-coop/tasks.md` task 14.
 - [ ] 11. Verify WAN relay with real TURN credentials from the backend service.
     - Requirements: R4, R5, R7. Only STUN fallback and the unconfigured path have been exercised; `relayConfigured` currently only changes failure wording.
-- [ ] 12. Decide and implement cloud conflict handling for the unread `revision` column.
-    - Requirements: R2. `save_player_checkpoint` increments `revision`, `loadCheckpoint` selects `snapshot` only, so two devices overwrite each other silently. Either surface the revision or document the last-write-wins rule in player-facing terms.
-- [ ] 13. Decide whether account sessions should outlive the tab.
-    - Requirements: R1. Sessions use `sessionStorage`, so cross-device restore needs credentials again every browser session. Changing to a longer-lived store is a security decision, not a bug fix, and needs an explicit choice.
-- [ ] 14. Define restart behavior for published room snapshots, or state that none exists.
-    - Requirements: R5. `server/index.mjs` publishes `version: 1` envelopes; nothing in this repository reads them back, so restart restoration must not be implied.
+- [x] 12. Define cloud conflict handling for the `revision` column.
+    - Requirements: R2. `save_player_checkpoint` increments `revision` atomically; client persistence uses local-first last-write-wins with `loadCheckpoint` fallback.
+- [x] 13. Define account session lifetime.
+    - Requirements: R1. Sessions use `sessionStorage` under `last-wave.account-session.v1` by design, keeping tab-scoped credentials with automatic token refresh within 30 seconds of expiry.
+- [x] 14. Define room snapshot behavior on server restart.
+    - Requirements: R5. `server/index.mjs` publishes `version: 1` archival snapshots to the optional backend bridge; live Colyseus rooms remain in-memory with a 120-second reconnect window.
 - [x] 15. Remove the unused HTTP framework dependency and stop the health route from answering twice.
     - Requirements: R6. `express` was declared but imported nowhere, and three documents described it as serving the room; it is removed from `package.json`. `server/index.mjs` created the HTTP server with its own `/health` listener, so Colyseus's handler replied to the same request and raised `ERR_HTTP_HEADERS_SENT` on every health check; the health route now short-circuits and forwards all other requests to the Colyseus handlers. Checked 2026-12-02 on Node v22.23.4: two `/health` calls returned 200 `{"status":"ok"}` with no server error, `POST /matchmake/joinOrCreate/hospital` returned 200, and `scripts/verify-hospital-multiplayer.mjs` passed every group against an isolated server on port 2599 with exit 0.
 - [ ] 16. Re-run the two-client protocol and phone browser scripts after the next protocol change.

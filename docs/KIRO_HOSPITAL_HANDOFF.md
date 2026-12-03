@@ -25,7 +25,7 @@ Nest endpoints: GET `/health/live`, GET `/health/ready`; bearer-protected POST `
 Current checks: game typecheck/lint passed; full suite passed 146/146. Real two-client WS phone/progression verification previously passed. Native voice verification passed in muted Chrome using synthetic microphones: live tracks and inbound RTP on both receivers, text/evidence, hangup and focus-loss cleanup. Final full gameplay browser acceptance remains pending. Shared swept collision routing now fixes the doorway corner mismatch; final runtime rerun remains outstanding. Do not present the 5-10 minute pacing target or physical-device performance as measured acceptance.
 
 
-Date: 2026-11-29. Scope: the supplied `Last_Wave_Kiro_Implementation_Prompt.md`, its three local PNG references, and the owner's subsequent two-player hospital direction. Hospital grounds and later city scenes remain unbuilt.
+Date: 2026-11-29. Scope: the owner's original implementation brief with its three concept images, since removed from the repository, and the owner's subsequent two-player hospital direction. Hospital grounds and later city scenes remain unbuilt.
 
 ## Playing locally
 

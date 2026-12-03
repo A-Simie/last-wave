@@ -22,7 +22,10 @@ create or replace function public.save_player_checkpoint(
     p_snapshot jsonb
 ) returns bigint
 language plpgsql
-security invoker
+-- Definer, not invoker: `authenticated` holds only the select grant and the read policy below, so an invoker-rights
+-- function cannot insert or update and every save would fail with permission denied. The body is still owner-scoped,
+-- because it derives the row from auth.uid() and never takes a user_id argument.
+security definer
 set search_path = ''
 as $$
 declare
@@ -55,7 +58,8 @@ grant execute on function public.save_player_checkpoint(smallint, integer, jsonb
 create or replace function public.delete_player_checkpoint(p_episode smallint)
 returns void
 language plpgsql
-security invoker
+-- Definer for the same reason as the save function; the delete is restricted to auth.uid()'s own row.
+security definer
 set search_path = ''
 as $$
 begin

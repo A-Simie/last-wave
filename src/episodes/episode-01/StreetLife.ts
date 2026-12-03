@@ -151,6 +151,14 @@ export class StreetLife extends Script {
     obstacles: Entity[] = [];
     private suspended = false;
     private lodTime = 0;
+    /**
+     * Reused per frame so a 51-walker street does not allocate an obstacle array per walker. `scenery` and `onRoad`
+     * are rebuilt once per frame instead of once per walker, because neither scenery positions nor enabled flags
+     * change within a frame.
+     */
+    private readonly obstacleScratch: StreetObstacle[] = [];
+    private readonly sceneryScratch: StreetObstacle[] = [];
+    private readonly onRoadScratch: { x: number; y: number; z: number }[] = [];
 
     set paused(value: boolean) {
         this.suspended = value;
@@ -173,7 +181,8 @@ export class StreetLife extends Script {
         this.kiosks.syncAnimation(player, ANIMATION_RANGE);
     }
 
-    private carBlocks(car: Car, x: number, z: number, point: Vec3, front: number) {
+    /** `point` is structural so cached walker positions can be passed without constructing a `Vec3`. */
+    private carBlocks(car: Car, x: number, z: number, point: { x: number; y: number; z: number }, front: number) {
         const gap = (point.x - x) * car.direction;
         return point.y < 3 && Math.abs(point.z - z) < 1.6 && gap > -(car.length / 2 + 0.6) && gap < front;
     }
@@ -197,6 +206,13 @@ export class StreetLife extends Script {
             this.syncAnimation();
         }
         this.kiosks.step(step, player);
+        // Scenery cannot move or change enabled state inside one frame, so gather it once rather than per walker.
+        this.sceneryScratch.length = 0;
+        for (const other of this.obstacles) {
+            if (!other.enabled) continue;
+            const p = other.getPosition();
+            this.sceneryScratch.push({ x: p.x, z: p.z, radius: 0.85 });
+        }
         for (const walker of this.walkers) {
             const position = walker.character.root.getPosition();
             if (walker.crossing && walker.crossing.wait > 0) {
@@ -205,19 +221,18 @@ export class StreetLife extends Script {
                 continue;
             }
             const target = walker.route[walker.waypoint];
-            const obstacles: StreetObstacle[] = [];
+            const obstacles = this.obstacleScratch;
+            obstacles.length = 0;
             if (player.y < 3) obstacles.push({ x: player.x, z: player.z, radius: 1.1 });
             for (const other of this.walkers) {
                 if (other === walker) continue;
                 const p = other.character.root.getPosition();
-                if (Math.hypot(p.x - position.x, p.z - position.z) < 2)
-                    obstacles.push({ x: p.x, z: p.z, radius: 0.75 });
+                const dx = p.x - position.x;
+                const dz = p.z - position.z;
+                // Squared compare: the same 2 m neighbourhood without a square root per pair per frame.
+                if (dx * dx + dz * dz < 4) obstacles.push({ x: p.x, z: p.z, radius: 0.75 });
             }
-            for (const other of this.obstacles) {
-                if (!other.enabled) continue;
-                const p = other.getPosition();
-                obstacles.push({ x: p.x, z: p.z, radius: 0.85 });
-            }
+            for (const scenery of this.sceneryScratch) obstacles.push(scenery);
             const [x, z] = stepStreetWalker(
                 position,
                 target,
@@ -251,13 +266,18 @@ export class StreetLife extends Script {
             }
         }
         // Pedestrians on the carriageway stop traffic just like the player does.
-        const onRoad = this.walkers
-            .map(({ character }) => character.root.getPosition())
-            .filter((p) => STREET_CROSSINGS.some(({ road }) => Math.abs(p.z - road) < 4.1));
+        const onRoad = this.onRoadScratch;
+        onRoad.length = 0;
+        for (const { character } of this.walkers) {
+            const p = character.root.getPosition();
+            if (STREET_CROSSINGS.some(({ road }) => Math.abs(p.z - road) < 4.1))
+                onRoad.push({ x: p.x, y: p.y, z: p.z });
+        }
         for (const car of this.cars) {
             const position = car.root.getPosition();
             const front = car.length / 2 + 2.3;
-            const stopped = (point: Vec3) => this.carBlocks(car, position.x, position.z, point, front);
+            const stopped = (point: { x: number; y: number; z: number }) =>
+                this.carBlocks(car, position.x, position.z, point, front);
             if (stopped(player)) continue;
             if (this.obstacles.some((other) => other.enabled && stopped(other.getPosition()))) continue;
             if (onRoad.some((point) => stopped(point))) continue;

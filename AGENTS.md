@@ -40,7 +40,7 @@ After changes:
 
 ## Current Milestone
 
-Core game systems in the existing foundation test area.
+Both episodes are playable: the forest dungeon login and Episode One through the blackout, then the five-floor cooperative hospital. The historical milestone notes below describe how the foundation was built and are kept for context, not as current scope.
 Movement, camera, collision, interactions, reusable NPC dialogue, quest tracking, inventory, clue journal, and versioned local checkpoint save/load are implemented.
 The foundation also hosts the cinematic Episode 1 opening: Play story, a voiced Elizabeth Lee / VOA report, reader-paced friend exchange, bag/phone pickup, optional café conversations, and the doorway handoff.
 The forest entrance starts automatically in the single Engine, initially loading two shared rigs and forest assets. The intro attempts sound automatically and continues visually if browser autoplay is blocked; the existing sound button handles recovery. Continue locally loads the remaining game assets before café construction. Play story gates café media, including unplayed checkpoints. Background/focus loss pauses media, gameplay and rendering while preserving modal/developer pause state. Browser verification must run muted and close its isolated browser afterward.
@@ -49,10 +49,10 @@ LW-S002 continues through successful-input lessons, pedestrian directions, a sol
 LW-S003 extends that arrival with umbrellas, loungers, four calibrated swimwear rigs, beachgoers/walkers/swimmers, calm procedural water and surf/gull ambience. Friend conversation, included chilled drinks and shoreline observation are three free-order discoveries. The solid friend routes around scenery and passing walkers; ambience supports shared mute, pause and retry.
 LW-S004 continues automatically three unpaused seconds after all three discoveries: retreating water, fleeing birds, pointing crowds, wave reveal, playable evacuation, separation, rigged fall, blinking blackout and recoverable black ending. The city is 320×240 m with 39 buildings, 20 pedestrians and eight licensed Porsche cars; the beach is 96×48 m with open access/shoreline, 18 umbrellas, 31 loungers and 34 ambient characters. All 13 rigs use baked relaxed, speed-matched locomotion.
 Version-5 checkpoints retain all four quests, inventory, area and before-wave/after-blackout boundaries, migrating versions 1–4 against historical geometry on read. Mid-wave/offshore saves project to safe beach ground. Replay/calm-beach recovery and reset/reload retain the manual checkpoint for explicit loading.
-LW-C004, LW-S001, LW-A002, LW-A003, LW-S002, LW-S003 and LW-S004 have automated browser acceptance using supported Node 22.23.4. Physical-device acceptance remains under LW-F002. The current story ends at the blackout; hospital awakening requires its own task.
+LW-C004, LW-S001, LW-A002, LW-A003, LW-S002, LW-S003 and LW-S004 have automated browser acceptance using supported Node 22.23.4. Physical-device acceptance remains under LW-F002. Episode One ends at the blackout and hands off to the implemented Episode Two hospital (`src/scenes/PairedHospitalScene.ts`, `server/HospitalRun.ts`).
 Use `docs/TASKS.md` for the checked roadmap, acceptance evidence, and next concrete task.
 
-Do not implement future scenes yet.
+Episode Two, the five-floor cooperative hospital, is implemented; `.kiro/steering/product.md` holds the current scope and supersedes the milestone text above. Do not add outdoor story areas beyond the hospital.
 
 ## Task handoff
 
@@ -77,4 +77,4 @@ See `LW-S005-HANDOFF.md` for ownership, source links, reproduction, verification
 The figures cross the supplied wooden bridge. After they leave, the camera accelerates down the 13.2 m pit beneath it and brakes at a Halloween-decorated bottom. A physical wooden sign turns to reveal a projected HTML login form. Core forest assets include the prepared CC BY 4.0 bridge/signs; raw originals remain ignored, and attribution/preparation hashes are versioned. Remove neither the HTML accessibility/fallback route nor pause/reduced-motion safeguards. No sound invitation or chain/rumble caption gates the intro. See docs/FOREST_BRIDGE_HANDOFF.md and TASKS for acceptance limits.
 
 
-The login landing now uses the supplied CC BY 4.0 Andrew Jepson dungeon kit: five shared calibrated modules, shaft masonry/arches, tiled floor, bars and torches. ForestDungeon owns landing dressing/lighting; ForestGoblin owns original sentries. All 126 tests and six muted production browser groups passed; physical-device and short-landscape acceptance remain open. Raw kit stays ignored; runtime GLB, manifests, credits and preparation scripts stay versioned.
+The login landing now uses the supplied CC BY 4.0 Andrew Jepson dungeon kit: five shared calibrated modules, shaft masonry/arches, tiled floor, bars and torches. ForestDungeon owns landing dressing/lighting; ForestGoblin owns original sentries. All tests at the time (126) and six muted production browser groups passed; physical-device and short-landscape acceptance remain open. Raw kit stays ignored; runtime GLB, manifests, credits and preparation scripts stay versioned.

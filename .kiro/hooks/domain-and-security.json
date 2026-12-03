@@ -1,0 +1,38 @@
+{
+    "version": "v1",
+    "hooks": [
+        {
+            "name": "Verify hospital layout and Halloween dressing",
+            "description": "Runs hospital domain, lighting, floor, and Halloween pumpkin-placement tests whenever Episode Two modules are saved.",
+            "trigger": "PostFileSave",
+            "matcher": "src/episodes/episode-02/.*\\.ts$",
+            "timeout": 120,
+            "action": {
+                "type": "command",
+                "command": "node --test tests/hospital.test.mjs tests/hospital-dressing.test.mjs tests/hospital-lighting.test.mjs tests/hospital-floors.test.mjs"
+            }
+        },
+        {
+            "name": "Verify server authority, phone comms, and account security",
+            "description": "Runs adversarial authority, WebRTC phone proximity, Supabase account, and WardApi bridge tests on server, networking, or migration saves.",
+            "trigger": "PostFileSave",
+            "matcher": "(server/.*\\.(ts|mjs)|src/networking/.*\\.ts|supabase/.*\\.sql)$",
+            "timeout": 120,
+            "action": {
+                "type": "command",
+                "command": "node --test tests/hospital-pair.test.mjs tests/hospital-phone.test.mjs tests/online-account.test.mjs tests/ward-api.test.mjs"
+            }
+        },
+        {
+            "name": "Typecheck core and build configuration",
+            "description": "Runs tsc --noEmit whenever core bootstrapping or TypeScript/Vite configuration changes.",
+            "trigger": "PostFileSave",
+            "matcher": "(tsconfig\\.json|vite\\.config\\.ts|src/core/.*\\.ts)$",
+            "timeout": 120,
+            "action": {
+                "type": "command",
+                "command": "node node_modules/typescript/bin/tsc --noEmit"
+            }
+        }
+    ]
+}

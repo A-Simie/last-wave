@@ -1,0 +1,1 @@
+08-procedure-room,09-sealed-mortuary,10-corridor captures from final continuation are INVALID for those room views: controller retained original camera. 13-phone-chart is valid real UI/evidence exchange. Full post-phone walkthrough incomplete; connection-lost observed. See docs/ACTIVE_TAKEOVER_HANDOFF.md.

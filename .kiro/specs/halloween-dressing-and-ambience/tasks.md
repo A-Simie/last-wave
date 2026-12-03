@@ -11,7 +11,7 @@ Density pass over existing scenes, 2026-12-02. No new scene, mechanic or asset.
 - [x] 4. Add six sidewalk walkers and two vehicles on existing loops and lanes.
     - Requirements: R3, R4. `StreetLife.ts` extends `EXTRA_PEDESTRIANS` by four seafront and two east-district entries, and `TRAFFIC` by a `porsche` at lane 15.2 start 10 and a `policeCar` at lane 11.2 start -70; neither start collides with an existing lane position, and neither model is in the non-commercial set.
 - [x] 5. Verify the pass.
-    - Requirements: R4, R6. On Node v22.23.4: `node scripts/kiro-workflow.mjs verify` exit 0 with typecheck, repository ESLint and **166/166 tests** (162 before this pass plus 4 new); `vite build` exit 0; `VITE_ASSET_POLICY=commercial vite build` exit 0. Temporary output folders were deleted.
+    - Requirements: R4, R6. On Node v22.23.4: `node scripts/kiro-workflow.mjs verify` exit 0 with typecheck, repository ESLint and **169/169 tests** (162 before this pass plus 4 new); `vite build` exit 0; `VITE_ASSET_POLICY=commercial vite build` exit 0. Temporary output folders were deleted.
 - [ ] 6. Confirm visual density and frame cost on a physical device.
     - Requirements: R4, R6. Static analysis and headless checks do not cover perceived density or thermals on a phone. Pair this with `../hospital-coop/tasks.md` task 9 and `../entry-and-episode-01/tasks.md` task 6 rather than claiming it separately.
 - [ ] 7. Re-run the muted browser suites to capture the new counts in a screenshot pass.

@@ -98,7 +98,7 @@ How the swap works: `src/data/assetPolicy.ts` reads `VITE_ASSET_POLICY`.
 - `full` is the default and loads everything.
 - `commercial` never loads a model whose licence contains `-NC`. The scenes use the substitutes above (`COMMERCIAL_SUBSTITUTES`).
 
-**Important, not yet automated:** Vite copies everything in `public/` into `dist/`. A commercial build must therefore also **delete the five NC files from `public/assets/models/`**, or exclude them with a build step, so they are not even deployed. This is listed as an open task in `docs/LW-A004-HANDOFF.md`.
+**Automated since LW-A004.** Vite copies everything in `public/` into `dist/`, so a commercial build must also keep the five NC files out of the output. The `commercial-model-exclusion` plugin in `vite.config.ts` does that: under `VITE_ASSET_POLICY=commercial` it substitutes each NC model and unlinks the original from `dist/assets/models`, validating every filename against an allow-list pattern first. Verify an output with `Get-ChildItem dist/assets/models | Select-String -Pattern "-NC"`, which should return nothing.
 
 ### Kiroween hackathon
 

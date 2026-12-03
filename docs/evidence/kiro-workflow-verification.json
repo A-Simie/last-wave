@@ -1,0 +1,21 @@
+{
+  "startedAt": "2026-12-02T12:27:32.757Z",
+  "node": "v22.23.4",
+  "checks": [
+    {
+      "name": "typecheck",
+      "exitCode": 0,
+      "durationMs": 11652
+    },
+    {
+      "name": "lint",
+      "exitCode": 0,
+      "durationMs": 42121
+    },
+    {
+      "name": "test",
+      "exitCode": 0,
+      "durationMs": 42298
+    }
+  ]
+}

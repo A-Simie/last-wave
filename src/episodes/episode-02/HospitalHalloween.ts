@@ -3,6 +3,9 @@ import type { AppBase, StandardMaterial } from 'playcanvas';
 
 import { createBoxVisual, createMaterial } from '../../scenes/primitives';
 
+import { COMPACT_LANTERN_COUNT, HOSPITAL_LANTERN_SPOTS, lanternSize } from './hospitalDressing';
+
+
 /** Static, scene-owned seasonal dressing. It deliberately adds no collision or gameplay objects. */
 export const createHospitalHalloween = (app: AppBase, root: Entity, x: number, compact: boolean, floor: number) => {
     const dressing = new Entity(`hospital-halloween-${x}-${floor}`);
@@ -31,40 +34,11 @@ export const createHospitalHalloween = (app: AppBase, root: Entity, x: number, c
         material: StandardMaterial
     ) => createBoxVisual(dressing, name, at, size, material);
 
-    const positions: readonly [number, number][] = [
-        [1.25, 8.8],
-        [2.7, 9.4],
-        [1.25, 10.4],
-        [2.7, 11.1],
-        [1.35, 1.4],
-        [3.0, 1.7],
-        [7.8, 1.5],
-        [9.2, 1.6],
-        [20.8, 1.5],
-        [22.2, 1.6],
-        [27.0, 1.4],
-        [28.5, 1.7],
-        [1.3, 24.2],
-        [3.0, 24.1],
-        [7.8, 24.2],
-        [9.2, 24.1],
-        [20.8, 24.2],
-        [22.2, 24.1],
-        [27.0, 24.2],
-        [28.5, 24.1],
-        [8.1, -12.2],
-        [9.6, -12.2],
-        [12.4, -12.2],
-        [13.9, -12.2],
-        [16.1, -12.2],
-        [17.6, -12.2],
-        [20.4, -12.2],
-        [21.9, -12.2]
-    ];
-    const count = compact ? 12 : positions.length;
+    const positions = HOSPITAL_LANTERN_SPOTS;
+    const count = compact ? COMPACT_LANTERN_COUNT : positions.length;
     for (let i = 0; i < count; i++) {
         const [px, pz] = positions[i];
-        const size = i % 4 === 0 ? 0.62 : 0.44;
+        const size = lanternSize(i);
         const at: [number, number, number] = [x + px, size * 0.49, pz];
         const body = new Entity(`halloween-pumpkin-${i}`);
         dressing.addChild(body);

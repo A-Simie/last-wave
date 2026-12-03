@@ -1,0 +1,154 @@
+{
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.38",
+    "revision": "@bd978cc8489e498e709a40f55b1037e521b5a22d",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "syntheticDevices": true,
+  "muted": true,
+  "actualNativeWebRtc": true,
+  "connection": [
+    {
+      "role": "017",
+      "phase": "connected",
+      "status": "Live receiver connected. Both phones must remain active; use the microphone control to mute yourself.",
+      "microphone": [
+        {
+          "kind": "audio",
+          "state": "live",
+          "enabled": true
+        }
+      ],
+      "remote": [
+        {
+          "kind": "audio",
+          "state": "live"
+        }
+      ],
+      "connection": "connected",
+      "inbound": [
+        {
+          "packetsReceived": 9,
+          "bytesReceived": 357
+        }
+      ],
+      "messages": [],
+      "received": []
+    },
+    {
+      "role": "018",
+      "phase": "connected",
+      "status": "Live receiver connected. Both phones must remain active; use the microphone control to mute yourself.",
+      "microphone": [
+        {
+          "kind": "audio",
+          "state": "live",
+          "enabled": true
+        }
+      ],
+      "remote": [
+        {
+          "kind": "audio",
+          "state": "live"
+        }
+      ],
+      "connection": "connected",
+      "inbound": [
+        {
+          "packetsReceived": 9,
+          "bytesReceived": 357
+        }
+      ],
+      "messages": [],
+      "received": []
+    }
+  ],
+  "hangup": {
+    "phones": [
+      {
+        "role": "017",
+        "opened": false,
+        "active": false,
+        "sourceCleared": true
+      },
+      {
+        "role": "018",
+        "opened": true,
+        "active": false,
+        "sourceCleared": true
+      }
+    ],
+    "saved": [
+      {
+        "role": "017",
+        "peerState": "closed",
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "role": "018",
+        "peerState": "closed",
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      }
+    ],
+    "contexts": [
+      "closed",
+      "closed",
+      "closed",
+      "closed"
+    ]
+  },
+  "focusLoss": {
+    "phones": [
+      {
+        "role": "017",
+        "opened": false,
+        "active": false,
+        "sourceCleared": true
+      },
+      {
+        "role": "018",
+        "opened": false,
+        "active": false,
+        "sourceCleared": true
+      }
+    ],
+    "saved": [
+      {
+        "role": "017",
+        "peerState": "closed",
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      },
+      {
+        "role": "018",
+        "peerState": "closed",
+        "tracks": [
+          "ended",
+          "ended"
+        ]
+      }
+    ],
+    "contexts": [
+      "closed",
+      "closed",
+      "closed",
+      "closed",
+      "closed",
+      "closed",
+      "closed",
+      "closed"
+    ]
+  },
+  "issues": [],
+  "limitation": "Same-browser local native media verified with synthetic microphones. Real hardware, two physical devices, public-network NAT/TURN and deployment remain unverified. Signaling authorization is simulated here and separately covered by the real Colyseus runner."
+}

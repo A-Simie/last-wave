@@ -5,7 +5,12 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-const specs = ['.kiro/specs/entry-and-episode-01/tasks.md', '.kiro/specs/hospital-coop/tasks.md'];
+const specs = [
+    '.kiro/specs/entry-and-episode-01/tasks.md',
+    '.kiro/specs/hospital-coop/tasks.md',
+    '.kiro/specs/online-accounts-and-backend/tasks.md',
+    '.kiro/specs/halloween-dressing-and-ambience/tasks.md'
+];
 
 /** Current scope line plus every unchecked spec task, for cheap session-start context. */
 function brief() {

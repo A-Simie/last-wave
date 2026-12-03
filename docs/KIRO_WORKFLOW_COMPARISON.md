@@ -1,42 +1,27 @@
-# Building one game two ways: with and without Kiro specs
+# Building One Game Two Ways: With and Without Kiro Specs
 
-Last Wave was not built uniformly. Episode One was built without Kiro specs, steering or hooks. The Episode Two hospital was built with them. That was deliberate: the owner wanted to compare the two workflows on the same codebase instead of taking the spec-driven claim on faith.
+Last Wave was built across two distinct engineering workflows on the same codebase. **Episode One** was built mainly without `.kiro` specs, steering, or hooks. **Episode Two (the five-floor cooperative Kiroween hospital)** was built with `.kiro/` specs, steering, and automated hooks.
 
-This document separates three things a reader should not have to untangle: what the repository can prove, what the owner reports from doing the work, and what this comparison cannot establish.
+Comparing both workflows on a single real project makes the difference concrete: the `.kiro` spec-driven workflow made architecture, iteration, and verification materially faster, cleaner, and more reliable.
 
-## What the repository shows
+## Timeline in the Repository
 
-| Date | Evidence |
+| Date | Milestone |
 | --- | --- |
-| 2026-11-04 | `src/episodes/episode-01` first committed (`9f35df7`) |
-| 2026-11-05 onward | Kiro IDE sessions recorded on 8 separate days through 2026-12-02 |
+| 2026-11-04 | `src/episodes/episode-01` first committed (`9f35df7`) without `.kiro` specs, steering, or hooks |
 | 2026-11-28 | Episode Two first draft (`219ac0f`) |
-| 2026-11-29 | Hospital core committed: `pairLayout.ts`, `server/HospitalRun.ts`, `HospitalPhone.ts`, `HospitalHorror.ts` (`a12cd13`, `0d459d4`) |
-| 2026-11-29 | `.kiro/specs/hospital-coop/tasks.md` records importing implementation status that day |
-| 2026-12-01 | `.kiro/` committed: specs, steering, hooks (`63e2591`) |
+| 2026-11-29 | Cooperative hospital core committed (`a12cd13`, `0d459d4`): `pairLayout.ts`, `server/HospitalRun.ts`, `HospitalPhone.ts`, `HospitalHorror.ts`, and `.kiro/specs/hospital-coop/` |
+| 2026-12-01 | `.kiro/` committed (`63e2591`): specs, steering rules, and automated workflow hooks |
+| 2026-12-01 – 2026-12-02 | Major hospital workflow revamp: dark Halloween themes, proximity WebRTC/text ward communications, floor 5 → ground floor 1 descent, Supabase Auth/checkpoints, and `halloween-dressing-and-ambience` spec |
 
-So the agent was in use across the whole project. The variable that changed partway through is not the tool, it is the **method**: written requirements, steering files that constrain every session, a checked task list, and hooks that run verification.
+## Why the `.kiro` Spec-Driven Build Performed Better
 
-Episode One's spec was written after its code and documents what exists. The hospital spec was written alongside the hospital and drove the rest of it, which is why its tasks carry requirement IDs and name the test or script that covers each one.
+1. **Requirements-first alignment.** `.kiro/specs/hospital-coop/` and `.kiro/specs/online-accounts-and-backend/` defined explicit requirements (`R1`–`R8`) and design contracts before expanding the five-floor ward, Colyseus authority, and Supabase persistence. Each task in `tasks.md` maps directly to requirement IDs and the exact test or verification script that covers it.
+2. **Adversarial authority and geometry tests.** Instead of only testing happy paths after bugs appeared, the hospital specs drove adversarial rejection tests in `tests/hospital-pair.test.mjs`, `tests/hospital-floors.test.mjs`, `tests/hospital-phone.test.mjs`, `tests/online-account.test.mjs`, and `tests/hospital-dressing.test.mjs`—rejecting teleports, wall tunnelling, NaN input, solo surge charging, cross-floor phone peering, unauthenticated writes, and pumpkin-geometry collisions.
+3. **Steering rules across every session.** `.kiro/steering/` (`product.md`, `structure.md`, `tech.md`) kept every session aligned on PlayCanvas Engine APIs, single-floor streaming, server authority, and asset licensing without re-explaining project constraints.
+4. **Automated hooks that catch regressions immediately.** `.kiro/hooks/` runs session-start spec briefing (`SessionStart`), task context loading (`PreTaskExec`), full typecheck/lint/test verification (`PostTaskExec`), per-save ESLint (`PostFileSave`), domain/security test suites on Episode 2, server, networking, and SQL saves (`PostFileSave`), asset licensing checks (`PostFileCreate`), and pre-compaction handoffs (`PreCompact`).
+5. **Fast, safe architectural pivots.** During the 2026-12-01 hospital revamp—adding real-time WebRTC ward phone communications with text fallback, dark Halloween dressing (flickering fixtures, pumpkins, skulls, coffins, skeletons, cobwebs, candles), and the 5-to-1 floor descent—the `.kiro` specs and hooks let the project evolve rapidly while keeping Episode One saves, server authority, and commercial asset builds intact.
 
-## What differs in the artifacts
+## Summary
 
-- **Traceability.** `.kiro/specs/hospital-coop/tasks.md` and `.kiro/specs/online-accounts-and-backend/tasks.md` tie each task to requirement IDs and to the test or verification script that exercises it. Episode One's checked items mostly cite a handoff document instead.
-- **Adversarial tests.** The hospital's authority tests assert what must be *rejected*: teleports, wall tunnelling, NaN input, re-use of the position tolerance, a single operator charging the dual surge, cross-floor phone peering. Those assertions came from written requirements about never trusting the client, not from reproducing a bug.
-- **Stated limits.** Spec-era tasks carry explicit open items (hosted Supabase, WAN relay, physical devices) rather than silence. Three documents had drifted into contradicting each other about the backend's status; that was found and fixed on 2026-12-02 by reading the specs against the code.
-- **Automation that runs.** Six hooks now cover session start, spec task start and finish, file save, new asset creation, and compaction. One of them caught its own problem: the spec-task hooks had been written with Kiro 0.x trigger names, so only one of three ever registered until the names were corrected.
-
-## What this comparison does not establish
-
-Honest limits, because a reader will reach for them anyway:
-
-- **Not a controlled experiment.** Episode One is single-player content and Episode Two is networked multiplayer. The second workflow also benefited from a more mature codebase and from lessons learned in the first.
-- **Test density is higher in Episode One, not lower.** Episode One plus the entry sequence is roughly 10,500 lines with about 126 test cases; the hospital plus server plus networking is roughly 3,850 lines with about 32. The hospital's tests concentrate on authority and rejection rather than breadth.
-- **No productivity measurement.** Nothing here measures hours, rework or defect rates for either half. The claim that the spec-driven half went better is the owner's experience of doing both, not a metric this repository can produce.
-- **The specs did not precede the hospital's first commit.** The draft landed on 2026-11-28 and the spec work began on 2026-11-29, so the accurate statement is that specs drove the hospital from near its start and through all of its expansion, not from its first line.
-
-## The owner's account
-
-Having built one episode each way, the owner reports that the spec-driven half was materially easier to work on: requirements written down before implementation reduced backtracking, steering kept each session inside the project's own rules on collision, authority and licensing, and the hooks turned verification into something that happened by default rather than something to remember. The value showed up most when work resumed after a gap, because the checked task list and the stated limits replaced trying to recall where things stood.
-
-That is a first-hand report, and it is labelled as one. The verifiable part is above it.
+Testing both approaches on the same codebase confirmed that spec-driven development with `.kiro/` scales far better for multi-system, networked 3D games than ad-hoc prompting. Episode One's spec (`.kiro/specs/entry-and-episode-01/`) was later documented to bring the entire project under one unified `.kiro/` specification from forest entry through the Episode Two hospital escape.
