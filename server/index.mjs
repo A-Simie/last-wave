@@ -29,15 +29,8 @@ export class HospitalRoom extends Room {
     revision = 0;
     checkpoint = null;
 
-    onCreate(options) {
-        if (
-            options.code !== undefined &&
-            options.code !== '' &&
-            (typeof options.code !== 'string' || !/^[A-Z0-9]{4,12}$/.test(options.code))
-        )
-            throw new Error('Use a 4–12 character ward code.');
+    onCreate() {
         this.checkpoint = api.publisher(this.roomId);
-        this.setMetadata({ code: options.code ?? '' });
         this.onMessage('move', (client, data) => {
             if (!this.rate(client, 'move', 35)) return;
             if (!this.run.move(client.sessionId, data, Date.now()))
@@ -56,14 +49,20 @@ export class HospitalRoom extends Room {
             this.phoneStates.delete(client.sessionId);
             this.sync();
         });
-        this.onMessage('phone-ice', async (client) => {
-            if (!this.rate(client, 'phone-ice', 1) || !this.run.phoneState(client.sessionId, Date.now()).localAtPhone)
+        this.onMessage('phone-ice', async (client, data) => {
+            const requestId = data?.requestId;
+            if (
+                !this.rate(client, 'phone-ice', 3) ||
+                (requestId !== undefined && (!Number.isSafeInteger(requestId) || requestId < 1)) ||
+                !this.run.phoneState(client.sessionId, Date.now()).localAtPhone
+            )
                 return;
-            try {
-                client.send('phone-ice', await api.ice(this.roomId, client.sessionId));
-            } catch {
-                client.send('phone-ice', { iceServers: [], relayConfigured: false });
-            }
+            const ice = await api.ice(this.roomId, client.sessionId);
+            if (
+                this.run.patients.has(client.sessionId) &&
+                this.run.phoneState(client.sessionId, Date.now()).localAtPhone
+            )
+                client.send('phone-ice', { ...ice, ...(requestId === undefined ? {} : { requestId }) });
         });
         this.onMessage('phone-signal', (client, data) => {
             if (!this.rate(client, 'phone-signal', 40)) return;
@@ -134,6 +133,7 @@ export class HospitalRoom extends Room {
 
     onJoin(client) {
         this.run.join(client.sessionId, Date.now());
+        if (this.run.patients.size === this.maxClients) void this.lock();
         this.phoneStates.delete(client.sessionId);
         this.sync();
         this.persist();
@@ -153,7 +153,7 @@ export class HospitalRoom extends Room {
     persist() {
         this.checkpoint?.publish(++this.revision, {
             version: 1,
-            code: this.metadata?.code ?? '',
+            code: '',
             participants: [...this.run.patients].map(([id, p]) => ({
                 id,
                 ...p,
@@ -166,6 +166,10 @@ export class HospitalRoom extends Room {
         });
     }
     async onDrop(client) {
+        if (this.run.patients.size < this.maxClients) {
+            this.onLeave(client);
+            return;
+        }
         this.run.disconnect(client.sessionId);
         this.persist();
         this.phoneStates.delete(client.sessionId);
@@ -182,6 +186,13 @@ export class HospitalRoom extends Room {
         }
     }
     onLeave(client) {
+        if (!this.run.patients.has(client.sessionId)) return;
+        this.phoneStates.delete(client.sessionId);
+        for (const key of this.limits.keys()) if (key.startsWith(`${client.sessionId}:`)) this.limits.delete(key);
+        if (this.run.patients.size < this.maxClients) {
+            this.run.patients.delete(client.sessionId);
+            return;
+        }
         this.run.disconnect(client.sessionId);
         this.sync();
         void this.disconnect();
@@ -230,7 +241,7 @@ const transport = new WebSocketTransport({
     verifyClient: allowedOrigin ? ({ origin }) => origin === allowedOrigin : undefined
 });
 const server = new Server({ transport, greet: false });
-server.define('hospital', HospitalRoom).filterBy(['code']);
+server.define('hospital', HospitalRoom);
 await server.listen(port, process.env.HOST ?? '0.0.0.0');
 
 // Answer /health here and delegate every other request to Colyseus. Both handlers writing to

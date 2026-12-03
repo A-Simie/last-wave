@@ -1,6 +1,6 @@
 # Cooperative hospital design
 
-Episode One remains in the existing Engine. Blackout hands off to pairing, then `PairedHospitalScene`; the obsolete solo hospital renderer is removed. A persistent player/controller/session owns one disposable floor-world. Stair authorization replaces that world under a short black transition and relocates the player to the correct wing.
+Episode One remains in the existing Engine. Entering the blackout lobby starts a cancellable public search in `HospitalNetworkPanel`. `HospitalSession` waits for an authoritative two-player snapshot before `Game` constructs `PairedHospitalScene`. A persistent player/controller/session owns one disposable floor-world. Stair authorization replaces that world under a short black transition and relocates the player to the correct wing.
 
 `hospitalFloors.ts` defines five department themes and role-specific codes. `pairLayout.ts` owns room geometry, capsule clearance and station anchors shared by rendering and authority. `hospitalFloorEvidence.ts` gives each floor unique journal IDs. `HospitalRun` owns patient floor, stage flags and optional exploration history. Completed floors imply guaranteed evidence; snapshots retain optional discoveries explicitly.
 

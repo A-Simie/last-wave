@@ -40,3 +40,7 @@ Tracks the cooperative five-floor hospital spec, implementation, and verificatio
     - Requirements: R2, R3, R5. Kept authoritative zero-based stage indexes/checkpoint contracts stable while reversing player-facing floor numbers, transitions, hints, maps and signage. The server's existing final-stage reunion/surge gate now displays on physical floor1.
 - [ ] 19. Repeat authenticated two-client browser acceptance for the floor 5 to ground-floor 1 route.
     - Requirements: R2, R3, R5, R8. The production walkthrough runner reports physical floor numbers and descents. It must be supplied with a configured test account; browser acceptance was not run for the direction correction.
+- [x] 20. Start public matchmaking when the Episode Two lobby opens and enter the ward when both players are present.
+    - Requirements: R1, R2. Muted Chrome passed automatic search, waiting, cancellation and reopen. Live clients confirmed the same room, separate wings and preserved roles and clues on reconnect.
+- [x] 21. Fix the ward phone's voice startup and verify local media and live room signaling.
+    - Requirements: R3, R4. Two muted Chrome tabs received bidirectional native RTP through the live Colyseus room after staggered microphone consent. The phone runner also covered both consent orders, text and track cleanup. WAN TURN remains open under task 10. [Verification details](../../../docs/TASKS.md#episode-two-public-matchmaking-and-ward-voice-2026-12-03)

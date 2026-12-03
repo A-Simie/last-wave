@@ -18,7 +18,7 @@ const peerRole=(role)=>role==='017'?'018':'017';
 const broadcastState=()=>roles.forEach(role=>phones[role].receive('phone-state',{available:true,localAtPhone:active[role],partnerAtPhone:active[peerRole(role)],role,shareable:role==='017'?['load-chart']:['transfer-strip'],received:received[role]}));
 function send(role,type,data){log.push({from:role,type,data});setTimeout(()=>{
 if(type==='phone-use'){active[role]=data.open;broadcastState();}
-else if(type==='phone-ice')phones[role].receive('phone-ice',{iceServers:[],relayConfigured:false});
+else if(type==='phone-ice')phones[role].receive('phone-ice',{requestId:data.requestId,iceServers:[],relayConfigured:false});
 else if(type==='phone-signal'&&active[role]&&active[peerRole(role)])phones[peerRole(role)].receive('phone-signal',{from:role,signal:data});
 else if(type==='phone-text'&&active[role]&&active[peerRole(role)])roles.forEach(r=>phones[r].receive('phone-text',{from:role,text:data}));
 else if(type==='phone-share'&&active[role]&&active[peerRole(role)]){const other=peerRole(role);received[other].push(data);roles.forEach(r=>phones[r].receive('phone-text',{from:role,text:data==='load-chart'?'Shared load chart: isolate the ward lamps.':'Shared transfer strip: compare the authorization marks.'}));broadcastState();}
@@ -27,7 +27,8 @@ roles.forEach(role=>{phones[role]=new HospitalPhone((type,data)=>send(role,type,
 const wait=async(condition)=>{const started=performance.now();while(!condition()){if(performance.now()-started>10000)throw new Error('Harness presence timeout');await new Promise(r=>setTimeout(r,20));}};
 let saved=[];
 const snapshotNative=()=>{saved=roles.map(role=>({role,peer:phones[role].peer,tracks:[...(phones[role].stream?.getTracks()??[]),...(phones[role].remoteAudio.srcObject?.getTracks()??[])]}));};
-document.querySelector('#start').onclick=async()=>{try{roles.forEach(r=>phones[r].open());await wait(()=>roles.every(r=>phones[r].state.localAtPhone&&phones[r].state.partnerAtPhone));window.beforeConsent=roles.map(r=>phones[r].state.microphoneActive);await Promise.all(roles.map(r=>phones[r].enableVoice()));}catch(error){window.harnessError=error.message;}};
+let nextFirst='018';
+document.querySelector('#start').onclick=async()=>{try{roles.forEach(r=>phones[r].open());await wait(()=>roles.every(r=>phones[r].state.localAtPhone&&phones[r].state.partnerAtPhone));window.beforeConsent=roles.map(r=>phones[r].state.microphoneActive);const first=nextFirst;nextFirst=peerRole(first);await phones[first].enableVoice();await wait(()=>phones[first].state.status.includes('Waiting for your partner to enable voice'));await phones[nextFirst].enableVoice();}catch(error){window.harnessError=error.message;}};
 window.phoneHarness={phones,log,contexts,snapshotNative,hangup:()=>phones['017'].hangup(),destroy:()=>roles.forEach(r=>phones[r].destroy()),metrics:async()=>Promise.all(roles.map(async role=>{const p=phones[role],stats=p.peer?await p.peer.getStats():new Map();return {role,phase:p.state.phase,status:p.state.status,microphone:p.stream?.getTracks().map(t=>({kind:t.kind,state:t.readyState,enabled:t.enabled}))??[],remote:p.remoteAudio.srcObject?.getTracks().map(t=>({kind:t.kind,state:t.readyState}))??[],connection:p.peer?.connectionState??null,inbound:[...stats.values()].filter(s=>s.type==='inbound-rtp'&&s.kind==='audio').map(s=>({packetsReceived:s.packetsReceived,bytesReceived:s.bytesReceived})),messages:p.state.messages,received:p.state.received};})),cleanup:()=>({phones:roles.map(r=>({role:r,opened:phones[r].state.opened,active:phones[r].state.microphoneActive,sourceCleared:phones[r].remoteAudio.srcObject===null})),saved:saved.map(s=>({role:s.role,peerState:s.peer?.connectionState,tracks:s.tracks.map(t=>t.readyState)})),contexts:contexts.map(c=>c.state)})};
 </script></html>`;
 await writeFile(path.join(output, 'harness.html'), harness);
@@ -48,8 +49,13 @@ const request = (method, params = {}) =>
         requests.set(id, { resolve, reject, timeout });
         socket.send(JSON.stringify({ id, method, params }));
     });
-const evaluate = async (expression) => {
-    const result = await request('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+const evaluate = async (expression, userGesture = false) => {
+    const result = await request('Runtime.evaluate', {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+        userGesture
+    });
     if (result.exceptionDetails)
         throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value;
@@ -61,13 +67,7 @@ const wait = async (expression, timeout = 45000) => {
         await delay(100);
     }
 };
-const clickStart = async () => {
-    const point = await evaluate(
-        "(()=>{const r=document.querySelector('#start').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()"
-    );
-    for (const type of ['mousePressed', 'mouseReleased'])
-        await request('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, button: 'left', clickCount: 1 });
-};
+const clickStart = () => evaluate("document.querySelector('#start').click()", true);
 const screenshot = async (name) => {
     const shot = await request('Page.captureScreenshot', { format: 'png' });
     await writeFile(path.join(output, `${name}.png`), Buffer.from(shot.data, 'base64'));
@@ -204,6 +204,7 @@ try {
                     {
                         error: String(error),
                         issues,
+                        harnessError: await evaluate('window.harnessError'),
                         metrics: await evaluate('window.phoneHarness ? phoneHarness.metrics() : null')
                     },
                     null,

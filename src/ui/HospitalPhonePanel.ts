@@ -72,7 +72,7 @@ export class HospitalPhonePanel {
     private update(state: HospitalPhoneState) {
         this.root.querySelector('[data-phone-status]')!.textContent = state.status;
         this.root.querySelector('[data-phone-presence]')!.textContent = state.partnerAtPhone
-            ? 'Two receivers active · your partner is listening.'
+            ? 'Your partner has picked up their receiver.'
             : 'Other receiver: unattended.';
         const voice = this.root.querySelector<HTMLButtonElement>('[data-phone-voice]')!;
         voice.disabled = !state.localAtPhone || state.microphoneActive || state.phase === 'permission';
@@ -93,7 +93,7 @@ export class HospitalPhonePanel {
             ? 'Game sound is muted. Enable sound in the shared HUD to hear or transmit voice.'
             : state.relayConfigured
               ? 'Relay available for calls across different networks.'
-              : 'If voice does not connect, use the text receiver. Voice across different networks needs the hosted relay.';
+              : '';
         this.input.disabled = !state.localAtPhone || !state.partnerAtPhone;
         this.root.querySelector<HTMLButtonElement>('[data-phone-send]')!.disabled = this.input.disabled;
         this.root.querySelector<HTMLButtonElement>('[data-share-load]')!.disabled =

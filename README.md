@@ -114,9 +114,9 @@ pnpm run server   # Colyseus hospital room on port 2567
 pnpm run dev      # game on port 5173
 ```
 
-Then open <http://localhost:5173> in **two browser windows**, play or skip to Episode Two in each, and choose **Find my partner**. Either enter the same 4–12 character ward code in both windows, or leave it blank in both to use public matchmaking. One window becomes patient 017 in the left wing and the other 018 in the right, on floor 5.
+Open <http://localhost:5173> in **two browser windows** and enter Episode Two in each. Each lobby automatically searches the public pool. The ward opens once both players are matched, with patient 017 in the left wing and patient 018 in the right wing on floor 5.
 
-The two of you hold different halves of every clue, so progress needs the ward phones: walk to your floor's phone, and when both players are at their phones the panel allows voice, text and evidence sharing. Voice needs a secure context, which `localhost` satisfies; if a microphone is unavailable the panel stays in text mode. Descend together through floors 4, 3 and 2 to ground floor 1, reunite, hold the dual circuit for six seconds and escape.
+The two of you hold different halves of each clue. After finding the wristband and file, both players must pick up a wall phone on their current floor. Each player selects **Enable live voice** and allows browser microphone access. Voice requires HTTPS or localhost. Text and evidence sharing work without microphone access. Descend through floors 4, 3 and 2 to ground floor 1, reunite, hold the dual circuit for six seconds and escape.
 
 The client dials `ws://<page hostname>:2567` by default. Set `VITE_MULTIPLAYER_URL` at build time to point elsewhere, and use `wss://` for any hosted deployment.
 
@@ -129,7 +129,7 @@ Copy `.env.example` to `.env` and fill in what you need. Every value is optional
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | browser | Supabase Auth sign-in and owner-scoped cloud checkpoints. Publishable/anon key only; a service-role key must never appear here |
 | `VITE_MULTIPLAYER_URL` | browser, build time | Room server address when it is not the page host on 2567 |
 | `PORT`, `HOST`, `ALLOWED_ORIGIN` | room server | Listen address and an exact allowed origin |
-| `WARD_API_URL`, `WARD_API_KEY`, `STUN_URLS` | room server | Optional backend bridge for room snapshots and ICE/TURN credentials |
+| `WARD_API_URL`, `WARD_API_KEY`, `STUN_URLS` | room server | Optional backend bridge for room snapshots and TURN credentials, with STUN for direct ICE fallback |
 
 With Supabase configured, apply `supabase/migrations/202612010001_player_checkpoints.sql` to the project first; it creates the checkpoint table, its row-level security policy and the two owner-scoped functions. Without it, sign-in works and cloud saves fail back to the local checkpoint.
 

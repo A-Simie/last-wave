@@ -33,6 +33,13 @@ __pycache__/
 .env.*
 !.env.example
 
+# Local tooling state
+/Microsoft/
+/.vercel/
+/supabase/.branches/
+/supabase/.temp/
+/.claude/settings.local.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -8,7 +8,7 @@
 | Login surface | `src/entry/ForestLogin.ts`, `src/entry/ForestAuthentication.ts` | Projected HTML form on the forest sign; dev-only local preview lives here |
 | Save orchestration | `src/core/Game.ts` | Local-first ordering, live-room refusal, player-facing wording |
 | Episode slots | `src/systems/SaveSystem.ts`, `src/episodes/episode-02/HospitalState.ts` | `last-wave.checkpoint` v5, `last-wave.episode2.checkpoint` v1 |
-| Room client | `src/networking/HospitalSession.ts` | Ward-code matchmaking, movement batching, typed fan-out |
+| Room client | `src/networking/HospitalSession.ts` | Public matchmaking, movement batching, typed fan-out |
 | Phone client | `src/networking/HospitalPhone.ts` | Consent, peer lifecycle, text/evidence, teardown |
 | Room authority | `server/HospitalRun.ts` | Floors, evidence, movement validation, surge, escape |
 | Transport and messages | `server/index.mjs` | Room definition, rate limits, signalling validation, persistence hook |
@@ -25,11 +25,11 @@ Sessions live in `sessionStorage`, which means sign-in does not survive closing 
 
 ## Room protocol
 
-`HospitalSession.connect(code, reconnectOnly)` joins or creates `hospital` by code, stores a reconnection token under `last-wave.ward-reconnection`, and exposes assignable callbacks rather than an event emitter, so `PairedHospitalScene` wires exactly the signals it needs.
+Opening the Episode Two lobby calls `HospitalSession.connect()`. Colyseus fills a public two-seat hospital room. A first `ward` snapshot confirms the socket and a snapshot with both players online releases a new lobby into the scene. Waiting seats are released on cancellation or disconnect. Matched rooms remain locked to their two patients, and `last-wave.ward-reconnection` holds the tab's recovery token. Resuming a matched run requires a fresh snapshot and restores the existing role and floor. Supabase sign-in gates the game client, and Colyseus matches live connections.
 
-State synchronisation is hand-rolled JSON over two messages, `ward` and `phone-state`, not `@colyseus/schema`: `HospitalRun.view(role)` builds a per-client projection that copies arrays and withholds the partner position until both players are gated on the ground floor, and `phone-state` is sent only when its serialisation changes. Client-side shape checks guard every inbound payload.
+State synchronisation uses JSON over `ward` and `phone-state`. `HospitalRun.view` builds a per-client projection and withholds the partner position until both players are gated on the ground floor. The room sends `phone-state` when its serialisation changes. The client checks ward snapshot fields and phone payloads before use.
 
-Inbound message names and their per-second limits: `move` 35, `action` 5, `phone-use` 5, `phone-ice` 1, `phone-signal` 40, `phone-text` 3 with a 400-character cap, `explore` 3 with a 32-character id cap, `phone-share` 2 restricted to `load-chart` and `transfer-strip`, `radio` 1 restricted to four keys. Outbound: `correction`, `reply`, `explored`, `radio`, `ward`, `phone-state`, `phone-ice`, `phone-signal`, `phone-text`.
+Inbound messages are limited per second. `move` allows 35, `action` 5, `phone-use` 5, `phone-ice` 3, `phone-signal` 40, `phone-text` 3 with a 400-character cap, `explore` 3 with a 32-character ID cap, `phone-share` 2 for `load-chart` and `transfer-strip`, and `radio` 1 for four predefined responses. Outbound messages include `correction`, `reply`, `explored`, `radio`, `ward`, `phone-state`, `phone-ice`, `phone-signal` and `phone-text`.
 
 Movement authority lives in `HospitalRun.move`, which shares `pairClearSegment` and `insidePairFloor` from `src/episodes/episode-02/pairLayout.ts` with the client geometry, so collision is one definition rather than two. Client interaction radii of 2.6 m and 2.4 m sit inside the server's 2.7 m gate, so a legitimate client action is never corrected by rounding.
 
@@ -37,7 +37,7 @@ Movement authority lives in `HospitalRun.move`, which shares `pairClearSegment` 
 
 `HospitalPhone` receives a send callback wired to `HospitalSession.sendPhone`, so signalling is relayed by the room. Authority is server-side: `usePhone` gates presence on evidence, freshness, distance and a clear segment, and `phonePeer` additionally requires the same floor, so a cross-floor pairing attempt returns null and every dependent message aborts. The client adds its own `readPhoneSignal` validation and restricts the offer role, so neither end trusts the other's payloads.
 
-Text mode engages as soon as a partner is present, independent of microphone state. ICE servers come from the room; when the bridge is unconfigured the empty list only changes failure wording, it does not block text.
+Text mode engages as soon as both receivers are active. Once microphone access is granted, the client requests ICE once with a request ID that the room echoes. Each client ignores stale ICE replies, announces readiness once capture and ICE are ready, and can acknowledge the other client's first readiness message. Patient 017 creates the offer once both sides are ready. An eight-second ICE deadline covers the room response and the 30-second negotiation deadline starts after both sides are ready. The room uses the private relay bridge when available and otherwise returns configured STUN or host-only ICE.
 
 ## Boundaries
 

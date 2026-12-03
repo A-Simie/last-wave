@@ -2,7 +2,7 @@
 
 ## R1 - Continuous story
 
-When either player completes Episode One's blackout, the game shall offer the cooperative hospital lobby and construct only the intercom hospital. Both players shall retain the same preceding story. Legacy local saves shall remain compatible and preserved.
+When a player enters Episode Two after the blackout, the lobby shall automatically match them with a second live player in the public pool. The lobby shall show search progress, allow cancellation and offer a retry on failure. The game shall open the hospital when both players have joined the same room. Both players shall retain the same preceding story. Legacy local saves shall remain compatible and preserved.
 
 ## R2 - Separate exploration
 
@@ -14,7 +14,7 @@ Players shall discover initial evidence locally, then use physical ward phones t
 
 ## R4 - Communication
 
-Phones shall introduce communication through crackling audio, support microphone voice plus text fallback, and stop media/signaling when phone use ends or focus is lost. Microphone denial shall leave text usable. Public voice across restricted networks shall support server-issued TURN credentials without embedding secrets in browser code.
+Phones shall introduce communication through crackling audio, support microphone voice plus text fallback, and stop media/signaling when phone use ends or focus is lost. The receiver shall distinguish waiting for the other phone, waiting for microphone consent, connecting voice and connected voice. Microphone denial or failed voice setup shall leave text usable. Public voice across restricted networks shall support server-issued TURN credentials without embedding secrets in browser code.
 
 ## R5 - Reunion and escape
 

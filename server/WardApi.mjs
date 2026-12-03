@@ -30,7 +30,15 @@ export class WardApi {
     }
 
     async ice(roomId, patientId) {
-        if (this.url) return this.request('/internal/voice/ice', { roomId, patientId });
+        if (this.url) {
+            try {
+                const ice = await this.request('/internal/voice/ice', { roomId, patientId });
+                if (Array.isArray(ice?.iceServers) && ice.iceServers.length && typeof ice.relayConfigured === 'boolean')
+                    return ice;
+            } catch {
+                console.warn('Ward relay credentials unavailable. Falling back to direct WebRTC.');
+            }
+        }
         return { iceServers: this.stun.length ? [{ urls: this.stun }] : [], expiresAt: null, relayConfigured: false };
     }
 

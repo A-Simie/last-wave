@@ -8,10 +8,14 @@ import type { WardAction } from '../episodes/episode-02/pairLayout';
 import type { PhoneMessageType } from './HospitalPhone';
 
 export type WardView = ReturnType<HospitalRun['view']>;
+const RECONNECTION_KEY = 'last-wave.ward-reconnection';
+
 export class HospitalSession {
     private room: Room | null = null;
     private disposed = false;
-    private generation = 0;
+    private attempt: AbortController | null = null;
+    private socketReady = false;
+    private token: string | null = null;
     private movementTrail: [number, number, number][] = [];
     private lastMovement: { position: [number, number, number]; heading: number; active: boolean } | null = null;
     private lastMoveAt = 0;
@@ -24,82 +28,141 @@ export class HospitalSession {
     onPhone: ((type: string, data: unknown) => void) | null = null;
     status = 'Not connected';
 
-    async connect(code = '', reconnectOnly = false) {
-        const generation = ++this.generation;
+    get connected() {
+        return this.socketReady && !!this.room?.connection.isOpen;
+    }
+
+    get connecting() {
+        return this.attempt !== null;
+    }
+
+    async connect(reconnectOnly = false) {
+        if (this.disposed || this.connected || this.attempt) return;
+        const attempt = new AbortController();
+        const { signal } = attempt;
+        this.attempt = attempt;
+        const previous = this.room;
+        this.room = null;
+        previous?.connection.close();
+        this.socketReady = false;
         this.movementTrail = [];
         this.lastMovement = null;
         const endpoint =
             import.meta.env.VITE_MULTIPLAYER_URL ||
             `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:2567`;
         const client = new Client(endpoint);
-        this.status = 'Finding another survivor…';
-        this.onChange?.();
-        let room: Room;
-        let token: string | null = null;
         try {
-            token = sessionStorage.getItem('last-wave.ward-reconnection');
+            this.token ??= sessionStorage.getItem(RECONNECTION_KEY);
         } catch {
             /* Storage is optional. */
         }
+        this.status = this.token ? 'Rejoining your ward…' : 'Finding another survivor…';
+        this.onChange?.();
         try {
-            if (token) {
+            let room: Room | undefined;
+            if (this.token) {
                 try {
-                    room = await client.reconnect(token);
+                    room = await client.reconnect(this.token);
                 } catch {
                     if (reconnectOnly)
-                        throw new Error(
-                            'The live ward expired. Reload to begin a new investigation. Your local checkpoint is unchanged.'
-                        );
-                    room = await client.joinOrCreate('hospital', { code });
+                        throw new Error('Could not rejoin your ward. Try again or reload to find another survivor.');
+                    if (signal.aborted) return;
+                    this.status = 'Finding another survivor…';
+                    this.onChange?.();
                 }
-            } else {
-                if (reconnectOnly)
-                    throw new Error('No reconnection token is available. Reload to begin a new investigation.');
-                room = await client.joinOrCreate('hospital', { code });
             }
-            if (this.disposed || generation !== this.generation) {
+            const resumed = !!room;
+            if (!room) {
+                if (reconnectOnly) throw new Error('No live ward to rejoin. Reload to find another survivor.');
+                try {
+                    room = await client.joinOrCreate('hospital');
+                } catch {
+                    throw new Error('Could not reach the ward. Check your connection and try again.');
+                }
+            }
+            if (signal.aborted) {
                 void room.leave();
                 return;
             }
             this.room = room;
             room.reconnection.enabled = false;
-            try {
-                sessionStorage.setItem('last-wave.ward-reconnection', room.reconnectionToken);
-            } catch {
-                /* Storage is optional. */
-            }
-            let incompatible = false;
-            const protocolMessage =
-                'The hospital server is running an older version. Restart pnpm server, then reconnect.';
+            await this.waitForWard(room, resumed, signal);
+        } catch (error) {
+            if (signal.aborted) return;
+            const failedRoom = this.room;
+            this.room = null;
+            this.socketReady = false;
+            void failedRoom?.leave();
+            this.status = error instanceof Error ? error.message : 'The ward is unavailable.';
+            throw error;
+        } finally {
+            if (this.attempt === attempt) this.attempt = null;
+            this.onChange?.();
+        }
+    }
+
+    private waitForWard(room: Room, resumed: boolean, signal: AbortSignal) {
+        return new Promise<void>((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('The ward did not respond. Try again.')), 15000);
+            const cancelled = () => finish();
+            const finish = (error?: Error) => {
+                clearTimeout(timeout);
+                signal.removeEventListener('abort', cancelled);
+                if (error) reject(error);
+                else resolve();
+            };
+            signal.addEventListener('abort', cancelled, { once: true });
             room.onMessage<WardView>('ward', (view) => {
+                if (this.room !== room) return;
                 if (
-                    !Number.isInteger(view.floorCount) ||
+                    !Number.isInteger(view?.floorCount) ||
                     view.floorCount < 1 ||
                     view.floorCount > FLOOR_COUNT ||
                     !Number.isInteger(view.self?.floor) ||
                     view.self.floor < 0 ||
                     view.self.floor >= view.floorCount ||
-                    !Array.isArray(view.self.explored)
+                    !Array.isArray(view.self.explored) ||
+                    typeof view.partnerOnline !== 'boolean'
                 ) {
-                    incompatible = true;
-                    this.status = protocolMessage;
-                    this.closePhone();
-                    this.onChange?.();
+                    finish(new Error('The ward sent incompatible data. Reload the game and try again.'));
                     return;
                 }
-                if (this.view && this.view.self.floor !== view.self.floor) {
+                clearTimeout(timeout);
+                if (this.view?.self.floor !== view.self.floor) {
                     this.movementTrail = [];
                     this.lastMovement = null;
                 }
+                this.socketReady = true;
                 this.view = view;
-                this.status = view.partnerOnline ? 'Another heartbeat detected' : 'Your partner has not arrived';
+                if (resumed || view.partnerOnline) {
+                    if (this.token !== room.reconnectionToken) {
+                        this.token = room.reconnectionToken;
+                        try {
+                            sessionStorage.setItem(RECONNECTION_KEY, this.token);
+                        } catch {
+                            /* Storage is optional. */
+                        }
+                    }
+                    finish();
+                }
+                this.status = view.partnerOnline
+                    ? 'Connected to another survivor.'
+                    : this.token === room.reconnectionToken
+                      ? 'Your partner is offline.'
+                      : 'Waiting for another survivor…';
                 this.onChange?.();
             });
-            room.onDrop(() => {
+            const disconnected = () => {
+                if (this.room !== room) return;
+                this.socketReady = false;
                 this.closePhone();
                 this.status = 'Connection interrupted. Reconnect within two minutes.';
+                finish(new Error('Connection interrupted. Try again.'));
                 this.onChange?.();
-            });
+            };
+            room.onDrop(disconnected);
+            room.onLeave(disconnected);
+            room.onError(disconnected);
             room.onMessage<{ action: WardAction; text: string }>('reply', ({ action, text }) =>
                 this.onReply?.(action, text)
             );
@@ -115,42 +178,10 @@ export class HospitalSession {
                 this.onExploration?.(data.floor, data.id)
             );
             for (const type of ['phone-state', 'phone-ice', 'phone-signal', 'phone-text'])
-                room.onMessage(type, (data: unknown) => this.onPhone?.(type, data));
-            room.onLeave(() => {
-                this.closePhone();
-                this.status = 'Connection lost. Reconnect within two minutes to retain your investigation.';
-                this.onChange?.();
-            });
-            room.onError(() => {
-                this.closePhone();
-                this.status = 'Ward connection interrupted. Use Reconnect.';
-                this.onChange?.();
-            });
-            await new Promise<void>((resolve, reject) => {
-                if (incompatible) {
-                    reject(new Error(protocolMessage));
-                    return;
-                }
-                if (this.view && !reconnectOnly) {
-                    resolve();
-                    return;
-                }
-                const timeout = setTimeout(
-                    () => reject(new Error('The ward did not respond. Try reconnecting.')),
-                    15000
-                );
-                const cancel = room.onMessage<WardView>('ward', () => {
-                    clearTimeout(timeout);
-                    cancel();
-                    if (incompatible) reject(new Error(protocolMessage));
-                    else resolve();
+                room.onMessage(type, (data: unknown) => {
+                    if (this.room === room) this.onPhone?.(type, data);
                 });
-            });
-        } catch (error) {
-            this.status = error instanceof Error ? error.message : 'The ward is unavailable.';
-            this.onChange?.();
-            throw error;
-        }
+        });
     }
 
     move(position: readonly [number, number, number], heading: number, active: boolean) {
@@ -201,18 +232,17 @@ export class HospitalSession {
         });
     }
     async reconnect() {
-        if (this.room) this.room.reconnection.enabled = false;
-        this.room?.connection.close();
-        this.room = null;
-        await this.connect('', true);
+        await this.connect(true);
     }
     destroy() {
         this.disposed = true;
         this.movementTrail = [];
         this.lastMovement = null;
-        this.generation++;
-        void this.room?.leave();
+        this.attempt?.abort();
+        const room = this.room;
         this.room = null;
+        this.socketReady = false;
+        void room?.leave();
         this.onChange = null;
         this.onReply = null;
         this.onExploration = null;

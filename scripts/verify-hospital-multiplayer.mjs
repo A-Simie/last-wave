@@ -12,8 +12,8 @@ import {
 } from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
 
-const client = new Client(process.env.WARD_URL ?? 'ws://127.0.0.1:2567');
-const code = `T${Date.now().toString(36).toUpperCase()}`;
+const wardUrl = process.env.WARD_URL ?? 'ws://127.0.0.1:2567';
+const client = new Client(wardUrl);
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const wait = async (condition, label, timeout = 15000) => {
     const start = Date.now();
@@ -109,8 +109,16 @@ const act = async (p, action, value) => {
 };
 
 try {
-    peers.push(attach(await client.joinOrCreate('hospital', { code })));
-    peers.push(attach(await client.joinOrCreate('hospital', { code })));
+    const cancelled = attach(await client.joinOrCreate('hospital'));
+    await wait(() => cancelled.view, 'waiting seat');
+    assert.equal(cancelled.view.partnerOnline, false);
+    await cancelled.room.leave();
+    const waiting = attach(await client.joinOrCreate('hospital'));
+    peers.push(waiting);
+    await wait(() => waiting.view, 'replacement waiting seat');
+    assert.equal(waiting.view.partnerOnline, false);
+    assert.equal(waiting.view.self.role, '017');
+    peers.push(attach(await new Client(wardUrl).joinOrCreate('hospital')));
     await wait(() => peers.every((p) => p.view?.partnerOnline), 'paired state');
     assert.equal(peers[0].room.roomId, peers[1].room.roomId);
     assert.notEqual(peers[0].view.self.role, peers[1].view.self.role);
@@ -123,6 +131,14 @@ try {
     const token = p.room.reconnectionToken;
     p.room.connection.close();
     await wait(() => !peers[1].view.partnerOnline, 'disconnect propagated');
+    const otherSearch = attach(await new Client(wardUrl).joinOrCreate('hospital'));
+    try {
+        await wait(() => otherSearch.view, 'other search waiting');
+        assert.notEqual(otherSearch.room.roomId, peers[1].room.roomId);
+        assert.equal(otherSearch.view.partnerOnline, false);
+    } finally {
+        await otherSearch.room.leave();
+    }
     await delay(200);
     attach(await client.reconnect(token), p);
     await wait(() => peers[1].view.partnerOnline && p.view.self.band, 'reconnection retains evidence');
@@ -153,8 +169,10 @@ try {
             () => peers.every((peer) => peer.phone?.localAtPhone && peer.phone?.partnerAtPhone),
             'both receivers'
         );
-        peers[0].room.send('phone-ice', {});
-        await wait(() => !!peers[0].ice, 'authenticated ICE response');
+        const requestId = (peers[0].lastIceRequest ?? 0) + 1;
+        peers[0].lastIceRequest = requestId;
+        peers[0].room.send('phone-ice', { requestId });
+        await wait(() => peers[0].ice?.requestId === requestId, 'correlated ICE response');
         const received = peers[1].signals?.length ?? 0;
         peers[0].room.send('phone-signal', { type: 'ready', ready: true });
         await wait(() => (peers[1].signals?.length ?? 0) > received, 'authorized signaling');

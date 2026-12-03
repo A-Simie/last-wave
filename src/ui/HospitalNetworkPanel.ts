@@ -3,15 +3,17 @@ import type { HospitalSession } from '../networking/HospitalSession';
 export class HospitalNetworkPanel {
     private readonly root = document.createElement('dialog');
     private readonly events = new AbortController();
-    private busy = false;
-    constructor(connect: (code: string) => Promise<void>, close: () => void) {
+    private readonly connect: (signal: AbortSignal) => Promise<void>;
+    private readonly retry: HTMLButtonElement;
+    private search: AbortController | null = null;
+    constructor(connect: (signal: AbortSignal) => Promise<void>, close: () => void) {
+        this.connect = connect;
         this.root.className = 'network-panel';
         this.root.setAttribute('aria-labelledby', 'network-title');
-        this.root.innerHTML = `<div class="modal-heading"><p class="eyebrow">Episode 02 · Two strangers</p><button type="button" data-close>Close</button></div>
+        this.root.innerHTML = `<div class="modal-heading"><p class="eyebrow">Episode 02 · Two strangers</p><button type="button" data-close>Back</button></div>
             <h2 id="network-title">A second heartbeat.</h2><p>You both survive the wave and wake on floor five, in separate wings. Search each floor, exchange the clues your partner needs, and unlock your own stair access downward. On the ground floor you finally meet, and the last circuit door needs both of you at once.</p>
-            <p>Invent a ward code, share it with the person you want to play with, and you both type it here on your own device. Leave it blank to be matched with another survivor. This is the hospital chapter. Your Episode 1 checkpoint stays available.</p>
-            <form><label for="ward-code">Private ward code (optional)</label><input id="ward-code" name="code" autocomplete="off" maxlength="12" pattern="[A-Za-z0-9]{4,12}" placeholder="e.g. LANTERN" /><button type="submit">Find my partner</button></form>
-            <p data-network-status role="status" aria-live="polite"></p><p class="modal-footnote">Headphones recommended. Wall phones carry live voice, text and clues once you restore their circuit. A live run survives a connection break for two minutes.</p>`;
+            <p data-network-status role="status" aria-live="polite"></p><button type="button" data-retry hidden>Try again</button>
+            <p class="modal-footnote">When you both reach a wall phone, pick up and select Enable live voice, or use the text receiver. A live run survives a connection break for two minutes.</p>`;
         const opts = { signal: this.events.signal };
         this.root.querySelector('[data-close]')!.addEventListener('click', close, opts);
         this.root.addEventListener(
@@ -22,42 +24,44 @@ export class HospitalNetworkPanel {
             },
             opts
         );
-        this.root.querySelector('form')!.addEventListener(
-            'submit',
-            (e) => {
-                e.preventDefault();
-                if (this.busy) return;
-                const code = this.root.querySelector<HTMLInputElement>('input')!.value.trim().toUpperCase();
-                this.busy = true;
-                this.feedback('Finding a ward…');
-                this.root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = true;
-                void connect(code)
-                    .catch((error: unknown) =>
-                        this.feedback(
-                            error instanceof Error
-                                ? error.message
-                                : 'Could not reach the hospital server. Check the connection and try again.'
-                        )
-                    )
-                    .finally(() => {
-                        this.busy = false;
-                        this.root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = false;
-                    });
-            },
-            opts
-        );
+        this.retry = this.root.querySelector<HTMLButtonElement>('[data-retry]')!;
+        this.retry.addEventListener('click', () => void this.findPartner(), opts);
         document.body.append(this.root);
     }
+
+    private async findPartner() {
+        if (this.search) return;
+        const search = new AbortController();
+        this.search = search;
+        this.retry.hidden = true;
+        this.feedback('Finding another survivor…');
+        try {
+            await this.connect(search.signal);
+        } catch (error) {
+            if (search.signal.aborted) return;
+            this.feedback(error instanceof Error ? error.message : 'Could not reach the ward. Try again.');
+            this.retry.hidden = false;
+        } finally {
+            if (this.search === search) this.search = null;
+        }
+    }
+
     render(open: boolean) {
-        if (open && !this.root.open) this.root.showModal();
-        else if (!open) this.root.close();
+        if (open && !this.root.open) {
+            this.root.showModal();
+            void this.findPartner();
+        } else if (!open) {
+            this.search?.abort();
+            this.search = null;
+            this.root.close();
+        }
     }
     feedback(text: string) {
         this.root.querySelector('[data-network-status]')!.textContent = text;
     }
     destroy() {
         this.events.abort();
-        this.root.close();
+        this.render(false);
         this.root.remove();
     }
 }
@@ -99,8 +103,11 @@ export class HospitalRadio {
               ? `Contact latched · ${Math.floor(view.surge)} / 6 seconds · Stay at your machine`
               : session.status;
         this.root.querySelectorAll<HTMLButtonElement>('[data-radio]').forEach((b) => {
-            b.disabled = !view?.revealed || !view.partnerOnline;
+            b.disabled = !session.connected || !view?.revealed || !view.partnerOnline;
         });
+        const reconnect = this.root.querySelector<HTMLButtonElement>('[data-reconnect]')!;
+        reconnect.hidden = session.connected;
+        reconnect.disabled = session.connecting;
     }
     destroy() {
         this.events.abort();

@@ -105,6 +105,10 @@ test('opening the receiver does not request a microphone; late permission after 
     try {
         pickup(context.phone);
         assert.equal(calls, 0);
+        assert.equal(
+            context.sent.some(({ type }) => type === 'phone-ice'),
+            false
+        );
         const enabling = context.phone.enableVoice();
         assert.equal(calls, 1);
         context.phone.hangup();
@@ -131,7 +135,9 @@ test('explicit consent and ICE readiness precede signaling; focus loss closes pe
             context.sent.some(({ type, data }) => type === 'phone-signal' && data.type === 'ready' && data.ready),
             false
         );
-        context.phone.receive('phone-ice', { iceServers: [], relayConfigured: false });
+        const requests = context.sent.filter(({ type }) => type === 'phone-ice');
+        assert.equal(requests.length, 1);
+        context.phone.receive('phone-ice', { ...requests[0].data, iceServers: [], relayConfigured: false });
         context.phone.receive('phone-signal', { from: '018', signal: { type: 'ready', ready: true } });
         await settle();
         assert.equal(Peer.instances.length, 1);
@@ -188,4 +194,50 @@ test('malformed signaling cannot reach the peer connection', () => {
     assert.equal(readPhoneSignal({ type: 'offer', sdp: { type: 'offer', sdp: 'x'.repeat(32769) } }), null);
     assert.equal(readPhoneSignal({ type: 'ice', candidate: { candidate: 123 } }), null);
     assert.deepEqual(readPhoneSignal({ type: 'ready', ready: false }), { type: 'ready', ready: false });
+});
+
+test('early peer consent survives microphone activation and stale ICE cannot start a later attempt', async () => {
+    Peer.instances = [];
+    const context = setup(async () => streamWith(new Track()));
+    const ready = () => context.phone.receive('phone-signal', { from: '018', signal: { type: 'ready', ready: true } });
+    try {
+        pickup(context.phone);
+        ready();
+        await context.phone.enableVoice();
+        const first = context.sent.at(-1).data.requestId;
+        context.phone.hangup();
+        pickup(context.phone);
+        ready();
+        await context.phone.enableVoice();
+        const second = context.sent.at(-1).data.requestId;
+        assert.notEqual(first, second);
+        context.phone.receive('phone-ice', { requestId: first, iceServers: [], relayConfigured: true });
+        await settle();
+        assert.equal(Peer.instances.length, 0);
+        assert.equal(context.phone.state.relayConfigured, false);
+        context.phone.receive('phone-ice', { requestId: second, iceServers: [], relayConfigured: false });
+        await settle();
+        assert.equal(Peer.instances.length, 1);
+        assert.ok(context.sent.some(({ type, data }) => type === 'phone-signal' && data.type === 'offer'));
+    } finally {
+        context.restore();
+    }
+});
+
+test('denied microphone permission leaves text working without sending an ICE request', async () => {
+    const context = setup(async () => {
+        throw new Error('Permission denied');
+    });
+    try {
+        pickup(context.phone);
+        await context.phone.enableVoice();
+        assert.equal(context.phone.state.phase, 'text');
+        assert.equal(
+            context.sent.some(({ type }) => type === 'phone-ice'),
+            false
+        );
+        assert.equal(context.phone.sendText('I have the chart.'), true);
+    } finally {
+        context.restore();
+    }
 });

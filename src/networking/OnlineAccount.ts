@@ -36,7 +36,7 @@ export class OnlineAccount {
         this.baseUrl = (options.url ?? defaultUrl).replace(/\/$/, '');
         this.publicKey = options.publicKey ?? defaultPublicKey;
         this.storage = options.storage;
-        this.fetcher = options.fetcher ?? fetch;
+        this.fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis);
     }
 
     get configured() {

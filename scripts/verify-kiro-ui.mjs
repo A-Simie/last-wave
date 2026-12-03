@@ -116,7 +116,6 @@ const sdkAct = async (p, action, value) => {
 };
 
 let partner;
-const wardCode = `UI${Date.now().toString(36).toUpperCase()}`;
 const wardUrl = process.env.WARD_URL ?? 'ws://127.0.0.1:2567';
 const cdpPort = Number(process.env.CDP_PORT ?? 9234);
 let occupied = false;
@@ -174,7 +173,7 @@ ws.addEventListener('message', ({ data }) => {
         if (p) {
             clearTimeout(p.timeout);
             requests.delete(m.id);
-            if (m.error) p.reject(new Error(JSON.stringify(m.error)));
+            if (m.error) p.reject(new Error(`${p.method}: ${m.error.message}`));
             else p.resolve(m.result);
         }
     } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params);
@@ -205,7 +204,7 @@ const send = (method, params = {}) =>
             requests.delete(id);
             reject(new Error('CDP timeout: ' + method));
         }, 150000);
-        requests.set(id, { resolve, reject, timeout });
+        requests.set(id, { method, resolve, reject, timeout });
         ws.send(JSON.stringify({ id, method, params }));
     });
 const ev = async (expression) => {
@@ -248,6 +247,10 @@ await send('Page.navigate', { url: process.env.GAME_URL ?? 'http://127.0.0.1:418
 try {
     await wait("document.querySelector('#startup-status')?.hidden");
     await wait(`!${app}.assets.list().some(a=>a.loading)`);
+    await ev(
+        `document.querySelector('#forest-username').value=${JSON.stringify(process.env.VERIFY_ACCOUNT_EMAIL ?? 'player@example.test')};` +
+            `document.querySelector('#forest-password').value=${JSON.stringify(process.env.VERIFY_ACCOUNT_PASSWORD ?? 'local-test')};true`
+    );
     await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}?.root.findByName('foundation-scene')`);
     console.log('PASS normal forest entry');
@@ -306,14 +309,21 @@ try {
     await wait("!document.querySelector('[data-wave-continue]').hidden");
     await click('[data-wave-continue]');
     await wait("document.querySelector('.network-panel').open");
+    await wait("document.querySelector('[data-network-status]').textContent.includes('Waiting for another survivor')");
+    assert.equal(await ev(`!!document.querySelector('.network-panel input')`), false);
+    assert.equal(await ev(`!!${app}.root.findByName('paired-hospital-scene')`), false);
     await shot('02-pairing');
-    await ev(
-        `document.querySelector('#ward-code').value='${wardCode}';document.querySelector('.network-panel form').requestSubmit();true`
-    );
+    await click('.network-panel [data-close]');
+    await wait("!document.querySelector('.network-panel').open");
+    await click('[data-wave-continue]');
+    await wait("document.querySelector('[data-network-status]').textContent.includes('Waiting for another survivor')");
+    partner = attach(await new Client(wardUrl).joinOrCreate('hospital'));
+    peers.push(partner);
+    await sdkWait(() => partner.view?.partnerOnline, 'partner joined');
     await wait(`!!${app}.root.findByName('paired-hospital-scene')`);
     assert.equal(await ev(`!!${app}.root.findByName('hospital-scene')`), false);
     await wait("!document.querySelector('.network-panel').open");
-    console.log('PASS live ward via normal episode handoff');
+    console.log('PASS automatic public matchmaking and cancel/reopen via normal episode handoff');
     await wait(`!!${app}.root.findByName('paired-hospital-scene').findByName('station-band')`);
     await ev("[...document.querySelectorAll('.hud button')].find(b=>b.textContent==='Controls').click()");
     await wait("document.querySelector('.controls-panel').open");
@@ -418,9 +428,6 @@ try {
         await wait(`document.querySelector('[data-target]').textContent.includes(${JSON.stringify(expected)})`);
         await click('[data-interact]');
     };
-    partner = attach(await new Client(wardUrl).joinOrCreate('hospital', { code: wardCode }));
-    peers.push(partner);
-    await sdkWait(() => partner.view, 'partner joined');
     const exchange = async (kind) => {
         await sdkWalk(partner, 'phone');
         partner.room.send('phone-use', { open: true });

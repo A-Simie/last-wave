@@ -109,6 +109,8 @@ export class HospitalPhone {
     private relayConfigured = false;
     private iceServers: RTCIceServer[] = [];
     private iceReady = false;
+    private iceRequestId = 0;
+    private pendingIce: number | null = null;
     private peerReady = false;
     private readyAnnounced = false;
     private offering = false;
@@ -187,7 +189,6 @@ export class HospitalPhone {
         this.phase = 'waiting';
         this.status = 'The receiver crackles. Waiting for the other patient to pick up.';
         this.send('phone-use', { open: true });
-        this.send('phone-ice', {});
         this.crackle();
         this.publish();
     }
@@ -236,11 +237,13 @@ export class HospitalPhone {
                     this.phase = 'text';
                     this.status = 'A stranger is on the line. Share the clue they need, or enable live voice.';
                 }
-                this.announceReady();
-                void this.maybeOffer();
             }
+            this.advanceVoice();
             this.publish();
-        } else if (type === 'phone-ice' && this.opened && record(data)) {
+        } else if (type === 'phone-ice' && this.pendingIce !== null && record(data)) {
+            if (data.requestId !== this.pendingIce) return;
+            this.pendingIce = null;
+            this.clearVoiceTimer();
             const servers = readIceServers(data.iceServers);
             if (!servers || typeof data.relayConfigured !== 'boolean') {
                 this.failVoice('Live voice is unavailable right now. You can still use text.');
@@ -249,8 +252,7 @@ export class HospitalPhone {
             this.iceServers = servers;
             this.relayConfigured = data.relayConfigured;
             this.iceReady = true;
-            this.announceReady();
-            void this.maybeOffer();
+            this.advanceVoice();
             this.publish();
         } else if (
             type === 'phone-signal' &&
@@ -298,7 +300,7 @@ export class HospitalPhone {
             );
             return;
         }
-        const generation = ++this.generation;
+        const generation = this.generation;
         this.phase = 'permission';
         this.status = 'Allow microphone access to speak through this receiver.';
         this.publish();
@@ -321,23 +323,14 @@ export class HospitalPhone {
                     },
                     { once: true }
                 );
-            this.iceReady = false;
-            this.send('phone-ice', {});
             this.phase = 'connecting';
-            this.status = this.partnerAtPhone
-                ? 'Microphone ready. Waiting for your partner to enable voice.'
-                : 'Microphone ready. Waiting for the other receiver.';
+            this.status = 'Preparing the voice connection…';
+            this.pendingIce = ++this.iceRequestId;
             this.voiceTimer = setTimeout(() => {
-                if (this.phase !== 'connected')
-                    this.failVoice(
-                        this.relayConfigured
-                            ? 'Voice could not connect. Retry or use text.'
-                            : 'Voice could not connect. Try the hosted connection or use the text receiver.'
-                    );
-            }, 30000);
-            this.announceReady();
+                this.failVoice('Voice setup timed out. Enable voice to retry, or use the text receiver.');
+            }, 8000);
+            this.send('phone-ice', { requestId: this.pendingIce });
             this.crackle();
-            await this.maybeOffer();
             this.publish();
         } catch {
             if (generation === this.generation)
@@ -392,18 +385,25 @@ export class HospitalPhone {
         this.publish();
     }
 
-    private announceReady() {
-        if (
-            this.opened &&
-            this.localAtPhone &&
-            this.partnerAtPhone &&
-            this.stream &&
-            this.iceReady &&
-            !this.readyAnnounced
-        ) {
+    private advanceVoice() {
+        if (this.phase !== 'connecting' || !this.iceReady || !this.localAtPhone) return;
+        if (!this.partnerAtPhone) {
+            this.status = 'Microphone ready. Waiting for the other receiver.';
+            return;
+        }
+        if (!this.readyAnnounced) {
             this.readyAnnounced = true;
             this.send('phone-signal', { type: 'ready', ready: true } satisfies PhoneSignal);
         }
+        if (!this.peerReady) {
+            this.status = 'Microphone ready. Waiting for your partner to enable voice.';
+            return;
+        }
+        this.status = 'Connecting both receivers…';
+        this.voiceTimer ??= setTimeout(() => {
+            this.failVoice('Voice could not connect. Enable voice to retry, or use the text receiver.');
+        }, 30000);
+        void this.maybeOffer();
     }
 
     private async maybeOffer() {
@@ -452,8 +452,7 @@ export class HospitalPhone {
         peer.onconnectionstatechange = () => {
             if (this.peer !== peer) return;
             if (peer.connectionState === 'connected') {
-                if (this.voiceTimer) clearTimeout(this.voiceTimer);
-                this.voiceTimer = null;
+                this.clearVoiceTimer();
                 this.phase = 'connected';
                 this.status =
                     'Live receiver connected. Both phones must remain active; use the microphone control to mute yourself.';
@@ -462,7 +461,7 @@ export class HospitalPhone {
                 this.failVoice(
                     this.relayConfigured
                         ? 'The voice connection was lost. Retry or continue using text.'
-                        : 'The voice connection was lost. Try the hosted connection or continue using text.'
+                        : 'The direct voice connection was lost. Retry or continue using text.'
                 );
         };
         return peer;
@@ -482,10 +481,11 @@ export class HospitalPhone {
                 this.publish();
                 return;
             }
-            const changed = !this.peerReady;
+            const acknowledge = !this.peerReady && this.readyAnnounced;
             this.peerReady = true;
-            if (changed) this.announceReady();
-            await this.maybeOffer();
+            if (acknowledge) this.send('phone-signal', { type: 'ready', ready: true } satisfies PhoneSignal);
+            this.advanceVoice();
+            this.publish();
             return;
         }
         if (signal.type === 'hangup') {
@@ -532,7 +532,7 @@ export class HospitalPhone {
         }
     }
     private failVoice(message: string) {
-        if (this.opened && this.localAtPhone && this.partnerAtPhone)
+        if (this.readyAnnounced && this.localAtPhone && this.partnerAtPhone)
             this.send('phone-signal', { type: 'ready', ready: false } satisfies PhoneSignal);
         this.stopVoice();
         this.phase = this.opened ? 'text' : 'idle';
@@ -541,12 +541,15 @@ export class HospitalPhone {
     }
     private stopVoice() {
         this.generation++;
+        this.pendingIce = null;
+        this.iceReady = false;
+        this.iceServers = [];
+        this.relayConfigured = false;
         this.peerReady = false;
         this.readyAnnounced = false;
         this.offering = false;
         this.candidates = [];
-        if (this.voiceTimer) clearTimeout(this.voiceTimer);
-        this.voiceTimer = null;
+        this.clearVoiceTimer();
         const peer = this.peer;
         this.peer = null;
         if (peer) {
@@ -566,6 +569,11 @@ export class HospitalPhone {
         void this.cue?.close().catch(() => undefined);
         this.cue = null;
         this.cueGain = null;
+    }
+
+    private clearVoiceTimer() {
+        if (this.voiceTimer) clearTimeout(this.voiceTimer);
+        this.voiceTimer = null;
     }
 
     private crackle() {

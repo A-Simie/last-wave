@@ -14,7 +14,8 @@
         "server": "node --env-file-if-exists=.env server/index.mjs",
         "start": "vite preview --open",
         "test": "node --test tests/*.test.mjs",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "verify:supabase": "node --env-file-if-exists=.env scripts/verify-supabase.mjs"
     },
     "dependencies": {
         "@colyseus/core": "^0.17.56",

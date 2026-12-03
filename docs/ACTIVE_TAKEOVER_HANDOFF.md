@@ -1,6 +1,12 @@
 # Active takeover handoff - 2026-12-01
 
-## CURRENT takeover checkpoint - backend/deployment session (2026-12-02)
+## Current takeover checkpoint - public matchmaking and ward voice (2026-12-03)
+
+Episode Two automatically matches two live players when the lobby opens. The room owns the matched seats and reconnect window. Voice sends one ICE request after explicit consent and keeps text available. The five-floor descent and ground-floor reunion remain the accepted story scope. Implementation lives in `Game.ts`, `HospitalNetworkPanel.ts`, `HospitalSession.ts`, `HospitalPhone.ts`, `HospitalPhonePanel.ts`, `server/index.mjs` and `WardApi.mjs`. The requirements, design and acceptance checklist are under `.kiro/specs/hospital-coop` and `.kiro/specs/online-accounts-and-backend`.
+
+The Kiro hook command passed with 173 tests. Both production builds, the live five-floor protocol, the full muted Chrome walkthrough and two-tab native voice over the live room passed. Isolated test services used ports 2597, 5186 and 5188. See [TASKS.md](TASKS.md#episode-two-public-matchmaking-and-ward-voice-2026-12-03) for test scope and next steps. The live Render deployment and cross-network TURN still need acceptance for this revision.
+
+## Previous takeover checkpoint - backend/deployment session (2026-12-02)
 
 Objective for this session was deployment preparation only. No source code was modified; no commit, push or deployment was performed. The accepted scope below is unchanged: one cooperative Episode Two hospital, five floors, physical floor 5 descending to ground floor 1, streamed one floor at a time, with Episode One preserved.
 
@@ -21,7 +27,7 @@ Unresolved failures and blockers:
 
 Active process ports: none started or stopped by this session. The production build wrote only to the gitignored `dist/`.
 
-Next actions: create the Supabase project and choose the email-confirmation setting, run `supabase/migrations/202612010001_player_checkpoints.sql` in its SQL Editor, set the two browser values in the untracked `.env`, verify a real registration and sign-in, then deploy Colyseus over WSS before building the Vercel client with all three `VITE_*` values. Record each result against the open tasks in `.kiro/specs/online-accounts-and-backend/tasks.md` (10, 11, 16) and `.kiro/specs/hospital-coop/tasks.md` (9, 10, 14, 19).
+Next actions: create the Supabase project and choose the email-confirmation setting, run `supabase/migrations/202612010001_player_checkpoints.sql` in its SQL Editor, set the two browser values in the untracked `.env`, run `pnpm verify:supabase` (added 2026-12-03; drives the shipped `OnlineAccount` through registration, sign-in, session restore, cloud save/load/delete, cross-account isolation and the server-side rejections, writing `verification.local/supabase/verification.json`), verify a real registration and sign-in in the UI, then deploy Colyseus over WSS before building the Vercel client with all three `VITE_*` values. Record each result against the open tasks in `.kiro/specs/online-accounts-and-backend/tasks.md` (10, 11, 16) and `.kiro/specs/hospital-coop/tasks.md` (9, 10, 14, 19).
 
 ## Hospital direction correction - 2026-12-02
 

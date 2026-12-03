@@ -1,6 +1,33 @@
 # Last Wave — Task tracker
 
-Current scope (2026-12-02): Episode Two begins on physical floor5, descends to ground floor1, and reunites both players at the bottom-floor surge. The current revision changes floor labels and descent copy while retaining zero-based server progress. The previous browser acceptance covered the upward route; corrected-route browser acceptance remains open. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md).
+Current scope (2026-12-03). Episode Two pairs players automatically, starts on physical floor 5 and descends to ground floor 1 for the two-player surge. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for the story route.
+
+## GitHub ignore rules (2026-12-03)
+
+- Excluded the untracked PowerShell module cache at `Microsoft/`, local Vercel project linkage, Supabase CLI state and personal Claude settings. `git check-ignore` confirmed those rules and the eligibility of `.env.example`, the SQL migration, the Supabase verifier, prepared runtime assets and Kiro specs. `git ls-files -ci --exclude-standard` returned no tracked ignored files.
+- On Node 22.23.4, `node scripts/kiro-workflow.mjs verify` passed typecheck, ESLint and **173/173 tests**. `npm run build -- --outDir verification.local/ignore-rules-build` and `git diff --check` passed. This change covers repository metadata and documentation. The next release action remains the hosted matchmaking and voice check below.
+
+## Episode Two public matchmaking and ward voice (2026-12-03)
+
+- Opening the Episode Two lobby starts a cancellable public search. The hospital loads after an authoritative snapshot confirms that two players share the ward. Matched rooms reserve the dropped player's seat for two minutes. Reconnect waits for a fresh snapshot, and the radio shows its reconnect control only when the socket is interrupted.
+- Picking up a phone starts the text receiver. Microphone consent sends one correlated ICE request. The previous pickup and enable requests could land in the same rate-limit window and lose the request the voice attempt awaited. Both receivers show when they are waiting for consent and when they are negotiating. The private relay bridge falls back to configured STUN if it fails, and microphone denial leaves text and evidence usable.
+- On Node 22.23.4, `node scripts/kiro-workflow.mjs verify` passed TypeScript, repository ESLint and **173/173 tests**. Standard and commercial Vite builds passed with separate output directories. `node scripts/verify-hospital-multiplayer.mjs` passed public matchmaking, the canceled seat, reconnect with the original role and clues, all five floors, reciprocal phone messages and shared escape with zero movement corrections. `node scripts/verify-hospital-phone.mjs` passed both consent orders, native bidirectional RTP from synthetic microphones, text, and track cleanup in muted Chrome. Its signaling is simulated separately from the live room script.
+- `node scripts/verify-kiro-ui.mjs` passed against Vite on port 5188 and Colyseus on port 2597. It used development preview sign-in, one muted Chrome client and a real SDK partner. It checked the automatic lobby, cancel and reopen, separate wings, reciprocal phone clues, floor 5 to floor 1 descent, reunion, dual surge and shared escape. The browser trace recorded one authority correction at floor 5 spawn and zero unexpected browser or network errors.
+- The local `node verification.local/verify-public-pair-voice.mjs` check ran two independent muted Chrome tabs against the live Colyseus room. Both tabs used the same room ID with distinct patient roles. One restored its socket and role after disconnect. Both walked to their phones, enabled synthetic microphones in sequence and received native audio RTP through live room signaling. Hangup stopped the partner's microphone. The disposable Chrome profiles were closed.
+- Next action is to publish the updated browser build and matching Colyseus server, then test with two signed-in players on different networks using production TURN and physical microphones. The current implementation matches live connections and uses Supabase for account entry and checkpoints.
+
+## Hosted sign-in repair (2026-12-03)
+
+- Bound the account client's default browser fetch to the global object. Added a regression test for the receiver used by the sign-in request.
+- Verified 170/170 game tests, typecheck, lint for both changed files, and the commercial Vite build. Isolated Chromium submitted both real test logins and read their account checkpoints. Two game networking clients joined the same live Render ward.
+- Restart the game dev server and repeat the on-device two-account check before publishing the frontend.
+
+## Free hosting review (2026-12-03)
+
+- Reviewed both checkouts and current provider limits for the free playtest. Use one Supabase Free project for Auth, account checkpoints and NestJS PostgreSQL. Deploy NestJS first, then the Colyseus server in this repository, then the Vite client through Vercel Hobby's Git integration. Use `VITE_ASSET_POLICY=commercial` for the public build.
+- The sibling `last-wave-backend` directory has no Git repository yet. For a two-service Render Free setup, NestJS receives traffic through public HTTPS with the existing internal bearer key. Both instances share the free workspace quota and can have a cold start. The Colyseus WebSocket origin setting checks the site origin. Account-only matchmaking would also require server-side Supabase token validation.
+- Node 22.23.4 and pnpm 12.21.0. Frontend `pnpm run typecheck`, `pnpm run lint`, `pnpm test` and `pnpm run build --outDir verification.local/free-hosting-review-client` with the public asset policy all exited 0. Tests passed 169/169. The build contained 171 files at 85,465,445 bytes and excluded all five non-commercial models in the asset manifest. Backend `pnpm typecheck`, `pnpm lint`, compilation to an isolated CommonJS output directory and `node --test` on the compiled suite passed, 4/4 tests.
+- Next action is to create the Supabase project, apply `supabase/migrations/202612010001_player_checkpoints.sql`, and initialize the private GitHub repository for NestJS. Use the Supabase session pooler for `DATABASE_URL` and apply the separate ward migration before checking `/health/ready`. Hosted sign-in, database writes, cold starts, two-client gameplay and WAN voice still need verification. Start with ward text for the playtest. Add custom SMTP if public email confirmation is enabled and a TURN relay if voice needs to work across restrictive networks.
 
 ## LW-FIX003 - Street frame cost and inverted hospital copy (2026-12-02)
 

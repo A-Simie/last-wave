@@ -683,9 +683,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         },
         () => {
             if (!scene?.hospital || scene.hospital.online || transitioning) return;
-            networkOpen = true;
-            syncControls();
-            networkPanel.render(true);
+            openHospitalLobby();
         },
         (open) => {
             controlsOpen = open;
@@ -718,26 +716,30 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         renderWave();
         syncControls();
     };
-    const networkPanel = new HospitalNetworkPanel(async (code) => {
+    const networkPanel = new HospitalNetworkPanel(async (signal) => {
         const session = new HospitalSession();
+        const cancel = () => session.destroy();
+        signal.addEventListener('abort', cancel, { once: true });
+        session.onChange = () => networkPanel.feedback(session.status);
         try {
             await ensureHospitalAssets();
-            await session.connect(code);
-            if (destroyed || !networkOpen) {
-                session.destroy();
-                return;
-            }
+            if (signal.aborted) return;
+            await session.connect();
+            if (signal.aborted) return;
             scene = scenes.load('paired-hospital-scene', (root) =>
                 createPairedHospitalScene(root, assets, hospitalAssets!, session)
             );
             liveSession?.destroy();
             liveSession = session;
             bindScene();
+            signal.removeEventListener('abort', cancel);
             closeNetwork();
             canvas.focus({ preventScroll: true });
         } catch (error) {
             session.destroy();
             throw error;
+        } finally {
+            signal.removeEventListener('abort', cancel);
         }
     }, closeNetwork);
     const dialoguePanel = new DialoguePanel(

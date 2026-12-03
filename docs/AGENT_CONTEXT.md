@@ -1,7 +1,13 @@
 # Contributor handoff
 
-Current scope (2026-12-02): Episode Two begins on physical floor5, descends to ground floor1 for the two-player reunion and surge hold, and streams only the current floor. Required Supabase registration/sign-in gates public entry, with account-owned Episode 1/2 saves and local checkpoint copies for signed-in fallback. The South Ward has additional static Halloween dressing in both wings. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) and the latest TASKS entries for ownership and limits.
+Episode Two opens an automatic public search and enters the ward once both players share a live room. `HospitalSession.ts` verifies the socket and fresh snapshot on reconnect. `HospitalPhone.ts` requests ICE once after consent and checks both receivers before negotiation. The current build and verification are tracked in the [hospital spec](../.kiro/specs/hospital-coop/tasks.md) and [task tracker](TASKS.md#episode-two-public-matchmaking-and-ward-voice-2026-12-03). Hosted TURN and real microphone acceptance remain open.
 
+The browser account client now binds its default fetch to the global object. See the hosted sign-in repair in TASKS.md for local and live verification.
+
+Current scope (2026-12-03). Episode Two uses automatic public matchmaking, starts on physical floor 5, descends to ground floor 1 for the two-player reunion and surge hold, and streams only the current floor. Supabase registration and sign-in gate public entry. Player-owned Episode 1 and 2 checkpoints sync online, with signed-in local fallback. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) and [TASKS.md](TASKS.md) for ownership and limits.
+
+
+For the backend-first free playtest, see the [December 3 hosting review](TASKS.md#free-hosting-review-2026-12-03). Start with Supabase Free, then deploy the sibling NestJS API and this repo's Colyseus process, then build the Vite client on Vercel Hobby. The sibling backend still needs Git initialization. Separate Render Free services communicate over public HTTPS with the internal bearer key. Live acceptance is pending.
 
 Latest checks: `.kiro` workflow passed typecheck, repository ESLint and **169/169 tests**. Standard and commercial production builds passed. The muted two-client five-floor production walkthrough passed, including reciprocal evidence, streamed transitions, reunion, dual surge and shared exit, with zero unexpected issues. The beach-life browser run passed **9/9 groups**. Active headless beach sampling improved from **48.14 ms mean / 63.10 ms p95** to **30.94 / 45.70**, at 1,324 draws; this is not hardware acceptance. The five-floor run sampled 568 draws / 16.7 ms / 1,947 render components / 166 resources, also headless only.
 

@@ -1,8 +1,8 @@
 # Hospital multiplayer
 
-`HospitalSession.ts` owns the browser connection to a two-seat Colyseus hospital room: matchmaking, ward codes, typed snapshots, radio messages and reconnection. The server authorizes evidence, movement, gates and the exit.
+`HospitalSession.ts` owns public matchmaking, typed snapshots, radio messages and reconnection for a two-seat Colyseus hospital room. The server authorizes evidence, movement, gates and the exit.
 
-With Node 22.23.4 or newer, run `pnpm server` and `pnpm dev` in separate terminals. Two players use the same optional ward code or the public queue. The default server address uses the page hostname on port 2567. Set `VITE_MULTIPLAYER_URL` before building when deploying elsewhere; hosted play needs secure WebSockets.
+With Node 22.23.4 or newer, run `pnpm server` and `pnpm dev` in separate terminals. Open Episode Two in both browsers. The lobby searches automatically and opens once both players are in the same ward. The default server address uses the page hostname on port 2567. Set `VITE_MULTIPLAYER_URL` before building when deploying elsewhere. Hosted play needs secure WebSockets.
 
 The room process serves Colyseus over `node:http` with the WebSocket transport and a `/health` route; it uses no HTTP framework. An optional separate service can supply private room snapshots and short-lived TURN credentials through server/WardApi.mjs, which is a no-op when no URL is configured. Set WARD_API_URL and WARD_API_KEY only on the Colyseus server. Live rooms are in memory, with 120-second reconnection; local Episode 1 and Episode 2 checkpoints stay independent.
 

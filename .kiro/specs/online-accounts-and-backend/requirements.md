@@ -18,23 +18,23 @@ Saving shall be local-first: the browser-local slot shall be written before any 
 
 ## R3 - Authoritative cooperative room
 
-A Colyseus room named `hospital` shall own cooperative state for at most two clients, matched by a ward code of 4 to 12 uppercase alphanumeric characters and filtered so a code reaches only its own room. The room shall simulate at a 100 ms interval and shall remain the single authority for movement, floor progression, evidence prerequisites, the dual surge hold and the escape.
+A Colyseus room named `hospital` shall own cooperative state for at most two clients drawn from one public matchmaking pool. Both clients must be present before the match begins. The room shall simulate at a 100 ms interval and shall remain the single authority for movement, floor progression, evidence prerequisites, the dual surge hold and the escape.
 
 Movement shall be validated, never trusted: each update carries a trail of 1 to 32 points whose final point matches the claimed position, every point shall sit between 0.9 m and 3.5 m of height, cumulative horizontal travel shall stay inside a replenishing speed budget capped at 1.5 m, and every segment shall pass a capsule sweep against floor geometry with 0.35 m clearance plus a footprint sample every 0.1 m. A rejected update shall return the last authoritative position as a correction rather than relaxing the check.
 
 Interactions shall require presence: the actor shall be online, active, seen within 1500 ms and within 2.7 m of the station anchor for that action, 3 m for a gate. Wrong codes shall apply a 3000 ms cooldown, stair descent shall require partner authorisation, the surge shall charge only while both players are armed and present at their machines, and the exit shall open only after the unlock. Partner position shall stay hidden until both players are gated on the ground floor.
 
-A dropped client shall keep its slot for 120 seconds and shall restore role, floor and collected evidence on return; a second drop or a leave shall dispose the room.
+An unmatched client that leaves or drops shall release its waiting seat. Once paired, the room shall reserve a dropped client's slot for 120 seconds and restore role, floor and collected evidence on return. An expired reservation or a deliberate departure from a matched room shall end the run.
 
 ## R4 - Ward phone voice and text
 
 Phone exchanges shall ride the room connection as typed messages, with no separate signalling server. Voice shall require proximity: the server shall permit phone presence only for a player holding both the wristband and the file, online, fresh within 1500 ms, within 2.7 m of their phone anchor and with a clear segment to it, and shall permit peering only when the partner satisfies the same test on the same floor. Signalling payloads shall be validated independently on both ends, bounding SDP at 32,768 and ICE candidates at 4,096 characters.
 
-Text and shared evidence shall be the fallback, available whenever both players are at their phones without any microphone. Opening a phone shall never request a microphone implicitly; voice shall start only on an explicit request and shall fail closed to text with a stated reason when the context is insecure, permission is denied, negotiation fails or 30 seconds elapse. Losing focus or hiding the page shall hang up, stop every track and close the audio context.
+Text and shared evidence shall be available whenever both players are at their phones. Only explicit consent shall start microphone capture and request ICE configuration. Voice shall fall back to text when microphone access or ICE setup fails, or when peer negotiation fails or exceeds 30 seconds. Waiting for the partner to enable voice shall be shown separately. Losing focus or hiding the page shall hang up, stop every track and close the audio context.
 
 ## R5 - Backend bridge and relay credentials
 
-The room process shall reach the separate backend service through one bridge that is optional by construction: with no URL configured, ICE returns the configured STUN list or an empty list and snapshot publishing is a no-op. When a URL is configured it shall be http or https, carry no embedded credentials, require a key of at least 32 characters, send that key as a bearer token, and time out in 4 seconds. Queued room snapshots shall collapse to the newest revision without reordering, and a failed publish shall log the loss and leave the live room running.
+The room process shall use an optional bridge to fetch ICE credentials and publish snapshots. If the bridge is unconfigured or fails to supply credentials, ICE shall return the configured STUN list or an empty list for host candidates. An unconfigured bridge shall skip snapshot publishing. A configured URL shall use HTTP or HTTPS, carry no embedded credentials, require a key of at least 32 characters, send that key as a bearer token, and time out in four seconds. Queued room snapshots shall collapse to the newest revision without reordering, and a failed publish shall log the loss and leave the live room running.
 
 Backend credentials shall exist only in the server process environment. Persisted room snapshots shall not be presented as automatic restart restoration: nothing in this repository reads them back.
 

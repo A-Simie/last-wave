@@ -55,3 +55,22 @@ test('ward API bridge authenticates requests and collapses queued checkpoints wi
         await new Promise((resolve) => server.close(resolve));
     }
 });
+
+test('ward ICE uses configured STUN when the private bridge is unavailable', async () => {
+    const server = createServer((_req, res) => res.writeHead(503).end());
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+        const api = new WardApi({
+            WARD_API_URL: `http://127.0.0.1:${server.address().port}`,
+            WARD_API_KEY: 'test-server-key-'.repeat(3),
+            STUN_URLS: 'stun:stun.example.test:3478'
+        });
+        assert.deepEqual(await api.ice('ward-01', 'patient-a'), {
+            iceServers: [{ urls: ['stun:stun.example.test:3478'] }],
+            expiresAt: null,
+            relayConfigured: false
+        });
+    } finally {
+        await new Promise((resolve) => server.close(resolve));
+    }
+});

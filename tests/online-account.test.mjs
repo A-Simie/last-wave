@@ -19,6 +19,24 @@ const createStorage = () => {
     };
 };
 
+test('password sign-in calls the browser fetch with its global receiver', async (t) => {
+    const fetcher = t.mock.method(globalThis, 'fetch', async function (url, init) {
+        assert.equal(this, globalThis);
+        assert.equal(url, 'https://project.example.test/auth/v1/token?grant_type=password');
+        assert.equal(init.method, 'POST');
+        return Response.json(tokens);
+    });
+    const account = new OnlineAccount({
+        url: 'https://project.example.test',
+        publicKey: 'publishable-key',
+        storage: createStorage()
+    });
+
+    await account.login({ email: 'player@example.test', password: 'long-test-password' });
+    assert.equal(fetcher.mock.callCount(), 1);
+    assert.equal(account.signedIn, true);
+});
+
 test('registration waits for provider email confirmation when no session is issued', async () => {
     const storage = createStorage();
     const account = new OnlineAccount({
