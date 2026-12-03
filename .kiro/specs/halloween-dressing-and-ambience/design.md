@@ -1,4 +1,8 @@
-# Halloween Dressing and Street Ambience Design
+# Design Document
+
+## Overview
+
+This feature covers visual dressing and additional traffic within the existing ward and street layouts.
 
 ## Hospital pumpkins
 
@@ -28,3 +32,7 @@ The test asserts three things against the shared geometry: every solid box is ax
 | Supplied building placements on the street | 24 | 30 |
 | Sidewalk walkers | 45 | 51 |
 | Moving vehicles | 14 | 16 |
+
+## Testing Strategy
+
+Use geometry checks for dressing, road and crowd verification for movement, and separate standard and commercial builds. Review device density with the existing acceptance tasks.

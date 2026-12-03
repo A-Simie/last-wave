@@ -1,29 +1,59 @@
-# Halloween Dressing and Street Ambience Requirements
+# Requirements Document
 
-Scope: the density pass over existing scenes — more carved pumpkins in the hospital wards, more supplied buildings on Seafront Avenue, and more walkers and traffic. No new scene, mechanic or asset is in scope, and no existing behavior may change.
+## Introduction
 
-## R1 - Decoration never becomes an obstacle
+This feature covers visual dressing and additional traffic within the existing ward and street layouts.
 
-Added dressing shall be visual only. No added prop shall carry a collider, alter a collision box, or sit inside walkable geometry in a way that clips solid props. Hospital pumpkin placements shall be data, not literals buried in a draw call, and shall be asserted against the shared `pairLayout` geometry rather than placed by eye.
+## Requirements
 
-Because checkpoint validation re-checks saved positions against current geometry, this pass shall add no new solid: existing street blocks may exchange a procedural facade for a supplied building model, since the block's collision box is unchanged, but no new planter, kiosk or building footprint shall appear.
+### Requirement 1: Visual dressing and collision
 
-## R2 - Hospital wards read as Halloween on every floor
+**User Story:** As a player, I want extra decoration to preserve walkable paths, so that my save still loads in a safe place.
 
-Each ward floor shall carry carved pumpkins in both wings, placed inside the walkable floor and clear of walls, props, barriers, machines, gates and the service exit. Mobile and other reduced-detail runs shall keep a smaller subset of the same spots rather than a different layout, so the two presentations cannot drift apart.
+#### Acceptance Criteria
 
-## R3 - Seafront Avenue looks inhabited
+1. WHEN adding dressing, THE SYSTEM SHALL use visual placements without new collision solids. Hospital pumpkins SHALL use data-driven positions tested against shared `pairLayout` geometry.
+2. WHEN swapping a procedural facade for a supplied model, THE SYSTEM SHALL reuse the existing street block collision footprint.
 
-More of the existing street blocks shall use supplied building models, spread across the market street and the west seafront rather than clustered. The sidewalk population and moving traffic shall increase on existing loops and lanes only, with vehicle start positions spaced so no two vehicles share a lane position.
+### Requirement 2: Ward pumpkins across floors
 
-## R4 - Performance and policy behavior are preserved
+**User Story:** As a player, I want both wings to look decorated, so that the Halloween theme carries through the ward.
 
-Added characters and vehicles shall reuse the existing streaming, animation-range and static-batching paths, so the per-frame cost scales with visible props rather than with the population. Both asset policies shall continue to build: the pass shall use no non-commercial model, so the commercial substitution set is unchanged.
+#### Acceptance Criteria
 
-## R5 - Counts stay documented where they are claimed
+1. WHEN rendering a ward floor, THE SYSTEM SHALL place pumpkins in both wings with clearance from walls, props, gates, barriers, machines and exits.
+2. WHERE reduced detail is enabled, THE SYSTEM SHALL use a subset of the same positions.
 
-Documented prop and population counts shall match the data after this pass, in `AGENTS.md` and in the task tracker. A count stated in prose shall be traceable to the table that produces it.
+### Requirement 3: Street buildings, pedestrians and traffic
 
-## R6 - Evidence
+**User Story:** As a player, I want Seafront Avenue to feel populated, so that the neighborhood stays lively.
 
-This pass shall be accepted on typecheck, repository ESLint, the full test suite including the new placement test, and both production builds. Visual density on a physical device is not covered by those checks and shall remain stated as open.
+#### Acceptance Criteria
+
+1. WHEN dressing the city, THE SYSTEM SHALL distribute the supplied models over existing market and west seafront blocks.
+2. WHEN adding walkers and vehicles, THE SYSTEM SHALL reuse existing loops and lanes and space vehicle start positions.
+
+### Requirement 4: Performance and asset policies
+
+**User Story:** As a maintainer, I want the dressing to fit the current runtime and licensing rules, so that both build policies stay usable.
+
+#### Acceptance Criteria
+
+1. WHEN adding population and traffic, THE SYSTEM SHALL reuse streaming, animation range and static batching.
+2. WHEN building for the standard or commercial policy, THE SYSTEM SHALL retain the allowed asset set and existing substitutions.
+
+### Requirement 5: Traceable counts
+
+**User Story:** As a maintainer, I want documented counts to match the authored data, so that I can verify scene density.
+
+#### Acceptance Criteria
+
+1. WHEN documenting a prop or population count in `AGENTS.md` or the task tracker, THE SYSTEM SHALL tie it to the data table that produces it.
+
+### Requirement 6: Verification evidence
+
+**User Story:** As a maintainer, I want measurements and checks to state their scope, so that I can evaluate the dressing safely.
+
+#### Acceptance Criteria
+
+1. WHEN accepting the pass, THE SYSTEM SHALL record typecheck, repository ESLint, the placement and regression tests, and both production builds. The task tracker SHALL retain physical-device density as an open check.

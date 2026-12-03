@@ -9,7 +9,9 @@ const specs = [
     '.kiro/specs/entry-and-episode-01/tasks.md',
     '.kiro/specs/hospital-coop/tasks.md',
     '.kiro/specs/online-accounts-and-backend/tasks.md',
-    '.kiro/specs/halloween-dressing-and-ambience/tasks.md'
+    '.kiro/specs/halloween-dressing-and-ambience/tasks.md',
+    '.kiro/specs/hosted-ward-recovery/tasks.md',
+    '.kiro/specs/checkpoint-login-hospital-progress-fix/tasks.md'
 ];
 
 /** Current scope line plus every unchecked spec task, for cheap session-start context. */

@@ -229,6 +229,7 @@ export const createPairedHospitalScene = (
     session.onCorrection = (p) => player.rigidbody!.teleport(...p);
     const sound = new HospitalAudio();
     const inspected = new Set<string>();
+    let connected = session.connected;
     session.onExploration = (floor, id) => {
         if (floor !== activeFloor) return;
         const clue = allFloorEvidence[floor].find((c) => c.id === floorRecordId(floor, `hospital-exploration-${id}`));
@@ -370,6 +371,12 @@ export const createPairedHospitalScene = (
         const view = session.view;
         if (!view) return;
         const p = view.self;
+        if (connected !== session.connected) {
+            connected = session.connected;
+            if (connected) player.rigidbody!.teleport(p.position[0], p.position[1], p.position[2]);
+            else puzzlePanel.close();
+        }
+        if (!connected) return;
         if (p.floor !== activeFloor) {
             floorArrival = 1.1;
             player.rigidbody!.teleport(p.position[0], p.position[1], p.position[2]);

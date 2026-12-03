@@ -217,14 +217,12 @@ const wait = (condition) =>
         `new Promise((resolve,reject)=>{const start=performance.now();const tick=()=>{if(${condition})return resolve(true);if(performance.now()-start>120000)return reject(new Error('Timeout: '+${JSON.stringify(condition)}));setTimeout(tick,100);};tick();})`
     );
 const click = (s) => ev(`document.querySelector(${JSON.stringify(s)}).click()`);
-const key = async (k) => {
-    for (const type of ['keyDown', 'keyUp'])
-        await send('Input.dispatchKeyEvent', {
-            type,
-            key: k,
-            code: 'Key' + k.toUpperCase(),
-            windowsVirtualKeyCode: k.toUpperCase().charCodeAt(0)
-        });
+const key = async (k, hold = 0) => {
+    const code = k === 'Escape' ? k : 'Key' + k.toUpperCase();
+    const windowsVirtualKeyCode = k === 'Escape' ? 27 : k.toUpperCase().charCodeAt(0);
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode });
+    if (hold) await delay(hold);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode });
 };
 const shot = async (name) => {
     await mkdir('verification.local/kiro', { recursive: true });
@@ -242,6 +240,18 @@ await send('Page.addScriptToEvaluateOnNewDocument', {
 });
 await send('Page.addScriptToEvaluateOnNewDocument', {
     source: "localStorage.setItem('last-wave.intro-skip.v1','always');sessionStorage.removeItem('last-wave.ward-reconnection');"
+});
+await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `{
+        const Socket = WebSocket;
+        const wardHost = ${JSON.stringify(new URL(wardUrl).host)};
+        window.WebSocket = class extends Socket {
+            constructor(url, protocols) {
+                super(url, protocols);
+                if (new URL(url).host === wardHost) window.testWardSocket = this;
+            }
+        };
+    }`
 });
 await send('Page.navigate', { url: process.env.GAME_URL ?? 'http://127.0.0.1:4184/' });
 try {
@@ -290,6 +300,26 @@ try {
     };
     await load(street);
     await wait("document.querySelector('.radar-caption').textContent.includes('Ticket booth')");
+    const streetPosition = async () =>
+        ev(
+            `(()=>{const p=${app}.root.findByName('foundation-scene').findByName('player').getPosition();return [p.x,p.z];})()`
+        );
+    const moved = async (before) => {
+        const after = await streetPosition();
+        return Math.hypot(after[0] - before[0], after[1] - before[1]);
+    };
+    for (const dismiss of [() => click('[data-controls-close]'), () => key('Escape')]) {
+        await ev("[...document.querySelectorAll('.hud button')].find(button=>button.textContent==='Controls').click()");
+        await wait("document.querySelector('.controls-panel').open");
+        const before = await streetPosition();
+        await key('w', 400);
+        assert.ok((await moved(before)) < 0.05, 'W does not move the player while a modal is open');
+        await dismiss();
+        await wait("document.activeElement?.id === 'application-canvas' && !document.pointerLockElement");
+        await key('w', 450);
+        assert.ok((await moved(before)) > 0.15, 'W resumes gameplay without clicking or reacquiring pointer lock');
+    }
+    console.log('PASS button and Escape dismissal restore canvas focus and WASD without pointer lock');
     await shot('01-street-radar');
     await click('.radar');
     await wait("document.querySelector('.map-panel').open");
@@ -317,7 +347,10 @@ try {
     await wait("!document.querySelector('.network-panel').open");
     await click('[data-wave-continue]');
     await wait("document.querySelector('[data-network-status]').textContent.includes('Waiting for another survivor')");
-    partner = attach(await new Client(wardUrl).joinOrCreate('hospital'));
+    const wardOrigin = process.env.WARD_ORIGIN;
+    partner = attach(
+        await new Client(wardUrl, wardOrigin ? { headers: { Origin: wardOrigin } } : {}).joinOrCreate('hospital')
+    );
     peers.push(partner);
     await sdkWait(() => partner.view?.partnerOnline, 'partner joined');
     await wait(`!!${app}.root.findByName('paired-hospital-scene')`);
@@ -334,8 +367,25 @@ try {
     );
     await wait("document.querySelector('[data-interact]')&&!document.querySelector('[data-prompt]').hidden");
     await shot('03-ward-first-view');
-    await click('[data-interact]');
+    await ev('window.testWardSocket.close();true');
+    await sdkWait(() => !partner.view?.partnerOnline, 'browser connection dropped');
+    await wait("document.querySelector('[data-prompt]').hidden && !document.querySelector('[data-reconnect]').hidden");
+    const beforeOffline = trace.filter((packet) => packet.direction === 'sent' && packet.type === 'action').length;
+    await key('e');
+    assert.equal(
+        trace.filter((packet) => packet.direction === 'sent' && packet.type === 'action').length,
+        beforeOffline
+    );
+    await ev(
+        "document.querySelector('[data-reconnect]').focus();document.querySelector('[data-reconnect]').click();true"
+    );
+    await sdkWait(() => partner.view?.partnerOnline, 'browser recovered in the same ward');
+    await wait(
+        "document.querySelector('[data-reconnect]').hidden && document.activeElement?.id === 'application-canvas' && !document.pointerLockElement && !document.querySelector('[data-prompt]').hidden"
+    );
+    await key('e');
     await wait("document.querySelector('#clue-view').open");
+    console.log('PASS ward drops stale station prompts and restores E after a live reconnect without pointer lock');
     await shot('04-wristband');
     assert.ok(await ev("!document.querySelector('[data-clue-count]').textContent.includes('reviewed')"));
     await click('[data-clue-close]');

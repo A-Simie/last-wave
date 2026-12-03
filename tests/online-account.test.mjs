@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { OnlineAccount } from '../src/networking/OnlineAccount.ts';
@@ -106,4 +107,118 @@ test('authenticated cloud checkpoints use owner-bound REST and RPC requests', as
 test('online save rejects unsupported checkpoint versions before making a request', async () => {
     const account = new OnlineAccount({ url: 'https://project.example.test', publicKey: 'publishable-key' });
     await assert.rejects(account.saveCheckpoint(1, { version: 4 }), /Sign in/);
+});
+
+const PRESERVATION_SEED = 0x5eedc102;
+
+// **Validates: Requirements 3.3, 3.8**
+test('Property 2: Preservation - owner-scoped writes serialize and use only publishable browser credentials', async () => {
+    const requests = [];
+    let started = 0;
+    let releaseFirst;
+    const firstGate = new Promise((resolve) => {
+        releaseFirst = resolve;
+    });
+    const account = new OnlineAccount({
+        url: 'https://project.example.test',
+        publicKey: 'publishable-key',
+        storage: createStorage(),
+        fetcher: async (url, init) => {
+            const path = String(url);
+            if (path.endsWith('/auth/v1/token?grant_type=password')) return Response.json(tokens);
+            if (path.endsWith('/rest/v1/rpc/save_player_checkpoint')) {
+                const index = started++;
+                requests.push({
+                    authorization: init.headers.get('Authorization'),
+                    apiKey: init.headers.get('apikey'),
+                    body: JSON.parse(init.body)
+                });
+                if (index === 0) {
+                    await firstGate;
+                    return Response.json({ message: 'temporary outage' }, { status: 503 });
+                }
+                return Response.json({ revision: index + 1 });
+            }
+            return new Response(null, { status: 204 });
+        }
+    });
+    await account.login({ email: 'player@example.test', password: 'long-test-password' });
+
+    const checkpoint = { version: 5, savedAt: PRESERVATION_SEED, state: { sceneId: 'foundation' } };
+    const first = account.saveCheckpoint(1, checkpoint);
+    const second = account.saveCheckpoint(1, { ...checkpoint, savedAt: PRESERVATION_SEED + 1 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(started, 1, `seed=${PRESERVATION_SEED}`);
+    releaseFirst();
+    const results = await Promise.allSettled([first, second]);
+
+    assert.deepEqual(
+        results.map(({ status }) => status),
+        ['rejected', 'fulfilled']
+    );
+    assert.deepEqual(
+        requests.map(({ authorization, apiKey, body }) => ({
+            authorization,
+            apiKey,
+            episode: body.p_episode,
+            version: body.p_format_version,
+            hasOwnerOverride: Object.keys(body).some((key) => /owner|user/i.test(key))
+        })),
+        [
+            {
+                authorization: 'Bearer user-access-token',
+                apiKey: 'publishable-key',
+                episode: 1,
+                version: 5,
+                hasOwnerOverride: false
+            },
+            {
+                authorization: 'Bearer user-access-token',
+                apiKey: 'publishable-key',
+                episode: 1,
+                version: 5,
+                hasOwnerOverride: false
+            }
+        ]
+    );
+
+    const source = readFileSync(new URL('../src/networking/OnlineAccount.ts', import.meta.url), 'utf8');
+    const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
+    assert.match(source, /VITE_SUPABASE_URL/);
+    assert.match(source, /VITE_SUPABASE_ANON_KEY/);
+    assert.doesNotMatch(`${source}\n${example}`, /SUPABASE_SERVICE_ROLE|SERVICE_ROLE_KEY|service-role/i);
+});
+
+// **Validates: Requirements 3.8**
+test('Property 2: Preservation - authentication failure and provider-offline sign-out retain production gating', async () => {
+    const failedStorage = createStorage();
+    const failed = new OnlineAccount({
+        url: 'https://project.example.test',
+        publicKey: 'publishable-key',
+        storage: failedStorage,
+        fetcher: async () => Response.json({ message: 'invalid credentials' }, { status: 401 })
+    });
+    await assert.rejects(
+        failed.login({ email: 'player@example.test', password: 'long-test-password' }),
+        /returned 401/
+    );
+    assert.equal(failed.signedIn, false);
+    assert.equal(failedStorage.getItem('last-wave.account-session.v1'), null);
+
+    let offline = false;
+    const signedInStorage = createStorage();
+    const signedIn = new OnlineAccount({
+        url: 'https://project.example.test',
+        publicKey: 'publishable-key',
+        storage: signedInStorage,
+        fetcher: async () => {
+            if (offline) throw new TypeError('offline');
+            return Response.json(tokens);
+        }
+    });
+    await signedIn.login({ email: 'player@example.test', password: 'long-test-password' });
+    offline = true;
+    await signedIn.signOut();
+    assert.equal(signedIn.signedIn, false);
+    assert.equal(signedInStorage.getItem('last-wave.account-session.v1'), null);
 });

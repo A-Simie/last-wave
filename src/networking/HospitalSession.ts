@@ -1,4 +1,4 @@
-import { Client } from '@colyseus/sdk';
+import { Client, ErrorCode, MatchMakeError } from '@colyseus/sdk';
 import type { Room } from '@colyseus/sdk';
 
 import type { HospitalRun } from '../../server/HospitalRun';
@@ -9,6 +9,19 @@ import type { PhoneMessageType } from './HospitalPhone';
 
 export type WardView = ReturnType<HospitalRun['view']>;
 const RECONNECTION_KEY = 'last-wave.ward-reconnection';
+const WARD_EXPIRED = 'This live ward has ended. Reload to find another survivor.';
+const wardExpired = (error: unknown) =>
+    error instanceof MatchMakeError &&
+    ((error.code === ErrorCode.MATCHMAKE_INVALID_ROOM_ID && /^room .+ has been disposed\.$/i.test(error.message)) ||
+        (error.code === ErrorCode.MATCHMAKE_EXPIRED &&
+            /^reconnection token invalid or expired\.$/i.test(error.message)));
+const connectionError = (error: unknown, fallback: string) =>
+    new Error(
+        error instanceof MatchMakeError && error.code === 403
+            ? 'This game address is blocked by the ward. Open the approved game URL and try again.'
+            : fallback,
+        { cause: error }
+    );
 
 export class HospitalSession {
     private room: Room | null = null;
@@ -63,21 +76,31 @@ export class HospitalSession {
             if (this.token) {
                 try {
                     room = await client.reconnect(this.token);
-                } catch {
-                    if (reconnectOnly)
-                        throw new Error('Could not rejoin your ward. Try again or reload to find another survivor.');
+                } catch (error) {
                     if (signal.aborted) return;
+                    if (!wardExpired(error))
+                        throw connectionError(
+                            error,
+                            'The ward service is temporarily unreachable. Wait a moment, then try reconnecting.'
+                        );
+                    this.token = null;
+                    try {
+                        sessionStorage.removeItem(RECONNECTION_KEY);
+                    } catch {
+                        /* Storage is optional. */
+                    }
+                    if (reconnectOnly) throw new Error(WARD_EXPIRED, { cause: error });
                     this.status = 'Finding another survivor…';
                     this.onChange?.();
                 }
             }
             const resumed = !!room;
             if (!room) {
-                if (reconnectOnly) throw new Error('No live ward to rejoin. Reload to find another survivor.');
+                if (reconnectOnly) throw new Error(WARD_EXPIRED);
                 try {
                     room = await client.joinOrCreate('hospital');
-                } catch {
-                    throw new Error('Could not reach the ward. Check your connection and try again.');
+                } catch (error) {
+                    throw connectionError(error, 'Could not reach the ward. Check your connection and try again.');
                 }
             }
             if (signal.aborted) {
@@ -185,6 +208,7 @@ export class HospitalSession {
     }
 
     move(position: readonly [number, number, number], heading: number, active: boolean) {
+        if (!this.connected) return;
         const point: [number, number, number] = [...position];
         const changed = this.lastMovement?.active !== active;
         const last = this.movementTrail.at(-1);
@@ -204,21 +228,21 @@ export class HospitalSession {
         this.lastMoveAt = performance.now();
     }
     act(action: WardAction, value?: string) {
-        if (this.room?.connection.isOpen) {
+        if (this.room && this.connected) {
             this.flushMovement();
             this.room.send('action', { action, value });
         }
     }
     explore(id: string) {
-        if (!this.room?.connection.isOpen) return;
+        if (!this.room || !this.connected) return;
         this.flushMovement();
         this.room.send('explore', id);
     }
     radio(key: string) {
-        if (this.room?.connection.isOpen) this.room.send('radio', key);
+        if (this.room && this.connected) this.room.send('radio', key);
     }
     sendPhone(type: PhoneMessageType, data: unknown) {
-        if (this.room?.connection.isOpen) {
+        if (this.room && this.connected) {
             if (type === 'phone-use') this.flushMovement();
             this.room.send(type, data);
         }

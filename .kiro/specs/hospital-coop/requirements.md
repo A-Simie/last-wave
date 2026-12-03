@@ -1,33 +1,81 @@
-# Cooperative hospital requirements
+# Requirements Document
 
-## R1 - Continuous story
+## Introduction
 
-When a player enters Episode Two after the blackout, the lobby shall automatically match them with a second live player in the public pool. The lobby shall show search progress, allow cancellation and offer a retry on failure. The game shall open the hospital when both players have joined the same room. Both players shall retain the same preceding story. Legacy local saves shall remain compatible and preserved.
+This feature covers public pairing and the five-floor cooperative hospital.
 
-## R2 - Separate exploration
+## Requirements
 
-The hospital shall have five floors with twelve rooms in each wing per floor, including intentionally sealed medical vignettes. Episode Two shall begin on floor 5 and descend through floors 4, 3, and 2 to the ground/bottom floor 1. Players shall awaken in different wings and remain physically separated until the bottom floor. Each floor shall offer searchable rooms, distinct evidence locations and departmental dressing. Only the current floor shall occupy the client's render/physics world.
+### Requirement 1: Automatic public matchmaking
 
-## R3 - Reciprocal progression
+**User Story:** As a player, I want to be paired automatically after the blackout, so that I can meet a stranger through play.
 
-Players shall discover initial evidence locally, then use physical ward phones to exchange clues required by the opposite player. Each floor shall require reciprocal authorization before descending one floor. The server shall reject skipped floors, remote interactions and invalid movement. Optional discoveries and completed-floor evidence shall survive reconnect.
+#### Acceptance Criteria
 
-## R4 - Communication
+1. WHEN a player enters Episode Two, THE SYSTEM SHALL start a public search, show its progress, and offer cancellation and retry.
+2. WHEN both players join the same room, THE SYSTEM SHALL open the ward and preserve their preceding Episode One story and compatible legacy checkpoints.
 
-Phones shall introduce communication through crackling audio, support microphone voice plus text fallback, and stop media/signaling when phone use ends or focus is lost. The receiver shall distinguish waiting for the other phone, waiting for microphone consent, connecting voice and connected voice. Microphone denial or failed voice setup shall leave text usable. Public voice across restricted networks shall support server-issued TURN credentials without embedding secrets in browser code.
+### Requirement 2: Separate exploration
 
-## R5 - Reunion and escape
+**User Story:** As a player, I want my own wing and clues, so that my partner and I have to cooperate.
 
-Only on the bottom/ground floor 1 shall the players see their partner and reach separate surge circuits. Both shall sustain the required hold simultaneously before the exit unlocks. Disconnect, pause or releasing a circuit shall cancel an incomplete hold.
+#### Acceptance Criteria
 
-## R6 - Horror and accessibility
+1. WHEN a ward begins, THE SYSTEM SHALL place both players on physical floor 5 in separate wings. THE SYSTEM SHALL allow descent through floors 4, 3 and 2 to ground floor 1.
+2. WHILE a floor is active, THE SYSTEM SHALL render that floor alone, with twelve rooms per wing, searchable evidence, departmental dressing and intentionally sealed medical rooms.
 
-Rooms shall contain readable dark lighting, varied flicker and Halloween medical props including blood, covered bodies, coffins, skulls, skeletons, candles and webs. Reduced motion shall suppress flicker; shared mute and focus/pause safeguards shall remain functional. The intro scene and dialogue shall remain visible.
+### Requirement 3: Reciprocal progression
 
-## R7 - Movement and performance
+**User Story:** As a player, I want the clues my partner finds to matter, so that we solve the investigation together.
 
-Shift shall visibly increase native Episode Two movement and select running animation within the authority speed budget. Cafe-to-beach transitions shall avoid synchronous mass rig construction. Nearby moving beach characters shall retain animation, the crowd shall preserve logical activity, and water shall retain smooth shared height sampling. Route hints shall never cross blocked solids.
+#### Acceptance Criteria
 
-## R8 - Deployability and honest evidence
+1. WHEN the players investigate a floor, THE SYSTEM SHALL require local evidence followed by a reciprocal exchange at physical phones and authorization before descent.
+2. IF movement or an interaction skips a floor, runs remotely, or violates authority rules, THEN THE SYSTEM SHALL reject it. WHEN a player reconnects, THE SYSTEM SHALL retain completed-floor and optional evidence.
 
-The project shall provide deployable game and separate NestJS/PostgreSQL configuration, with optional coturn. Supabase Auth and owner-scoped cloud checkpoints shall provide required online registration/sign-in and cross-device Episode 1/Episode 2 save restore. Production entry shall not offer unauthenticated guest access; the only exception shall be the development-build local preview described in `../online-accounts-and-backend/requirements.md` R1, which creates no account and syncs nothing. Versioned local checkpoints remain available to signed-in players as a local fallback. Documentation shall distinguish implemented code, automated verification, real browser acceptance and unverified WAN/device/database behavior. The `.kiro/` directory shall contain active specs, steering and useful hooks; no generated submission history shall be presented as actual Kiro use.
+### Requirement 4: Voice and text communication
+
+**User Story:** As a player, I want a usable way to talk or share clues through the ward phone, so that microphone access is optional.
+
+#### Acceptance Criteria
+
+1. WHEN the player picks up a phone, THE SYSTEM SHALL play the crackle and distinguish waiting for the other phone, waiting for voice consent, connecting and connected.
+2. IF microphone permission or negotiation fails, THEN THE SYSTEM SHALL keep text available. WHEN the phone closes or focus is lost, THE SYSTEM SHALL end media and signaling.
+3. WHERE a hosted relay is configured, THE SYSTEM SHALL use server-issued TURN credentials and keep long-lived relay secrets server-side.
+
+### Requirement 5: Reunion and shared escape
+
+**User Story:** As a player, I want to meet my partner and escape together, so that cooperation has a visible payoff.
+
+#### Acceptance Criteria
+
+1. WHEN both players reach the ground-floor reunion, THE SYSTEM SHALL reveal their partner and open access to separate surge contacts.
+2. WHEN both players hold their contacts simultaneously for the required duration, THE SYSTEM SHALL release the exit. IF they are interrupted by a disconnect, pause or release, THEN THE SYSTEM SHALL cancel the incomplete hold.
+
+### Requirement 6: Horror and accessibility
+
+**User Story:** As a player, I want a readable horror atmosphere, so that I can follow clues in dark rooms.
+
+#### Acceptance Criteria
+
+1. WHILE exploring the ward, THE SYSTEM SHALL provide navigable dark lighting, varied flicker and Halloween medical dressing. THE SYSTEM SHALL keep the intro and dialogue readable.
+2. WHILE reduced motion is enabled, THE SYSTEM SHALL suppress flicker and preserve shared mute and focus/pause safeguards.
+
+### Requirement 7: Movement and performance
+
+**User Story:** As a player, I want consistent controls and navigation, so that the environment does not obscure objectives.
+
+#### Acceptance Criteria
+
+1. WHEN a player holds Shift during Episode Two movement, THE SYSTEM SHALL increase movement speed and play the running animation within the authority budget.
+2. WHEN loading from caf? to beach, THE SYSTEM SHALL avoid synchronous mass rig construction. WHILE on the beach, THE SYSTEM SHALL preserve moving-character animation, logical crowd activity and smooth shared water heights.
+3. WHEN presenting route guidance, THE SYSTEM SHALL route around blocked solids.
+
+### Requirement 8: Deployability and traceable evidence
+
+**User Story:** As a maintainer, I want the hosted build and checks to be reproducible, so that deployment claims match evidence.
+
+#### Acceptance Criteria
+
+1. THE SYSTEM SHALL provide deployable game and separate NestJS/PostgreSQL configuration with optional coturn. Production entry SHALL require Supabase Auth and support account-owned Episode One and Two saves with local fallback.
+2. WHEN reporting acceptance, THE SYSTEM SHALL distinguish implemented behavior, automated checks, browser runs and pending WAN, device or database checks in the Kiro spec and task tracker.

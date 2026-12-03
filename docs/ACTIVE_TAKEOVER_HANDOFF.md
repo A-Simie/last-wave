@@ -1,6 +1,28 @@
 # Active takeover handoff - 2026-12-01
 
-## Current takeover checkpoint - public matchmaking and ward voice (2026-12-03)
+## Current takeover checkpoint - hosted recovery and autosave (2026-12-03)
+
+The [hosted ward recovery spec](../.kiro/specs/hosted-ward-recovery/tasks.md) tracks the new work. Render paired two probes from the exact Vercel origin. The reported 522 connect failure can be a proxy timeout or a disposed room response. The client distinguishes expiry using the Colyseus message. The updated server and frontend are ready for deployment. Episode One now writes the local save at committed beach arrival and blackout before account sync. Keyboard gameplay resumes after dialogs without reacquiring pointer lock.
+
+The isolated Chrome test confirmed that dropped ward sockets hide station prompts and that **E** opens a clue after reconnecting. The player reported successful live communication and clue exchange. See [TASKS.md](TASKS.md#hosted-ward-recovery-autosave-and-keyboard-controls-2026-12-03) for the focused checks and existing draft lint failures. Hosted reconnect with the new build remains open.
+
+## Previous takeover checkpoint - checkpoint/login/hospital preservation baseline
+
+Objective: execute only task 2 of `.kiro/specs/checkpoint-login-hospital-progress-fix/tasks.md`, establishing the observation-first Property 2 baseline before any production edit. The accepted product scope remains one cooperative five-floor Episode Two hospital, streamed one floor at a time from physical floor 5 down through floors 4, 3 and 2 to ground floor 1, with twelve rooms per wing per floor, reciprocal phones, ground-floor reunion/surge, Episode One compatibility and both raw checkpoint slots preserved.
+
+Changed files: Property 2 additions in `tests/save.test.mjs`, `tests/online-account.test.mjs`, `tests/checkpoint-orchestration.test.mjs`, `tests/forest-entry-state.test.mjs`, `tests/hospital-pair.test.mjs`, and `tests/hospital-session.test.mjs`; test-only entry support in `scripts/verify-checkpoint-login.mjs` and `tests/fixtures/forest-entry-harness.ts`; evidence in the active bugfix plan, `.kiro/specs/hospital-coop/tasks.md`, `docs/TASKS.md`, `docs/AGENT_CONTEXT.md`, and this handoff. No production source, dependency, save key/version, account contract, movement/collision check, floor lifecycle, room restoration behavior or architecture owner changed.
+
+Observation completed before the oracles were encoded: an inline Node module ran seed `1592639746` (`0x5eedc102`) against the unfixed owners and exited 0. Episode One versions 1-5 loaded as version 5 without rewriting raw bytes; Episode Two version 1 stayed separate and byte-identical; invalid/unavailable writes preserved prior bytes; manual save/load/delete preserved unrelated slots. Account writes serialized with bearer ownership and a publishable key, auth failure/sign-out retained no session, equal-revision self/partner updates applied, in-memory reconnect retained accepted progress, and a new `HospitalRun` began without snapshot restoration. Disconnect made phone/movement activity/armed state inactive and reset incomplete surge; internal cooldown and movement-credit numbers remained stored, so no zero-value claim is made.
+
+Check actually run: `node --test --test-name-pattern="Property 2: Preservation" tests/save.test.mjs tests/online-account.test.mjs tests/checkpoint-orchestration.test.mjs tests/forest-entry-state.test.mjs tests/hospital-pair.test.mjs tests/hospital-session.test.mjs` exited `1` on Node v22.20.0 with 7 passed / 2 failed / 9 total in 30.703 seconds. Save/raw-slot, account, generated two-role/five-stage hospital authority, rejection/idempotency, reconnect cleanup/fresh-room boundary, one-floor lifecycle and equal-revision client updates passed.
+
+Unresolved failures: `checkpoint-orchestration.test.mjs:263` used an over-specific contiguous source matcher and missed the existing newline-formatted `onlineAccount` then `.saveCheckpoint(1, ...)` call. The isolated entry fixture timed out before installing `globalThis.__entryHarness`; Vite reported unresolved `site/main.js?v=212b21646c` while scanning archived `asset-library/source-packs/beach-activities/pixeltriks.html`. Authentication failure/sign-out passed at `OnlineAccount`, but development-preview UI and entry retry/slot preservation remain unverified by this command. Node v22.20.0 is below the package's declared `>=22.23.2` runtime. Per the property-test rule, neither failed test was weakened, repaired or rerun in this task.
+
+Active process ports: none retained. The task-owned Vite/headless Chrome path entered cleanup, and no existing user server was stopped.
+
+Precise next actions: schedule a separate test-harness correction task. Make the source matcher whitespace-tolerant without changing the observed local-before-cloud oracle, scope the Vite fixture so archived source-pack HTML is not dependency-scanned, use the supported Node runtime, and rerun the same exact Property 2 command. Do not begin production task 3 until all nine preservation tests pass. No commit, push, deploy or public/WAN/physical-device claim was made.
+
+## Previous current checkpoint - public matchmaking and ward voice (2026-12-03)
 
 Episode Two automatically matches two live players when the lobby opens. The room owns the matched seats and reconnect window. Voice sends one ICE request after explicit consent and keeps text available. The five-floor descent and ground-floor reunion remain the accepted story scope. Implementation lives in `Game.ts`, `HospitalNetworkPanel.ts`, `HospitalSession.ts`, `HospitalPhone.ts`, `HospitalPhonePanel.ts`, `server/index.mjs` and `WardApi.mjs`. The requirements, design and acceptance checklist are under `.kiro/specs/hospital-coop` and `.kiro/specs/online-accounts-and-backend`.
 

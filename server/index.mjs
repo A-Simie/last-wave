@@ -233,12 +233,24 @@ const readSignal = (data) => {
 };
 
 const port = Number(process.env.PORT ?? 2567);
-const allowedOrigin = process.env.ALLOWED_ORIGIN;
+const allowedOrigins = new Set(
+    (process.env.ALLOWED_ORIGIN ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .map((value) => {
+            const url = new URL(value);
+            if (!['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/`)
+                throw new Error('ALLOWED_ORIGIN must list exact HTTP or HTTPS game origins.');
+            return url.origin;
+        })
+);
+const allowsOrigin = (origin) => !allowedOrigins.size || allowedOrigins.has(origin);
 const http = createServer();
 const transport = new WebSocketTransport({
     server: http,
     maxPayload: 65536,
-    verifyClient: allowedOrigin ? ({ origin }) => origin === allowedOrigin : undefined
+    verifyClient: ({ origin }) => allowsOrigin(origin)
 });
 const server = new Server({ transport, greet: false });
 server.define('hospital', HospitalRoom);
@@ -252,6 +264,16 @@ http.on('request', (req, res) => {
     if (req.url === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end('{"status":"ok"}');
+        return;
+    }
+    if (req.method === 'POST' && req.url?.startsWith('/matchmake/') && !allowsOrigin(req.headers.origin)) {
+        const origin = req.headers.origin;
+        res.writeHead(403, {
+            'Content-Type': 'application/json',
+            ...(origin && { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' }),
+            Vary: 'Origin'
+        });
+        res.end(JSON.stringify({ code: 403, error: 'This game address is blocked by the ward.' }));
         return;
     }
     for (const handler of colyseusRequestHandlers) handler.call(http, req, res);

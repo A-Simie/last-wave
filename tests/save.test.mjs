@@ -15,6 +15,12 @@ import { BEACH_QUEST } from '../src/episodes/episode-01/beach.ts';
 import { ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
 import { OPENING_QUEST, STARTER_BAG } from '../src/episodes/episode-01/opening.ts';
 import { OPENING_SOLIDS, OPENING_SPAWN } from '../src/episodes/episode-01/openingLayout.ts';
+import {
+    HOSPITAL_SAVE_STORAGE_KEY,
+    HOSPITAL_SAVE_VERSION,
+    HospitalSaveSystem,
+    createHospitalStartSnapshot
+} from '../src/episodes/episode-02/HospitalState.ts';
 import { FOUNDATION_SCENE_ID, isFoundationPosition, isFoundationSnapshot } from '../src/scenes/FoundationState.ts';
 import { InventorySystem } from '../src/systems/InventorySystem.ts';
 import { QuestSystem } from '../src/systems/QuestSystem.ts';
@@ -396,4 +402,99 @@ test('furnished checkpoints allow clear aisles and table tops but reject blocked
         );
     }
     assert.equal(isFoundationSnapshot({ ...withOpening(1), playerPosition: [8.96, 2.834, -4.31] }), false);
+});
+
+const PRESERVATION_SEED = 0x5eedc102;
+const legacyStateFor = (version, state) => {
+    const legacy = structuredClone(state);
+    if (version <= 4) delete legacy.wave;
+    if (version <= 3) delete legacy.beach;
+    if (version <= 2) {
+        delete legacy.area;
+        delete legacy.entry;
+    }
+    if (version === 1) delete legacy.opening;
+    return legacy;
+};
+
+// **Validates: Requirements 3.1, 3.2, 3.9**
+test('Property 2: Preservation - generated checkpoint reads and failed writes retain exact raw slots', () => {
+    let seed = PRESERVATION_SEED >>> 0;
+    const local = storage();
+    const saves = new SaveSystem(
+        () => local,
+        () => now
+    );
+
+    for (let index = 0; index < 25; index++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const version = (index % SAVE_VERSION) + 1;
+        const count = seed % (SIGNAL_CHECK_QUEST.objectives.length + 1);
+        const state = snapshot(count, count >= 2);
+        const raw = `${' '.repeat(seed % 3)}${JSON.stringify({
+            version,
+            savedAt: now + index,
+            state: legacyStateFor(version, state)
+        })}${'\n'.repeat((seed >>> 8) % 2)}`;
+        local.setItem(SAVE_STORAGE_KEY, raw);
+
+        const result = saves.load();
+        assert.equal(result.status, 'ready', `seed=${PRESERVATION_SEED} version=${version} index=${index}`);
+        assert.equal(result.save.version, SAVE_VERSION);
+        assert.equal(local.getItem(SAVE_STORAGE_KEY), raw, `seed=${PRESERVATION_SEED} version=${version}`);
+    }
+
+    const episodeOneRaw = local.getItem(SAVE_STORAGE_KEY);
+    const hospital = new HospitalSaveSystem(
+        () => local,
+        () => now + 100
+    );
+    const hospitalRaw = ` ${JSON.stringify({
+        version: HOSPITAL_SAVE_VERSION,
+        savedAt: now + 100,
+        state: createHospitalStartSnapshot()
+    })}\n`;
+    local.setItem(HOSPITAL_SAVE_STORAGE_KEY, hospitalRaw);
+    const hospitalResult = hospital.load();
+    assert.equal(hospitalResult.status, 'ready');
+    assert.equal(hospitalResult.save.version, HOSPITAL_SAVE_VERSION);
+    assert.equal(local.getItem(HOSPITAL_SAVE_STORAGE_KEY), hospitalRaw);
+    assert.equal(local.getItem(SAVE_STORAGE_KEY), episodeOneRaw);
+
+    const validRaw = JSON.stringify(envelope(snapshot(2)));
+    local.setItem(SAVE_STORAGE_KEY, validRaw);
+    for (const position of [
+        [0, -100, 0],
+        [0, 100, 0],
+        [Number.NaN, 1, 0],
+        [0, 1, Number.POSITIVE_INFINITY]
+    ]) {
+        assert.equal(saves.save({ ...snapshot(2), playerPosition: position }).status, 'invalid');
+        assert.equal(local.getItem(SAVE_STORAGE_KEY), validRaw);
+    }
+
+    const blocked = new SaveSystem(
+        () => ({
+            getItem: (key) => local.getItem(key),
+            setItem: () => {
+                throw new Error('QuotaExceededError');
+            },
+            removeItem: () => {
+                throw new Error('SecurityError');
+            }
+        }),
+        () => now + 200
+    );
+    assert.equal(blocked.save(snapshot(1)).status, 'unavailable');
+    assert.equal(blocked.clear(), false);
+    assert.equal(local.getItem(SAVE_STORAGE_KEY), validRaw);
+    assert.equal(local.getItem(HOSPITAL_SAVE_STORAGE_KEY), hospitalRaw);
+
+    local.setItem('unrelated-slot', 'keep-exactly');
+    assert.equal(saves.save(snapshot(3)).status, 'ready');
+    assert.equal(saves.load().status, 'ready');
+    assert.equal(saves.clear(), true);
+    assert.equal(saves.load().status, 'missing');
+    assert.equal(local.getItem(HOSPITAL_SAVE_STORAGE_KEY), hospitalRaw);
+    assert.equal(local.getItem('unrelated-slot'), 'keep-exactly');
 });

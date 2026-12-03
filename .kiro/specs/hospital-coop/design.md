@@ -1,4 +1,8 @@
-# Cooperative hospital design
+# Design Document
+
+## Overview
+
+This feature covers public pairing and the five-floor cooperative hospital.
 
 Episode One remains in the existing Engine. Entering the blackout lobby starts a cancellable public search in `HospitalNetworkPanel`. `HospitalSession` waits for an authoritative two-player snapshot before `Game` constructs `PairedHospitalScene`. A persistent player/controller/session owns one disposable floor-world. Stair authorization replaces that world under a short black transition and relocates the player to the correct wing.
 
@@ -13,3 +17,7 @@ Hospital fixtures use bounded independent lighting failures and steady reduced-m
 Beach performance work bounds visible rig construction and animation while retaining logical people, caps water mesh uploads while retaining continuous analytic height sampling, and replaces repeated breadth-first route scans with cached-edge A* routing. Native input, production browser captures and CPU measurements are separate acceptance evidence.
 
 Existing historical evidence is in `docs/TASKS.md`, architecture in `docs/ARCHITECTURE.md`, and current takeover state in `docs/ACTIVE_TAKEOVER_HANDOFF.md`. The active delivery checklist is the adjacent `tasks.md`.
+
+## Testing Strategy
+
+Use authoritative floor, movement and phone tests plus real two-client and isolated browser runs. Record hosted relay and physical-device checks separately.

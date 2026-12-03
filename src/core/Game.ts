@@ -38,6 +38,7 @@ import type { FoundationScene } from '../scenes/FoundationScene';
 import type { FoundationSnapshot } from '../scenes/FoundationState';
 import { createBeachArrivalSnapshot } from '../scenes/FoundationState';
 import { createPairedHospitalScene } from '../scenes/PairedHospitalScene';
+import { createEpisodeOneCheckpointWriter } from '../systems/EpisodeOneCheckpoint';
 import { SaveSystem, validateSaveState } from '../systems/SaveSystem';
 import { CheckpointPanel } from '../ui/CheckpointPanel';
 import { CluePanel } from '../ui/CluePanel';
@@ -94,6 +95,9 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     // Episode 2 keeps its own checkpoint slot, so nothing here can overwrite the Episode 1 save.
     const hospitalSaves = new HospitalSaveSystem(() => window.localStorage);
     const onlineAccount = new OnlineAccount();
+    const episodeOneCheckpoint = createEpisodeOneCheckpointWriter(saves, (save) =>
+        onlineAccount.signedIn ? onlineAccount.saveCheckpoint(1, save) : null
+    );
     const accountRestore = onlineAccount.restore();
     let hospitalAssets: HospitalAssets | null = null;
     let hospitalLoading: Promise<HospitalAssets> | null = null;
@@ -110,6 +114,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     let transitioning = false;
     let destroyed = false;
     let background = false;
+    let controlsBlocked = true;
     let resumeState: { timeScale: number; autoRender: boolean; renderNextFrame: boolean } | null = null;
     let tutorialOpen = false;
     let practisedLesson: EntryLesson['id'] | null = null;
@@ -119,6 +124,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     let waveCountdown = 0;
     let warningBeat = { id: '', elapsed: 0 };
     const needsLesson = () => !!scene?.entry.lesson && scene.entry.lesson.id !== practisedLesson;
+    const focusGameplay = () => {
+        if (scene && !destroyed && !controlsBlocked && document.hasFocus() && !document.querySelector('dialog[open]'))
+            canvas.focus({ preventScroll: true });
+    };
     const syncControls = () => {
         const paused =
             background ||
@@ -134,16 +143,20 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             !!scene?.hospital?.phone?.state.opened ||
             sliceEndPanel.visible ||
             !!scene?.dialogue.state;
-        const active =
+        const blocked =
             paused ||
+            (!!scene?.hospital?.online && !liveSession?.connected) ||
             !!scene?.opening?.waitingToStart ||
             !!scene?.beach?.wave.blocksControls ||
             !!scene?.cutscene.state;
-        scene?.setControlsEnabled(!active, paused);
-        scene?.interactions.setSuspended(active || (!!scene?.beach && !scene.beach.wave.calm));
+        const resuming = controlsBlocked && !blocked;
+        controlsBlocked = blocked;
+        scene?.setControlsEnabled(!blocked, paused);
+        scene?.interactions.setSuspended(blocked || (!!scene?.beach && !scene.beach.wave.calm));
         const wavePhase = scene?.beach?.wave.progress.state.phase;
         const wavePlaying = wavePhase && wavePhase !== 'calm' && wavePhase !== 'complete';
-        if (active && !wavePlaying && document.pointerLockElement === canvas) document.exitPointerLock();
+        if (blocked && !wavePlaying && document.pointerLockElement === canvas) document.exitPointerLock();
+        if (resuming) queueMicrotask(focusGameplay);
     };
     const closeJournal = () => {
         if (!journalOpen) return;
@@ -281,7 +294,26 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             scene.beach.quest.onStateChange = renderQuest;
             scene.beach.audio.onStateChange = renderBeachAudio;
             scene.beach.wave.audio.onStateChange = renderBeachAudio;
-            scene.beach.wave.onStateChange = renderWave;
+            const owner = scene;
+            scene.beach.wave.onStateChange = (state) => {
+                if (scene !== owner || destroyed) return;
+                const saved =
+                    state.phase === 'complete'
+                        ? episodeOneCheckpoint.automatic(owner, 'episode-01:after-blackout', owner.getSnapshot())
+                        : undefined;
+                renderWave();
+                if (saved) {
+                    waveEndPanel.feedback(
+                        saved.result.status === 'ready'
+                            ? 'Blackout checkpoint saved on this device.'
+                            : 'Automatic save failed. Your previous checkpoint is intact. Use Save blackout checkpoint to retry.'
+                    );
+                    void saved.cloud?.catch(() => {
+                        if (scene === owner && !destroyed)
+                            waveEndPanel.feedback('Saved on this device. Your account could not sync.');
+                    });
+                }
+            };
             scene.beach.audio.setMuted(cutscenePanel.muted);
             scene.beach.wave.audio.setMuted(cutscenePanel.muted);
         }
@@ -434,11 +466,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             );
             return;
         }
-        const result = saves.save(scene.getSnapshot());
-        if (result.status === 'ready' && onlineAccount.signedIn) {
+        const { result, cloud } = episodeOneCheckpoint.save(scene.getSnapshot());
+        if (cloud) {
             checkpointPanel.render(result, 'Saved on this device. Syncing your account…');
-            void onlineAccount
-                .saveCheckpoint(1, result.save)
+            void cloud
                 .then(() => checkpointOpen && checkpointPanel.render(result, 'Checkpoint saved online.'))
                 .catch(
                     () =>
@@ -731,6 +762,14 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             );
             liveSession?.destroy();
             liveSession = session;
+            const updateWard = session.onChange;
+            let connected = session.connected;
+            session.onChange = () => {
+                updateWard?.();
+                if (connected === session.connected) return;
+                connected = session.connected;
+                syncControls();
+            };
             bindScene();
             signal.removeEventListener('abort', cancel);
             closeNetwork();
@@ -845,17 +884,16 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         () => {
             if (!scene?.beach || destroyed || transitioning || scene.beach.wave.progress.state.phase !== 'complete')
                 return;
-            const result = saves.save(scene.getSnapshot());
+            const { result, cloud } = episodeOneCheckpoint.save(scene.getSnapshot());
             waveEndPanel.feedback(
                 result.status === 'ready'
-                    ? onlineAccount.signedIn
+                    ? cloud
                         ? 'Blackout checkpoint saved on this device. Syncing online…'
                         : 'Blackout checkpoint saved.'
                     : 'Checkpoint could not be saved. The previous checkpoint is intact. Try again.'
             );
-            if (result.status === 'ready' && onlineAccount.signedIn)
-                void onlineAccount
-                    .saveCheckpoint(1, result.save)
+            if (cloud)
+                void cloud
                     .then(() => waveEndPanel.feedback('Blackout checkpoint saved online.'))
                     .catch(() =>
                         waveEndPanel.feedback(
@@ -948,7 +986,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
             toggleJournal();
             return;
         }
-        if (key !== KEY_E || document.pointerLockElement !== canvas) return;
+        if (key !== KEY_E || controlsBlocked || (target !== canvas && document.pointerLockElement !== canvas)) return;
         event.preventDefault();
         scene?.interactions.interact();
     };
@@ -995,6 +1033,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
                             createFoundationScene(root, assets, snapshot)
                         );
                         bindScene();
+                        const saved = episodeOneCheckpoint.automatic(scene, 'episode-01:beach-arrival', snapshot);
+                        if (saved && saved.result.status !== 'ready')
+                            scene.interactions.say('Automatic save failed. Open Save / load to retry.');
+                        void saved?.cloud?.catch(() => undefined);
                     }
                     arrival.ready = true;
                 } catch (error) {
@@ -1087,6 +1129,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     window.addEventListener('focus', syncActivity);
     window.addEventListener('blur', syncActivity);
     document.addEventListener('visibilitychange', syncActivity);
+    document.addEventListener('close', focusGameplay, true);
     syncActivity();
     app.once('destroy', () => {
         destroyed = true;
@@ -1095,6 +1138,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         window.removeEventListener('focus', syncActivity);
         window.removeEventListener('blur', syncActivity);
         document.removeEventListener('visibilitychange', syncActivity);
+        document.removeEventListener('close', focusGameplay, true);
         app.keyboard?.off(EVENT_KEYDOWN, onKeyDown);
         if (document.pointerLockElement === canvas) document.exitPointerLock();
         if (scene) {

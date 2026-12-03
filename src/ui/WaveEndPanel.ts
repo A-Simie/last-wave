@@ -27,7 +27,7 @@ export class WaveEndPanel {
                 <button type="button" data-wave-explore>Return to the calm beach</button>
                 <button type="button" data-wave-checkpoint>Save / load menu</button>
             </div>
-            <p data-wave-save-policy hidden>Saving replaces the local checkpoint. Replay keeps your discoveries and leaves the saved checkpoint intact.</p>
+            <p data-wave-save-policy hidden>The game saves at the completed blackout. Replay and calm-beach recovery keep your discoveries.</p>
             <p data-wave-ending-feedback role="status" aria-live="polite"></p>
         `;
         const options = { signal: this.events.signal };

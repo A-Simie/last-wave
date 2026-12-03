@@ -1,4 +1,8 @@
-# Online Accounts, Cooperative Room and Backend Bridge Design
+# Design Document
+
+## Overview
+
+This feature covers account entry, cloud checkpoints, the authoritative ward and the optional server bridge.
 
 ## Ownership map
 
@@ -25,6 +29,8 @@ Sessions live in `sessionStorage`, which means sign-in does not survive closing 
 
 ## Room protocol
 
+The room server parses `ALLOWED_ORIGIN` as a comma-separated list of exact HTTP or HTTPS game origins. It checks the list before issuing a seat and again on WebSocket upgrade. A rejected origin receives a readable HTTP 403 in the lobby. `/health` remains available to the host's health checks.
+
 Opening the Episode Two lobby calls `HospitalSession.connect()`. Colyseus fills a public two-seat hospital room. A first `ward` snapshot confirms the socket and a snapshot with both players online releases a new lobby into the scene. Waiting seats are released on cancellation or disconnect. Matched rooms remain locked to their two patients, and `last-wave.ward-reconnection` holds the tab's recovery token. Resuming a matched run requires a fresh snapshot and restores the existing role and floor. Supabase sign-in gates the game client, and Colyseus matches live connections.
 
 State synchronisation uses JSON over `ward` and `phone-state`. `HospitalRun.view` builds a per-client projection and withholds the partner position until both players are gated on the ground floor. The room sends `phone-state` when its serialisation changes. The client checks ward snapshot fields and phone payloads before use.
@@ -48,3 +54,7 @@ Browser code may read `VITE_*` values only. `WARD_API_URL`, `WARD_API_KEY` and `
 Domain rules: `tests/online-account.test.mjs`, `tests/ward-api.test.mjs`, `tests/hospital-pair.test.mjs`, `tests/hospital-floors.test.mjs`, `tests/hospital-phone.test.mjs`, `tests/hospital.test.mjs`, `tests/save.test.mjs`, `tests/navigation.test.mjs`.
 
 Protocol and browser runs, started manually against isolated servers: `scripts/verify-hospital-multiplayer.mjs` (two live clients), `scripts/verify-hospital-phone.mjs` (native WebRTC with synthetic microphones), `scripts/verify-kiro-ui.mjs` (browser plus a second live client). These are not part of `pnpm test` and their results belong in `docs/TASKS.md` with the command and date.
+
+## Testing Strategy
+
+Use provider, room and bridge contract tests. Confirm hosted reservation, upgrade and room snapshots together before reporting online acceptance.

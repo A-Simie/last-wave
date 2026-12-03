@@ -1,16 +1,25 @@
-# Forest Entry and Episode One Tasks
+# Implementation Plan
+
+## Overview
 
 Tracks the login reveal and Episode One story route up to the Episode Two handoff (`specs/hospital-coop/tasks.md`).
 
+## Tasks
+
 - [x] 1. Build 44-second forest bridge, dungeon pit, goblin sentries and homography-projected Supabase login board.
-    - Requirements: R1, R2.
+    - _Requirements: 1, 2_
 - [x] 2. Implement Tideline café opening, voiced VOA bulletin, friend dialogue, bag pickup, Signal Check quest and control lessons.
-    - Requirements: R3, R6.
+    - _Requirements: 3, 6_
 - [x] 3. Build 320×240 m Seafront Avenue, walkable restaurant interiors, pedestrians, Porsche traffic and beach plaza admission.
-    - Requirements: R4, R6.
+    - _Requirements: 4, 6_
 - [x] 4. Implement 240×48 m living beach, procedural water/rides, three free-order discoveries and streamed crowd optimization.
-    - Requirements: R5, R6. `scripts/verify-beach-life.mjs` passed 9/9 groups (30.94 ms mean / 45.70 ms p95 in headless Chrome; physical-device profiling remains open).
+    - _Requirements: 5, 6_
+    - `scripts/verify-beach-life.mjs` passed 9/9 groups (30.94 ms mean / 45.70 ms p95 in headless Chrome; physical-device profiling remains open).
 - [x] 5. Implement automatic tsunami warning, playable dune evacuation, friend separation, blinking blackout and version-5 checkpoint migration.
-    - Requirements: R5, R6.
+    - _Requirements: 5, 6_
 - [ ] 6. Complete physical-device performance acceptance and live hosted Supabase/deployment verification.
-    - Requirements: R2, R5. Tracked jointly with `specs/hospital-coop/tasks.md` tasks 9, 10, and 14.
+    - _Requirements: 2, 5_
+    - Tracked jointly with `specs/hospital-coop/tasks.md` tasks 9, 10, and 14.
+- [x] 7. Restore keyboard gameplay after a dialog or instruction closes.
+    - _Requirements: 6_
+    - Muted Chrome verified that the Controls dialog blocked movement and that its Close button and Escape both restored WASD without pointer lock or a canvas click.

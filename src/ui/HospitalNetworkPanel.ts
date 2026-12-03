@@ -82,7 +82,7 @@ export class HospitalRadio {
         this.root.querySelector('[data-reconnect]')!.addEventListener(
             'click',
             () => {
-                void session.reconnect().catch(() => this.say(session.status));
+                void session.reconnect().catch(() => undefined);
             },
             opts
         );
@@ -97,11 +97,13 @@ export class HospitalRadio {
         this.root.hidden = paused;
         const view = session.view;
         this.root.querySelector('progress')!.value = view?.surge ?? 0;
-        this.root.querySelector('[data-surge]')!.textContent = view?.unlocked
-            ? 'SURGE COMPLETE · Exit released'
-            : view?.self.armed
-              ? `Contact latched · ${Math.floor(view.surge)} / 6 seconds · Stay at your machine`
-              : session.status;
+        this.root.querySelector('[data-surge]')!.textContent = !session.connected
+            ? session.status
+            : view?.unlocked
+              ? 'SURGE COMPLETE · Exit released'
+              : view?.self.armed
+                ? `Contact latched · ${Math.floor(view.surge)} / 6 seconds · Stay at your machine`
+                : session.status;
         this.root.querySelectorAll<HTMLButtonElement>('[data-radio]').forEach((b) => {
             b.disabled = !session.connected || !view?.revealed || !view.partnerOnline;
         });

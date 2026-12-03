@@ -1,12 +1,18 @@
 # Last Wave Kiro Workflow
 
 Active specs covering the full experience:
+- [Hosted ward recovery](specs/hosted-ward-recovery/tasks.md) covers the Render connection, live room recovery and the Episode One autosave handoff.
 - [entry-and-episode-01](specs/entry-and-episode-01/tasks.md) — Forest dungeon bridge login reveal and Episode One (Tideline café → Seafront Avenue → living beach → wave evacuation → blackout).
 - [hospital-coop/tasks.md](specs/hospital-coop/tasks.md) — Episode Two (five-floor cooperative hospital, floor 5 to ground-floor 1 descent, Colyseus authority, WebRTC ward phones, dark Halloween themes, and dual-circuit escape).
 - [online-accounts-and-backend/tasks.md](specs/online-accounts-and-backend/tasks.md) — Supabase Auth sign-in, owner-scoped cloud checkpoints, the authoritative two-seat room, proximity phone voice/text, and the optional backend bridge.
 - [halloween-dressing-and-ambience/tasks.md](specs/halloween-dressing-and-ambience/tasks.md) — Halloween ward pumpkin/prop dressing, supplied street buildings, walkers, and traffic.
+- [Checkpoint, entry and hospital progress](specs/checkpoint-login-hospital-progress-fix/tasks.md) covers the remaining entry and authoritative progress work.
 
-Episode One was built mainly without these specs, while Episode Two (the cooperative hospital) was built with `.kiro/` specs, steering, and hooks. See [the workflow comparison](../docs/KIRO_WORKFLOW_COMPARISON.md) for the full engineering breakdown.
+## Working with specs
+
+Open a spec from the Kiro Specs panel. Requirements-first feature specs use `requirements.md` with user stories and numbered EARS acceptance criteria, followed by `design.md` and `tasks.md`. Bugfix specs begin with `bugfix.md` and document current, expected and preserved behavior before design and tasks. `.config.kiro` identifies the workflow type. Each task links to its requirements and records the evidence that supports its status. See [Kiro Feature Specs](https://kiro.dev/docs/specs/feature-specs/requirements-first/) and [Kiro Bugfix Specs](https://kiro.dev/docs/specs/bugfix-specs/).
+
+Run a task from the IDE checklist or use the repository verification commands below. Record local checks, browser runs and live playtests with their actual scope in [TASKS.md](../docs/TASKS.md). See [the workflow comparison](../docs/KIRO_WORKFLOW_COMPARISON.md) for the project's historical workflow.
 
 Steering in `steering/` (`product.md`, `structure.md`, `tech.md`) enforces PlayCanvas conventions, single-floor streaming, server authority, asset licensing, and verification discipline. Hooks in `hooks/` use Kiro's `v1` JSON format:
 
