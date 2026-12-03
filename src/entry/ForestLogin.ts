@@ -4,10 +4,10 @@ import type { ForestTimeline } from './ForestTimeline';
 export type ForestAuthentication = {
     login: (credentials: { email: string; password: string }) => Promise<void>;
     register?: (credentials: { email: string; password: string }) => Promise<boolean>;
-    signedIn?: () => boolean;
+    signedIn: () => boolean;
     signOut?: () => Promise<void>;
     ready?: Promise<unknown>;
-    configured?: boolean;
+    configured: boolean;
 };
 
 export class ForestLogin {
@@ -22,13 +22,14 @@ export class ForestLogin {
     private readonly sound: HTMLButtonElement;
     private ready = false;
     private busy = false;
+    private entering = false;
     private registering = false;
     private signedIn = false;
     private disposed = false;
     private audioState: ForestAudioState = 'loading';
     private readonly timeline: ForestTimeline;
     private readonly onEnter: () => void;
-    private readonly authentication?: ForestAuthentication;
+    private readonly authentication: ForestAuthentication;
 
     private readonly skipDialog: HTMLDialogElement;
     private readonly autoplay: HTMLButtonElement;
@@ -39,7 +40,7 @@ export class ForestLogin {
         onEnter: () => void,
         onSound: () => void,
         intro: { alwaysSkip: boolean; onChoose: (always: boolean) => void; onDialog: (open: boolean) => void },
-        authentication?: ForestAuthentication
+        authentication: ForestAuthentication
     ) {
         this.onDialog = intro.onDialog;
         this.timeline = timeline;
@@ -103,7 +104,7 @@ export class ForestLogin {
         this.skip = this.root.querySelector('[data-forest-skip]')!;
         this.replay = this.root.querySelector('[data-forest-replay]')!;
         this.sound = this.root.querySelector('[data-forest-sound]')!;
-        this.setAccountState(authentication?.signedIn?.() ?? false);
+        this.setAccountState(authentication.signedIn());
         const listen = (selector: string, action: () => void) =>
             this.root.querySelector(selector)!.addEventListener('click', action, { signal: this.events.signal });
         this.skipDialog = this.root.querySelector<HTMLDialogElement>('[data-forest-skip-dialog]')!;
@@ -216,11 +217,7 @@ export class ForestLogin {
 
     private async login() {
         if (this.busy || !this.ready) return;
-        if (!this.authentication?.configured) {
-            if (import.meta.env.DEV && !this.registering && this.form.reportValidity()) {
-                this.onEnter();
-                return;
-            }
+        if (!this.authentication.configured) {
             this.setFeedback(
                 this.registering
                     ? 'We could not create your account right now. Please try again later.'
@@ -228,7 +225,7 @@ export class ForestLogin {
             );
             return;
         }
-        if (this.authentication.signedIn?.()) {
+        if (this.authentication.signedIn()) {
             this.onEnter();
             return;
         }
@@ -254,6 +251,7 @@ export class ForestLogin {
                     return;
                 }
             } else await this.authentication.login(credentials);
+            if (!this.authentication.signedIn()) throw new Error('Account session unavailable.');
             if (!this.disposed) {
                 this.setAccountState(true);
                 this.onEnter();
@@ -266,12 +264,12 @@ export class ForestLogin {
                         : 'We could not sign you in. Check your details or try again later.'
                 );
         } finally {
-            if (!this.disposed) {
+            if (!this.disposed && !this.entering) {
                 this.busy = false;
                 this.root.removeAttribute('aria-busy');
                 this.form.querySelector<HTMLButtonElement>('[type=submit]')!.disabled = false;
-                (this.form.elements.namedItem('password') as HTMLInputElement).value = '';
             }
+            if (!this.disposed) (this.form.elements.namedItem('password') as HTMLInputElement).value = '';
         }
     }
 
@@ -291,6 +289,7 @@ export class ForestLogin {
     }
 
     setAccountState(signedIn: boolean) {
+        if (this.entering) return;
         const configured = Boolean(this.authentication?.configured);
         signedIn = configured && signedIn;
         this.signedIn = signedIn;
@@ -363,10 +362,21 @@ export class ForestLogin {
     }
 
     setEntering(entering: boolean) {
+        this.entering = entering;
         this.busy = entering;
         this.root.querySelectorAll<HTMLButtonElement>('.forest-wood button').forEach((button) => {
             button.disabled = entering;
         });
-        if (entering) this.setFeedback('Opening your story…');
+        this.form.querySelector<HTMLButtonElement>('[type=submit]')!.hidden = entering;
+        if (entering) {
+            this.root.setAttribute('aria-busy', 'true');
+            this.root.querySelector<HTMLElement>('[data-forest-session]')!.hidden = true;
+            this.setFeedback('Opening your story…');
+        } else {
+            this.root.removeAttribute('aria-busy');
+            const feedback = this.feedback.textContent ?? '';
+            this.setAccountState(this.authentication.signedIn());
+            this.setFeedback(feedback);
+        }
     }
 }

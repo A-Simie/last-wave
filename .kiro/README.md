@@ -1,6 +1,7 @@
 # Last Wave Kiro Workflow
 
 Active specs covering the full experience:
+- [Live account required](specs/live-account-required/tasks.md) covers verified entry, account checkpoint ownership and authenticated ward joins and reconnects.
 - [Hosted ward recovery](specs/hosted-ward-recovery/tasks.md) covers the Render connection, live room recovery and the Episode One autosave handoff.
 - [entry-and-episode-01](specs/entry-and-episode-01/tasks.md) — Forest dungeon bridge login reveal and Episode One (Tideline café → Seafront Avenue → living beach → wave evacuation → blackout).
 - [hospital-coop/tasks.md](specs/hospital-coop/tasks.md) — Episode Two (five-floor cooperative hospital, floor 5 to ground-floor 1 descent, Colyseus authority, WebRTC ward phones, dark Halloween themes, and dual-circuit escape).

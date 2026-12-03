@@ -19,16 +19,20 @@ const connectionError = (error: unknown, fallback: string) =>
     new Error(
         error instanceof MatchMakeError && error.code === 403
             ? 'This game address is blocked by the ward. Open the approved game URL and try again.'
-            : fallback,
+            : error instanceof MatchMakeError && error.code === 401
+              ? 'Your account could not be verified. Sign in again and try the ward.'
+              : fallback,
         { cause: error }
     );
 
 export class HospitalSession {
+    private readonly authorize: () => Promise<{ accountId: string; accessToken: string }>;
     private room: Room | null = null;
     private disposed = false;
     private attempt: AbortController | null = null;
     private socketReady = false;
     private token: string | null = null;
+    private recoveryKey: string | null = null;
     private movementTrail: [number, number, number][] = [];
     private lastMovement: { position: [number, number, number]; heading: number; active: boolean } | null = null;
     private lastMoveAt = 0;
@@ -40,6 +44,10 @@ export class HospitalSession {
     onCorrection: ((position: readonly [number, number, number]) => void) | null = null;
     onPhone: ((type: string, data: unknown) => void) | null = null;
     status = 'Not connected';
+
+    constructor(authorize: () => Promise<{ accountId: string; accessToken: string }>) {
+        this.authorize = authorize;
+    }
 
     get connected() {
         return this.socketReady && !!this.room?.connection.isOpen;
@@ -63,15 +71,26 @@ export class HospitalSession {
         const endpoint =
             import.meta.env.VITE_MULTIPLAYER_URL ||
             `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:2567`;
-        const client = new Client(endpoint);
-        try {
-            this.token ??= sessionStorage.getItem(RECONNECTION_KEY);
-        } catch {
-            /* Storage is optional. */
-        }
-        this.status = this.token ? 'Rejoining your ward…' : 'Finding another survivor…';
+        this.status = 'Verifying your account…';
         this.onChange?.();
         try {
+            const { accountId, accessToken } = await this.authorize().catch(() => {
+                throw new Error('We could not verify your account. Sign in again and try the ward.');
+            });
+            if (signal.aborted) return;
+            const recoveryKey = `${RECONNECTION_KEY}:${encodeURIComponent(accountId)}`;
+            if (recoveryKey !== this.recoveryKey) {
+                this.recoveryKey = recoveryKey;
+                this.token = null;
+            }
+            try {
+                this.token ??= sessionStorage.getItem(recoveryKey);
+            } catch {
+                /* Storage is optional. */
+            }
+            this.status = this.token ? 'Rejoining your ward…' : 'Finding another survivor…';
+            this.onChange?.();
+            const client = new Client(endpoint, { headers: { Authorization: `Bearer ${accessToken}` } });
             let room: Room | undefined;
             if (this.token) {
                 try {
@@ -85,7 +104,7 @@ export class HospitalSession {
                         );
                     this.token = null;
                     try {
-                        sessionStorage.removeItem(RECONNECTION_KEY);
+                        sessionStorage.removeItem(recoveryKey);
                     } catch {
                         /* Storage is optional. */
                     }
@@ -161,7 +180,7 @@ export class HospitalSession {
                     if (this.token !== room.reconnectionToken) {
                         this.token = room.reconnectionToken;
                         try {
-                            sessionStorage.setItem(RECONNECTION_KEY, this.token);
+                            if (this.recoveryKey) sessionStorage.setItem(this.recoveryKey, this.token);
                         } catch {
                             /* Storage is optional. */
                         }

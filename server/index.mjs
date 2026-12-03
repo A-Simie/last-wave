@@ -1,12 +1,14 @@
 import { createServer } from 'node:http';
 
-import { Room, Server } from '@colyseus/core';
+import { ErrorCode, Room, Server, ServerError, matchMaker } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
 
 import { HospitalRun } from './HospitalRun.ts';
+import { WardAccount } from './WardAccount.mjs';
 import { WardApi } from './WardApi.mjs';
 
 const api = new WardApi();
+const accounts = new WardAccount();
 
 const actions = new Set([
     'band',
@@ -26,8 +28,20 @@ export class HospitalRoom extends Room {
     run = new HospitalRun(process.env.HOSPITAL_FLOOR_COUNT ? Number(process.env.HOSPITAL_FLOOR_COUNT) : undefined);
     limits = new Map();
     phoneStates = new Map();
+    recoveringAccounts = new Map();
     revision = 0;
     checkpoint = null;
+
+    static onAuth(token) {
+        return accounts.verify(token);
+    }
+
+    recoveryOwner(token) {
+        return (
+            this.recoveringAccounts.get(token) ??
+            this.clients.find((client) => client.reconnectionToken === token)?.auth?.accountId
+        );
+    }
 
     onCreate() {
         this.checkpoint = api.publisher(this.roomId);
@@ -174,6 +188,8 @@ export class HospitalRoom extends Room {
         this.persist();
         this.phoneStates.delete(client.sessionId);
         this.sync();
+        const recoveryToken = client.reconnectionToken;
+        this.recoveringAccounts.set(recoveryToken, client.auth.accountId);
         try {
             await this.allowReconnection(client, 120);
             const p = this.run.patients.get(client.sessionId);
@@ -183,6 +199,8 @@ export class HospitalRoom extends Room {
             this.sync();
         } catch {
             await this.disconnect();
+        } finally {
+            this.recoveringAccounts.delete(recoveryToken);
         }
     }
     onLeave(client) {
@@ -254,6 +272,23 @@ const transport = new WebSocketTransport({
 });
 const server = new Server({ transport, greet: false });
 server.define('hospital', HospitalRoom);
+const invokeMatchmaking = matchMaker.controller.invokeMethod.bind(matchMaker.controller);
+matchMaker.controller.invokeMethod = async (method, name, options, context) => {
+    if (method === 'reconnect') {
+        const { accountId } = await accounts.verify(context?.token);
+        const room = await matchMaker.driver.findOne({ roomId: name });
+        if (room) {
+            const token = options?.reconnectionToken;
+            const owner =
+                typeof token === 'string' && token
+                    ? await matchMaker.remoteRoomCall(name, 'recoveryOwner', [token])
+                    : null;
+            if (owner !== accountId)
+                throw new ServerError(ErrorCode.MATCHMAKE_EXPIRED, 'reconnection token invalid or expired.');
+        }
+    }
+    return invokeMatchmaking(method, name, options, context);
+};
 await server.listen(port, process.env.HOST ?? '0.0.0.0');
 
 // Answer /health here and delegate every other request to Colyseus. Both handlers writing to
@@ -278,5 +313,5 @@ http.on('request', (req, res) => {
     }
     for (const handler of colyseusRequestHandlers) handler.call(http, req, res);
 });
-console.log(`Last Wave hospital listening on ${port}`);
+console.log(`Last Wave hospital listening on ${http.address().port}`);
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => void server.gracefullyShutdown());

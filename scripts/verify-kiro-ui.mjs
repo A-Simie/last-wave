@@ -5,8 +5,6 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { Client } from '@colyseus/sdk';
-
 import { SIGNAL_CHECK_QUEST } from '../src/data/quests.ts';
 import { BEACH_QUEST } from '../src/episodes/episode-01/beach.ts';
 import { BEACH_PASSES, ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
@@ -22,6 +20,13 @@ import {
     stationPoint
 } from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
+
+import {
+    checkpointFixtureFetch,
+    checkpointKeyExpression,
+    forestSignInExpression,
+    verificationWardClient
+} from './verification-account.mjs';
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sdkWait = async (condition, label, timeout = 15000) => {
@@ -117,6 +122,7 @@ const sdkAct = async (p, action, value) => {
 
 let partner;
 const wardUrl = process.env.WARD_URL ?? 'ws://127.0.0.1:2567';
+const signIn = forestSignInExpression();
 const cdpPort = Number(process.env.CDP_PORT ?? 9234);
 let occupied = false;
 try {
@@ -239,7 +245,7 @@ await send('Page.addScriptToEvaluateOnNewDocument', {
     source: await readFile('.agents/skills/inspect-runtime/scripts/devtools-hook.js', 'utf8')
 });
 await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: "localStorage.setItem('last-wave.intro-skip.v1','always');sessionStorage.removeItem('last-wave.ward-reconnection');"
+    source: `localStorage.setItem('last-wave.intro-skip.v1','always');${checkpointFixtureFetch}`
 });
 await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `{
@@ -257,10 +263,7 @@ await send('Page.navigate', { url: process.env.GAME_URL ?? 'http://127.0.0.1:418
 try {
     await wait("document.querySelector('#startup-status')?.hidden");
     await wait(`!${app}.assets.list().some(a=>a.loading)`);
-    await ev(
-        `document.querySelector('#forest-username').value=${JSON.stringify(process.env.VERIFY_ACCOUNT_EMAIL ?? 'player@example.test')};` +
-            `document.querySelector('#forest-password').value=${JSON.stringify(process.env.VERIFY_ACCOUNT_PASSWORD ?? 'local-test')};true`
-    );
+    await ev(signIn);
     await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}?.root.findByName('foundation-scene')`);
     console.log('PASS normal forest entry');
@@ -282,7 +285,7 @@ try {
     };
     const load = async (fixture) => {
         await ev(
-            `localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify({ version: 5, savedAt: Date.now(), state: fixture }))});document.querySelector('#application-canvas').focus();true`
+            `localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify({ version: 5, savedAt: Date.now(), state: fixture }))});document.querySelector('#application-canvas').focus();true`
         );
         await key('p');
         await click('[data-load]');
@@ -330,7 +333,7 @@ try {
     await wait("document.querySelector('.radar-caption').textContent.length>0");
     await shot('01-beach-radar');
     await ev(
-        `localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify({ version: 5, savedAt: Date.now(), state }))});document.querySelector('#application-canvas').focus();true`
+        `localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify({ version: 5, savedAt: Date.now(), state }))});document.querySelector('#application-canvas').focus();true`
     );
     await key('p');
     await click('[data-load]');
@@ -347,10 +350,8 @@ try {
     await wait("!document.querySelector('.network-panel').open");
     await click('[data-wave-continue]');
     await wait("document.querySelector('[data-network-status]').textContent.includes('Waiting for another survivor')");
-    const wardOrigin = process.env.WARD_ORIGIN;
-    partner = attach(
-        await new Client(wardUrl, wardOrigin ? { headers: { Origin: wardOrigin } } : {}).joinOrCreate('hospital')
-    );
+    const wardClient = await verificationWardClient(wardUrl, 'B');
+    partner = attach(await wardClient.joinOrCreate('hospital'));
     peers.push(partner);
     await sdkWait(() => partner.view?.partnerOnline, 'partner joined');
     await wait(`!!${app}.root.findByName('paired-hospital-scene')`);

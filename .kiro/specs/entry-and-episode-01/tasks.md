@@ -23,3 +23,6 @@ Tracks the login reveal and Episode One story route up to the Episode Two handof
 - [x] 7. Restore keyboard gameplay after a dialog or instruction closes.
     - _Requirements: 6_
     - Muted Chrome verified that the Controls dialog blocked movement and that its Close button and Escape both restored WASD without pointer lock or a canvas click.
+- [x] 8. Explain Shift-to-run alongside WASD in the movement lesson, courtyard Guide, Controls panel, and evacuation HUD.
+    - _Requirements: 3_
+    - Confirmed all four prompts in the commercial build and documented the shared shortcut in the [player controls guide](../../../README.md#controls). See the [verification record](../../../docs/TASKS.md#shift-to-run-in-movement-prompts-2026-12-03).

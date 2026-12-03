@@ -138,7 +138,7 @@ END FUNCTION
 - Episode Two still streams one floor, starts on physical floor 5, descends to ground floor 1, separates the wings until reunion, requires both phone exchanges and both surge contacts, and escapes together.
 - Disconnect still clears phone/voice presence, movement activity, armed contacts, and incomplete surge. A completed unlock remains durable.
 - Stored room snapshots remain observational persistence and do not imply automatic room restoration after server restart.
-- Authentication failure still blocks production entry. The development-only local preview exception remains isolated from account synchronization.
+- Authentication failure leaves both local and hosted builds at sign-in. [Live account required](../live-account-required/bugfix.md)
 
 **Scope:**
 
@@ -286,7 +286,7 @@ On success, scene entry and entrance destruction happen once. On failure:
 - Render exactly one entry retry action plus the existing non-entry sign-out action.
 - A retry creates one new attempt. Authentication is not repeated unless the user signs out.
 
-Authentication failure remains in the sign-in/register phase and never shows an entry retry. Production without a session cannot call entry. The unconfigured development preview follows the same single-flight loader but does not gain account or cloud behavior.
+Authentication failure stays in the sign-in/register phase. A verified Supabase session is required before the entry loader can run in any build.
 
 #### 3. Monotonic authoritative hospital progress
 

@@ -4,6 +4,8 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { forestSignInExpression } from './verification-account.mjs';
+
 const output = path.resolve('verification.local/cinematic-overlay');
 await mkdir(output, { recursive: true });
 await writeFile(
@@ -165,6 +167,7 @@ try {
         await waitFor(
             "document.querySelector('#startup-status')?.hidden && !!document.querySelector('[data-forest-form] [type=submit]')"
         );
+        await evaluate(forestSignInExpression());
         await evaluate("document.querySelector('[data-forest-form] [type=submit]').click()");
         await waitFor(
             "!!document.querySelector('[data-story]')?.offsetParent && !document.querySelector('#forest-entry') && !document.querySelector('.transition-panel[open]')"

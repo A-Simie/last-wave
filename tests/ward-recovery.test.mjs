@@ -13,7 +13,8 @@ const vite = await createServer({
 const { HospitalSession } = await vite.ssrLoadModule('/src/networking/HospitalSession.ts');
 after(() => vite.close());
 
-const recoveryKey = 'last-wave.ward-reconnection';
+const recoveryKey = 'last-wave.ward-reconnection:player-a';
+const authorize = async () => ({ accountId: 'player-a', accessToken: 'verified-test-token' });
 const setup = (t, failure) => {
     const values = new Map([[recoveryKey, 'ward:token']]);
     t.mock.method(Client.prototype, 'reconnect', async () => {
@@ -41,7 +42,7 @@ const setup = (t, failure) => {
 
 test('a proxy 522 keeps a valid ward token and makes no fresh matchmaking request', async (t) => {
     const { values, join } = setup(t, new MatchMakeError('Connection timed out', 522));
-    const session = new HospitalSession();
+    const session = new HospitalSession(authorize);
     await assert.rejects(session.connect(), /temporarily unreachable/);
     assert.equal(values.get(recoveryKey), 'ward:token');
     assert.equal(join.mock.callCount(), 0);
@@ -54,10 +55,10 @@ test('authoritative room expiry is recoverable without discarding other saves', 
         t,
         new MatchMakeError('room "ward" has been disposed.', ErrorCode.MATCHMAKE_INVALID_ROOM_ID)
     );
-    const session = new HospitalSession();
+    const session = new HospitalSession(authorize);
     await assert.rejects(session.reconnect(), /live ward has ended/);
     assert.equal(values.has(recoveryKey), false);
     assert.equal(join.mock.callCount(), 0);
-    await assert.rejects(new HospitalSession().connect(), /Could not reach the ward/);
+    await assert.rejects(new HospitalSession(authorize).connect(), /Could not reach the ward/);
     assert.equal(join.mock.callCount(), 1);
 });

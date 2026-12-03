@@ -22,8 +22,8 @@ This feature covers the forest sign-in, caf? opening, city, beach and Episode On
 
 #### Acceptance Criteria
 
-1. WHEN a player enters a production build, THE SYSTEM SHALL require Supabase registration or sign-in. IF the development build has no account backend, THEN THE SYSTEM SHALL offer the local preview.
-2. WHEN sign-in succeeds, THE SYSTEM SHALL prepare Episode One assets, sync owner-scoped checkpoints when online and provide versioned local checkpoint fallback.
+1. WHEN a player enters a local or hosted build, THE SYSTEM SHALL require a verified Supabase session. IF the provider is missing or unreachable at entry, THEN THE SYSTEM SHALL keep the player at sign-in.
+2. WHEN sign-in succeeds, THE SYSTEM SHALL prepare Episode One assets and provide owner-scoped Supabase checkpoints and account-scoped browser backups.
 
 ### Requirement 3: Tideline opening and control lessons
 
@@ -33,6 +33,7 @@ This feature covers the forest sign-in, caf? opening, city, beach and Episode On
 
 1. WHEN a player selects Play story, THE SYSTEM SHALL play the captioned 15.4-second Elizabeth Lee / VOA bulletin, followed by reader-paced friend dialogue and bag and phone pickup.
 2. WHEN a player successfully practices movement, look and interaction, THE SYSTEM SHALL unlock Head outside. WHILE in the courtyard, THE SYSTEM SHALL provide optional Guide dialogue and the Signal Check clue and quest.
+3. WHEN the movement lesson, courtyard Guide, Controls panel, or evacuation HUD shows the WASD instruction, THE SYSTEM SHALL tell desktop players in the same prompt to hold Shift to run.
 
 ### Requirement 4: Seafront Avenue and beach admission
 

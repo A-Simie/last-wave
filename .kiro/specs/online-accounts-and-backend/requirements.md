@@ -13,8 +13,8 @@ This feature covers account entry, cloud checkpoints, the authoritative ward and
 #### Acceptance Criteria
 
 1. WHEN registering, signing in, signing out or refreshing, THE SYSTEM SHALL use Supabase Auth REST. THE SYSTEM SHALL expose only `VITE_SUPABASE_URL` and the publishable or anon key to the browser.
-2. IF a browser account setting is blank, THEN THE SYSTEM SHALL show sign-in recovery wording. WHERE a development build is unconfigured, THE SYSTEM SHALL accept a valid email and a password of at least eight characters for local preview.
-3. WHEN an account session is created, THE SYSTEM SHALL store it under `last-wave.account-session.v1` and refresh within 30 seconds of expiry. IF a transient request fails, THEN THE SYSTEM SHALL retain the account. IF authentication returns 401, THEN THE SYSTEM SHALL clear the stale session and retry refresh at most once.
+2. IF a browser account setting is blank, THEN THE SYSTEM SHALL show sign-in recovery wording and withhold entry in every build.
+3. WHEN a stored session is restored, THE SYSTEM SHALL verify it with Supabase before granting entry. IF the provider is temporarily unavailable, THEN THE SYSTEM SHALL preserve the stored candidate for retry. WHEN the access token approaches expiry, THE SYSTEM SHALL refresh it within 30 seconds of expiry.
 
 ### Requirement 2: Owner-scoped cloud checkpoints
 
@@ -33,7 +33,7 @@ This feature covers account entry, cloud checkpoints, the authoritative ward and
 
 #### Acceptance Criteria
 
-1. WHEN two public clients are present, THE SYSTEM SHALL run a two-seat Colyseus hospital at a 100 ms tick and authorize movement, clues, floor progression, the dual surge and escape.
+1. WHEN two clients with verified Supabase sessions match, THE SYSTEM SHALL run a two-seat Colyseus hospital at a 100 ms tick and authorize movement, clues, floor progression, the dual surge and escape. WHEN reconnecting, THE SYSTEM SHALL verify the account that owns the seat.
 2. WHEN receiving movement, THE SYSTEM SHALL require 1?32 trail points, a matching endpoint, height 0.9?3.5 m, a replenishing budget capped at 1.5 m, a 0.35 m capsule sweep and footprint samples every 0.1 m. IF movement fails validation, THEN THE SYSTEM SHALL send the authoritative position.
 3. WHEN a player interacts, THE SYSTEM SHALL require activity within 1500 ms and proximity of 2.7 m or 3 m for a gate. Wrong codes SHALL apply a 3000 ms cooldown. The floor and ground-floor visibility rules SHALL gate descent and partner reveal.
 4. WHEN an unmatched client drops, THE SYSTEM SHALL release its seat. WHEN a matched client drops, THE SYSTEM SHALL reserve its original role and evidence for 120 seconds. IF a matched reservation expires or a matched player leaves by choice, THEN THE SYSTEM SHALL end the run.

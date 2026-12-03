@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
+import { forestSignInExpression } from './verification-account.mjs';
+
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5189/';
 const port = process.env.CDP_PORT ?? '9223';
 const output = new URL('../verification.local/forest-bridge/', import.meta.url);
@@ -182,6 +184,7 @@ try {
     assert.equal(await evaluate(`document.querySelector('[data-forest-board]').inert`), false);
     await shot('reduced-motion-login');
     record('Reduced motion keeps the grounded form available without the descent');
+    await evaluate(forestSignInExpression());
     await click('[data-forest-form] [type=submit]');
     await wait(`!document.querySelector('#forest-entry') && !!${app}.root.findByName('foundation-scene')`);
     assert.equal(await evaluate(`!!${app}.root.findByName('forest-login-sign')`), false);

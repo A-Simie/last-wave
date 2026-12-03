@@ -9,7 +9,7 @@ This feature covers account entry, cloud checkpoints, the authoritative ward and
 | Area | Owner | Notes |
 | --- | --- | --- |
 | Account session, cloud checkpoints | `src/networking/OnlineAccount.ts` | Supabase Auth REST plus two RPCs; no SDK dependency |
-| Login surface | `src/entry/ForestLogin.ts`, `src/entry/ForestAuthentication.ts` | Projected HTML form on the forest sign; dev-only local preview lives here |
+| Login surface | `src/entry/ForestLogin.ts`, `src/entry/ForestEntrance.ts` | Projected Supabase sign-in form and authenticated scene entry |
 | Save orchestration | `src/core/Game.ts` | Local-first ordering, live-room refusal, player-facing wording |
 | Episode slots | `src/systems/SaveSystem.ts`, `src/episodes/episode-02/HospitalState.ts` | `last-wave.checkpoint` v5, `last-wave.episode2.checkpoint` v1 |
 | Room client | `src/networking/HospitalSession.ts` | Public matchmaking, movement batching, typed fan-out |
@@ -22,6 +22,8 @@ This feature covers account entry, cloud checkpoints, the authoritative ward and
 ## Account and checkpoint flow
 
 `Game.ts` creates one `OnlineAccount` at startup and keeps a single `accountRestore` promise that login, registration and the Episode One cloud load all await. `configured` is the conjunction of URL and key, so an unconfigured build never reaches the network.
+
+`OnlineAccount` verifies restored credentials with Supabase before activating the user ID. `Game` uses that ID to scope browser checkpoint and live recovery keys. `WardAccount.mjs` validates bearer credentials for room seats, and reconnect checks the same account against Colyseus recovery state.
 
 Writes serialise through an internal queue, so a burst of saves cannot reorder. Checkpoint shape is checked twice: the client rejects a wrong `version` for the episode before sending, and `save_player_checkpoint` repeats the check in SQL with `search_path` pinned to the empty string. The function increments a `revision` column that the client does not read, so there is no cloud conflict detection; that is a deliberate gap recorded in tasks rather than a hidden assumption.
 

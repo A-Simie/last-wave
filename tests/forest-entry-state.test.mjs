@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import {
-    observeForestEntryInterleavings,
-    observeForestPreservation
-} from '../scripts/verify-checkpoint-login.mjs';
+import { observeForestEntryInterleavings, observeForestPreservation } from '../scripts/verify-checkpoint-login.mjs';
 
 const PROPERTY_SEED = 0x5eedc002;
 const PRESERVATION_SEED = 0x5eedc102;
@@ -81,7 +78,7 @@ test('Property 1: Bug Condition - authenticated entry interleavings expose only 
 });
 
 // **Validates: Requirements 3.1, 3.8**
-test('Property 2: Preservation - auth recovery, sign-out, development preview and one entry retry keep both slots intact', async () => {
+test('Property 2: Preservation - auth recovery, sign-out, unconfigured entry and one retry keep both slots intact', async () => {
     const observed = await observeForestPreservation();
     const slots = (state) => ({
         episodeOne: state.checkpointBytes,
@@ -103,12 +100,12 @@ test('Property 2: Preservation - auth recovery, sign-out, development preview an
     assert.equal(observed.afterSignOut.authCalls.signOut, 1);
     assert.deepEqual(slots(observed.afterSignOut), slots(observed.afterAuthenticationFailure));
 
-    assert.equal(observed.developmentEntry.inFlight, true);
-    assert.deepEqual(observed.developmentEntry.authCalls, { login: 0, register: 0, signOut: 0 });
-    assert.deepEqual(observed.developmentEntry.attempts, [{ preparations: 1, sceneEntries: 0 }]);
-    assert.equal(observed.developmentFailure.validSessionRetained, false);
-    assert.equal(observed.developmentFailure.signInActionCount, 1);
-    assert.deepEqual(slots(observed.developmentFailure), slots(observed.afterAuthenticationFailure));
+    assert.equal(observed.unconfiguredEntry.inFlight, false);
+    assert.deepEqual(observed.unconfiguredEntry.authCalls, { login: 0, register: 0, signOut: 0 });
+    assert.deepEqual(observed.unconfiguredEntry.attempts, []);
+    assert.equal(observed.unconfiguredEntry.validSessionRetained, false);
+    assert.equal(observed.unconfiguredEntry.signInActionCount, 1);
+    assert.deepEqual(slots(observed.unconfiguredEntry), slots(observed.afterAuthenticationFailure));
 
     assert.equal(observed.entryFailure.validSessionRetained, true);
     assert.equal(observed.entryFailure.retryActionCount, 1);

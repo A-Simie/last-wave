@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 import { OnlineAccount } from '../src/networking/OnlineAccount.ts';
+
+import { verificationCredentials } from './verification-account.mjs';
 
 const url = (process.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, '');
 const publicKey = process.env.VITE_SUPABASE_ANON_KEY ?? '';
@@ -25,7 +27,6 @@ const report = {
     node: process.version,
     project: new URL(url).host,
     command: 'node --env-file-if-exists=.env scripts/verify-supabase.mjs',
-    createdAccounts: [],
     checks: results
 };
 
@@ -36,11 +37,6 @@ const writeReport = async () => {
     await mkdir(directory, { recursive: true });
     await writeFile(new URL('verification.json', directory), `${JSON.stringify(report, null, 2)}\n`);
     console.log('\nReport: verification.local/supabase/verification.json');
-    if (report.createdAccounts.length)
-        console.log(
-            `This run created ${report.createdAccounts.length} test account(s). ` +
-                `Delete them under Authentication > Users:\n  ${report.createdAccounts.join('\n  ')}`
-        );
 };
 
 const createStorage = () => {
@@ -51,19 +47,6 @@ const createStorage = () => {
         removeItem: (key) => values.delete(key)
     };
 };
-
-const emailDomain = process.env.SUPABASE_TEST_EMAIL_DOMAIN ?? 'example.com';
-
-const presetCredentials = (slot) => {
-    const email = process.env[`SUPABASE_TEST_EMAIL_${slot}`];
-    const password = process.env[`SUPABASE_TEST_PASSWORD_${slot}`];
-    return email && password ? { email, password } : null;
-};
-
-const freshCredentials = () => ({
-    email: `lastwave-verify-${randomUUID()}@${emailDomain}`,
-    password: `Lw-${randomBytes(18).toString('base64url')}`
-});
 
 const accessToken = (storage) => {
     const raw = storage.getItem(SESSION_KEY);
@@ -89,32 +72,12 @@ const episodeSave = (episode, marker) => ({
     state: episode === 1 ? { sceneId: 'foundation', area: 'tideline', marker } : { stage: 0, marker }
 });
 
-/**
- * Signs a verification account in, registering a throwaway one when no credentials were supplied.
- * @param {'A' | 'B'} slot - Which environment credential pair to prefer.
- * @returns {Promise<object>} The live account, its storage port, its email and whether this run created it.
- */
-const enterAccount = async (slot) => {
+const enterAccount = async (credentials) => {
     const storage = createStorage();
     const account = new OnlineAccount({ url, publicKey, storage });
     assert.equal(account.configured, true, 'OnlineAccount reports the project as unconfigured.');
-    const preset = presetCredentials(slot);
-    if (preset) {
-        await account.login(preset);
-        return { account, storage, email: preset.email, created: false };
-    }
-    const credentials = freshCredentials();
-    const signedIn = await account.register(credentials);
-    if (!signedIn) {
-        const error = new Error(
-            `Registration for ${credentials.email} succeeded but issued no session, so email confirmation is on. ` +
-                'Either turn confirmations off for the demo, or confirm two accounts by email and re-run with ' +
-                'SUPABASE_TEST_EMAIL_A/PASSWORD_A and SUPABASE_TEST_EMAIL_B/PASSWORD_B set.'
-        );
-        error.confirmationRequired = true;
-        throw error;
-    }
-    return { account, storage, email: credentials.email, created: true };
+    await account.login(credentials);
+    return { account, storage };
 };
 
 const check = async (name, run) => {
@@ -134,20 +97,29 @@ const check = async (name, run) => {
 let primary;
 let secondary;
 try {
-    primary = await enterAccount('A');
-    secondary = await enterAccount('B');
+    const credentialsA = verificationCredentials('A');
+    const credentialsB = verificationCredentials('B');
+    primary = await enterAccount(credentialsA);
+    secondary = await enterAccount(credentialsB);
+    assert.notEqual(primary.account.accountId, secondary.account.accountId, 'Use two distinct test accounts.');
+    for (const { account } of [primary, secondary]) {
+        for (const episode of [1, 2])
+            assert.equal(
+                await account.loadCheckpoint(episode),
+                null,
+                'Use dedicated test accounts with empty checkpoint slots.'
+            );
+    }
 } catch (error) {
-    const reason = error.confirmationRequired
-        ? error.message
-        : `Sign-in against ${report.project} failed: ${error.message}. Check the project URL and publishable key.`;
+    const reason = error.message;
     console.error(`BLOCKED  ${reason}`);
     report.blocked = reason;
     await writeReport();
-    process.exit(error.confirmationRequired ? 2 : 1);
+    await Promise.allSettled([primary?.account.signOut(), secondary?.account.signOut()]);
+    process.exit(1);
 }
 
-report.createdAccounts = [primary, secondary].filter((entry) => entry.created).map((entry) => entry.email);
-console.log(`pass  two accounts hold live sessions (${report.createdAccounts.length} created by this run)`);
+console.log('pass  two existing test accounts hold live sessions and have empty checkpoint slots');
 
 const marker = randomUUID();
 const episodeOne = episodeSave(1, marker);

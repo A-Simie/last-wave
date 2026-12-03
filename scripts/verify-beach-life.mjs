@@ -6,6 +6,8 @@ import { BEACH_QUEST } from '../src/episodes/episode-01/beach.ts';
 import { BEACH_PASSES, ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
 import { OPENING_QUEST, STARTER_BAG } from '../src/episodes/episode-01/opening.ts';
 
+import { checkpointFixtureFetch, checkpointKeyExpression, forestSignInExpression } from './verification-account.mjs';
+
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5188/';
 const port = process.env.CDP_PORT ?? '9223';
 const output = new URL('../verification.local/beach-life/', import.meta.url);
@@ -93,6 +95,7 @@ try {
         'utf8'
     );
     await send('Page.addScriptToEvaluateOnNewDocument', { source: hook });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: checkpointFixtureFetch });
     await send('Page.addScriptToEvaluateOnNewDocument', {
         source: "localStorage.setItem('last-wave.intro-skip.v1','always');"
     });
@@ -107,6 +110,7 @@ try {
     await send('Page.navigate', { url });
     await loaded;
     await wait(`document.querySelector('#startup-status')?.hidden`);
+    await evaluate(forestSignInExpression());
     await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
     record('Immediate local entry completes with activity assets preloaded');
@@ -132,7 +136,9 @@ try {
     const key = async (key, code, value, type) =>
         send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: value });
     const load = async () => {
-        await evaluate(`localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify(fixture))});true`);
+        await evaluate(
+            `localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify(fixture))});true`
+        );
         await key('p', 'KeyP', 80, 'keyDown');
         await key('p', 'KeyP', 80, 'keyUp');
         await click('[data-load]');

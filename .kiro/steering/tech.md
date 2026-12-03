@@ -6,7 +6,7 @@ inclusion: always
 
 Use TypeScript, Vite, pnpm and the installed PlayCanvas Engine APIs. Preserve the generated third-person controller. Keep rendering, state, reusable interactions and UI separate. Avoid new dependencies unless necessary. Runtime assets require source/license records; never expose server secrets to Vite.
 
-Colyseus owns authoritative movement, floor progression, reciprocal phone exchanges and the dual circuit. Player registration and account-owned episode checkpoints use optional Supabase Auth/Postgres through `src/networking/OnlineAccount.ts` and the RLS migration in `supabase/`; local slots remain the offline fallback. The separate sibling `../last-wave-backend` owns server-side room snapshots and optional TURN credentials. Live rooms are in memory; persisted snapshots do not imply automatic restart restoration. The browser may contain only the Supabase publishable/anon key, never a service-role secret.
+Colyseus owns authoritative movement, floor progression, reciprocal phone exchanges and the dual circuit. All environments require Supabase Auth. `OnlineAccount.ts` validates browser session restore, `WardAccount.mjs` verifies room seat requests, and the Supabase RLS migration protects account-owned episode checkpoints. Local backup keys use the verified account ID. The sibling `../last-wave-backend` owns archival room snapshots and optional TURN credentials. The browser may contain the Supabase publishable or anon key.
 
 Stream one hospital floor at local coordinates. Do not construct all 120 rooms simultaneously. Keep server collision, client geometry and station anchors aligned. Retain Episode One save compatibility and raw local save slots. Never fix a navigation failure by weakening movement authority or collision checks.
 

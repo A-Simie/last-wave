@@ -54,7 +54,7 @@ Tracks the cooperative five-floor hospital spec, implementation, and verificatio
     - Sign-in, account sync and voice errors use player-facing recovery copy. Build/configuration details remain in developer handoff only; a source scan found no “not configured” copy under `src/` UI messages.
 - [x] 17. Support local sign-in flow without bypassing live authentication.
     - _Requirements: 8_
-    - In Vite development builds only, a syntactically valid email and password of at least eight characters can enter as a local preview when Supabase is not configured. It does not create an online account or sync checkpoints. Production builds require Supabase Auth and contain no demo sign-in bypass.
+    - Historical development preview, superseded by [Live account required](../live-account-required/tasks.md). Local and hosted builds now require Supabase Auth.
 - [x] 18. Reverse the hospital's physical route: begin on floor 5, descend to ground floor 1 and complete the surge there.
     - _Requirements: 2, 3, 5_
     - Kept authoritative zero-based stage indexes/checkpoint contracts stable while reversing player-facing floor numbers, transitions, hints, maps and signage. The server's existing final-stage reunion/surge gate now displays on physical floor1.

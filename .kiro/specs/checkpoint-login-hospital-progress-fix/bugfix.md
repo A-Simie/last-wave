@@ -52,6 +52,6 @@ The bug condition `C(X)` is true when a designated checkpoint commits without an
 
 3.7 WHEN a live hospital connection drops or transient interaction state ends THEN the system SHALL CONTINUE TO clear phone/voice presence, active movement state, temporary cooldown-sensitive activity, and any incomplete dual-circuit hold as applicable, while preserving accepted durable progress for the established reconnect window.
 
-3.8 WHEN authentication fails or no authenticated production session exists THEN the system SHALL CONTINUE TO avoid entering public gameplay, restore a usable sign-in or registration action with player-facing recovery text, and expose no unauthenticated production guest path. The existing development-only local preview exception SHALL remain isolated from account and cloud synchronization.
+3.8 WHEN authentication fails or a verified Supabase session is unavailable THEN the system SHALL keep the player at sign-in in every environment. See [Live account required](../live-account-required/bugfix.md).
 
 3.9 WHEN manual checkpoint controls are available outside a live ward THEN the system SHALL CONTINUE TO allow explicit save, load, and delete actions; automatic checkpointing SHALL supplement those controls rather than delete unrelated saves or remove intentional manual recovery choices.

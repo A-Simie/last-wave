@@ -31,7 +31,9 @@ const findChrome = async () => {
         try {
             await access(candidate);
             return candidate;
-        } catch {}
+        } catch {
+            continue;
+        }
     }
     throw new Error('An installed Chrome executable is required for the isolated entry-state harness.');
 };
@@ -42,9 +44,12 @@ const waitForPage = async (port) => {
         try {
             const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
             const candidates = pages.filter((candidate) => candidate.type === 'page');
-            const page = candidates.find((candidate) => candidate.url.includes('forest-entry-harness')) ?? candidates[0];
+            const page =
+                candidates.find((candidate) => candidate.url.includes('forest-entry-harness')) ?? candidates[0];
             if (page) return page;
-        } catch {}
+        } catch {
+            // Chrome starts serving CDP after the process launches.
+        }
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
     throw new Error('The isolated browser did not expose a page in time.');
@@ -95,7 +100,9 @@ const withEntryHarness = async (run) => {
     const vite = await createViteServer({
         root,
         appType: 'mpa',
+        envDir: false,
         logLevel: 'error',
+        optimizeDeps: { entries: ['tests/fixtures/forest-entry-harness.html'] },
         server: { host: '127.0.0.1', port: vitePort, strictPort: true }
     });
     let browser;
@@ -115,7 +122,7 @@ const withEntryHarness = async (run) => {
                 `--user-data-dir=${profile}`,
                 harnessUrl
             ],
-            { stdio: 'ignore' }
+            { stdio: 'ignore', windowsHide: true }
         );
         const page = await waitForPage(cdpPort);
         cdp = await connect(page.webSocketDebuggerUrl);
@@ -134,7 +141,9 @@ const withEntryHarness = async (run) => {
         if (cdp) {
             try {
                 await cdp.send('Browser.close');
-            } catch {}
+            } catch {
+                // The process is closed below when CDP has already disconnected.
+            }
             cdp.socket.close();
         }
         if (browser && browser.exitCode === null) {
@@ -152,8 +161,7 @@ export const observeForestEntryInterleavings = async (events) =>
         await cdp.evaluate('globalThis.__entryHarness.startAuthentication()');
         await cdp.evaluate('globalThis.__entryHarness.resolveAuthentication()');
         const afterSuccess = await cdp.evaluate('globalThis.__entryHarness.state()');
-        for (const event of events)
-            await cdp.evaluate(`globalThis.__entryHarness.trigger(${JSON.stringify(event)})`);
+        for (const event of events) await cdp.evaluate(`globalThis.__entryHarness.trigger(${JSON.stringify(event)})`);
         const afterRepeatedTriggers = await cdp.evaluate('globalThis.__entryHarness.state()');
         await cdp.evaluate('globalThis.__entryHarness.rejectPreparation()');
         const afterFailure = await cdp.evaluate('globalThis.__entryHarness.state()');
@@ -177,11 +185,9 @@ export const observeForestPreservation = async () =>
         await cdp.evaluate("globalThis.__entryHarness.trigger('sign-out')");
         const afterSignOut = await cdp.evaluate('globalThis.__entryHarness.state()');
 
-        await cdp.evaluate("globalThis.__entryHarness.reset('development-preview')");
+        await cdp.evaluate("globalThis.__entryHarness.reset('unconfigured')");
         await cdp.evaluate('globalThis.__entryHarness.startAuthentication()');
-        const developmentEntry = await cdp.evaluate('globalThis.__entryHarness.state()');
-        await cdp.evaluate('globalThis.__entryHarness.rejectPreparation()');
-        const developmentFailure = await cdp.evaluate('globalThis.__entryHarness.state()');
+        const unconfiguredEntry = await cdp.evaluate('globalThis.__entryHarness.state()');
 
         await cdp.evaluate("globalThis.__entryHarness.reset('auth-success')");
         await cdp.evaluate('globalThis.__entryHarness.startAuthentication()');
@@ -196,8 +202,7 @@ export const observeForestPreservation = async () =>
         return {
             afterAuthenticationFailure,
             afterSignOut,
-            developmentEntry,
-            developmentFailure,
+            unconfiguredEntry,
             entryFailure,
             retryPending,
             afterRetry

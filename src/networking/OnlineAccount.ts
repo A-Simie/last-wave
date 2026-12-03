@@ -4,7 +4,7 @@ type AuthTokens = {
     access_token: string;
     refresh_token: string;
     expires_in: number;
-    user: { id: string; email?: string };
+    user: { id: string; email?: string; is_anonymous?: boolean };
 };
 type Session = AuthTokens & { expires_at: number };
 type StoragePort = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -33,8 +33,8 @@ export class OnlineAccount {
     private readonly fetcher: typeof fetch;
 
     constructor(options: OnlineAccountOptions = {}) {
-        this.baseUrl = (options.url ?? defaultUrl).replace(/\/$/, '');
-        this.publicKey = options.publicKey ?? defaultPublicKey;
+        this.baseUrl = (options.url ?? defaultUrl).trim().replace(/\/$/, '');
+        this.publicKey = (options.publicKey ?? defaultPublicKey).trim();
         this.storage = options.storage;
         this.fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis);
     }
@@ -47,28 +47,48 @@ export class OnlineAccount {
         return Boolean(this.session?.access_token);
     }
 
+    get accountId() {
+        return this.session?.user.id ?? null;
+    }
+
+    async wardCredentials() {
+        await this.requireSession();
+        const session = this.session;
+        if (!session) throw new Error('Sign in to enter the ward.');
+        return { accountId: session.user.id, accessToken: session.access_token };
+    }
+
     async restore() {
         if (!this.configured) return false;
+        if (this.session) return true;
         try {
             const raw = this.getStorage().getItem(SESSION_KEY);
             if (!raw) return false;
-            const saved = JSON.parse(raw) as Session;
-            if (!saved.refresh_token || !saved.access_token || !Number.isFinite(saved.expires_at) || !saved.user?.id)
-                return this.clearSession();
-            this.session = saved;
-            if (saved.expires_at <= Date.now() + 30_000) await this.refresh();
+            const saved = JSON.parse(raw) as Session | null;
+            if (!saved || !this.validTokens(saved) || !Number.isFinite(saved.expires_at)) return this.clearSession();
+            if (saved.expires_at <= Date.now() + 30_000) {
+                await this.refresh(saved);
+                return true;
+            }
             try {
-                await this.authRequest('/auth/v1/user', { method: 'GET' });
+                const user = await this.authRequest<AuthTokens['user']>('/auth/v1/user', {
+                    method: 'GET',
+                    headers: { Authorization: `Bearer ${saved.access_token}` }
+                });
+                if (!user || user.id !== saved.user.id || user.is_anonymous === true) return this.clearSession();
+                this.session = { ...saved, user };
             } catch (error) {
                 if (!(error instanceof AccountResponseError) || error.status !== 401) throw error;
-                await this.refresh();
-                await this.authRequest('/auth/v1/user', { method: 'GET' });
+                await this.refresh(saved);
             }
             return this.signedIn;
         } catch (error) {
-            if (error instanceof AccountResponseError && [400, 401, 403].includes(error.status))
+            if (
+                error instanceof SyntaxError ||
+                (error instanceof AccountResponseError && [400, 401, 403].includes(error.status))
+            )
                 return this.clearSession();
-            return this.signedIn;
+            return false;
         }
     }
 
@@ -136,12 +156,13 @@ export class OnlineAccount {
         });
     }
 
-    private async refresh() {
-        if (!this.session?.refresh_token) throw new Error('Sign-in expired.');
+    private async refresh(session = this.session) {
+        if (!session) throw new Error('Sign-in expired.');
         const tokens = await this.authRequest<AuthTokens>('/auth/v1/token?grant_type=refresh_token', {
             method: 'POST',
-            body: JSON.stringify({ refresh_token: this.session.refresh_token })
+            body: JSON.stringify({ refresh_token: session.refresh_token })
         });
+        if (tokens?.user?.id !== session.user.id) throw new AccountResponseError(401);
         this.accept(tokens);
     }
 
@@ -160,15 +181,22 @@ export class OnlineAccount {
         return sessionStorage;
     }
 
+    private validTokens(tokens: AuthTokens) {
+        return (
+            typeof tokens.access_token === 'string' &&
+            !!tokens.access_token &&
+            typeof tokens.refresh_token === 'string' &&
+            !!tokens.refresh_token &&
+            typeof tokens.user?.id === 'string' &&
+            !!tokens.user.id &&
+            tokens.user.is_anonymous !== true &&
+            Number.isFinite(tokens.expires_in) &&
+            tokens.expires_in > 0
+        );
+    }
+
     private accept(tokens: AuthTokens) {
-        if (
-            !tokens.access_token ||
-            !tokens.refresh_token ||
-            !tokens.user?.id ||
-            !Number.isFinite(tokens.expires_in) ||
-            tokens.expires_in <= 0
-        )
-            throw new Error('The account provider returned an invalid session.');
+        if (!tokens || !this.validTokens(tokens)) throw new Error('The account provider returned an invalid session.');
         this.session = { ...tokens, expires_at: Date.now() + tokens.expires_in * 1000 };
         try {
             this.getStorage().setItem(SESSION_KEY, JSON.stringify(this.session));
@@ -204,7 +232,7 @@ export class OnlineAccount {
         if (authenticated) {
             if (!this.session) throw new Error('Sign in to continue.');
             headers.set('Authorization', `Bearer ${this.session.access_token}`);
-        } else if (path !== '/auth/v1/user' || this.session) {
+        } else if (!headers.has('Authorization')) {
             headers.set('Authorization', `Bearer ${this.session?.access_token ?? this.publicKey}`);
         }
         const response = await this.fetcher(`${this.baseUrl}${path}`, {

@@ -15,7 +15,7 @@ export const GUIDE_DIALOGUE = {
             ]
         },
         movement: {
-            text: 'Use WASD to walk, Shift to sprint, and Space to jump. Move the mouse to look around.\n\nOn touch screens, drag on the left to move and on the right to look. Drag farther to sprint; double-tap on the right to jump.',
+            text: 'Use WASD to move. Hold Shift while moving to run. Press Space to jump. Move the mouse to look around.\n\nOn touch screens, drag on the left to move and on the right to look. Drag farther to sprint; double-tap on the right to jump.',
             choices: [
                 { id: 'back', label: 'I have another question.', next: 'greeting' },
                 { id: 'goodbye', label: 'Thanks. I am ready to explore.', next: null }

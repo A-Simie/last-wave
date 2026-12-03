@@ -13,9 +13,9 @@ const deferred = () => {
 
 const timeline = {
     state: { phase: 'ready', time: 44, ready: true, caption: '', board: 1 },
-    skip() {},
-    replay() {},
-    destroy() {}
+    skip: () => undefined,
+    replay: () => undefined,
+    destroy: () => undefined
 };
 
 let signedIn = false;
@@ -53,7 +53,7 @@ const authenticationPort = () => ({
 });
 
 const beginEntry = async () => {
-    if (entering) return;
+    if (entering || !signedIn) return;
     entering = true;
     const attempt = { preparations: 1, sceneEntries: 0 };
     attempts.push(attempt);
@@ -71,9 +71,9 @@ const beginEntry = async () => {
     }
 };
 
-const reset = async (mode: 'auth-success' | 'auth-failure' | 'signed-in' | 'development-preview') => {
+const reset = async (mode: 'auth-success' | 'auth-failure' | 'signed-in' | 'unconfigured') => {
     ui?.destroy();
-    configured = mode !== 'development-preview';
+    configured = mode !== 'unconfigured';
     signedIn = mode === 'signed-in';
     authentication = deferred();
     preparation = deferred();
@@ -98,7 +98,9 @@ const visible = (element: HTMLElement | null) => !!element && !element.hidden &&
 const state = () => {
     const submit = ui.root.querySelector<HTMLButtonElement>('[data-forest-form] [type=submit]')!;
     const credentials = ui.root.querySelector<HTMLElement>('.forest-credentials');
-    const account = ui.root.querySelector<HTMLElement>('[data-forest-account]')?.closest<HTMLElement>('.forest-account');
+    const account = ui.root
+        .querySelector<HTMLElement>('[data-forest-account]')
+        ?.closest<HTMLElement>('.forest-account');
     const session = ui.root.querySelector<HTMLElement>('[data-forest-session]');
     const feedback = ui.root.querySelector<HTMLElement>('[data-forest-feedback]')!;
     return {
@@ -109,7 +111,9 @@ const state = () => {
         enterActionable: visible(submit) && !submit.disabled,
         rootBusy: ui.root.getAttribute('aria-busy') === 'true',
         loadingStatusCount:
-            feedback.getAttribute('role') === 'status' && /opening your story/i.test(feedback.textContent ?? '') ? 1 : 0,
+            feedback.getAttribute('role') === 'status' && /opening your story/i.test(feedback.textContent ?? '')
+                ? 1
+                : 0,
         feedbackText: feedback.textContent ?? '',
         retryActionCount: [...ui.root.querySelectorAll<HTMLButtonElement>('button')].filter(
             (button) => visible(button) && /enter game/i.test(button.textContent ?? '') && !button.disabled

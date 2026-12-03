@@ -8,6 +8,8 @@ import { BEACH_QUEST } from '../src/episodes/episode-01/beach.ts';
 import { BEACH_PASSES, ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
 import { OPENING_QUEST, STARTER_BAG } from '../src/episodes/episode-01/opening.ts';
 
+import { checkpointFixtureFetch, checkpointKeyExpression, forestSignInExpression } from './verification-account.mjs';
+
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5180/';
 const port = process.env.CDP_PORT ?? '9223';
 const output = new URL('../verification.local/forest/', import.meta.url);
@@ -102,6 +104,7 @@ try {
         'utf8'
     );
     await send('Page.addScriptToEvaluateOnNewDocument', { source: hook });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: checkpointFixtureFetch });
     await send('Page.addScriptToEvaluateOnNewDocument', {
         source: `(() => {
         const original = AudioContext.prototype.createAnalyser;
@@ -252,6 +255,7 @@ try {
     );
     record('Portrait and short landscape are scrollable with a touch-sized entry action');
     await evaluate(`${app}.timeScale=1;true`);
+    await evaluate(forestSignInExpression());
     await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
     await evaluate('new Promise(resolve=>setTimeout(resolve,300))');
@@ -290,7 +294,9 @@ try {
             wave: 'before-wave'
         }
     };
-    await evaluate(`localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify(doorFixture))});true`);
+    await evaluate(
+        `localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify(doorFixture))});true`
+    );
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
     await click('[data-load]');
@@ -334,7 +340,9 @@ try {
                 wave: 'before-wave'
             }
         };
-        await evaluate(`localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify(fixture))});true`);
+        await evaluate(
+            `localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify(fixture))});true`
+        );
         await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
         await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
         await click('[data-load]');
@@ -358,7 +366,7 @@ try {
             await shot('18-beach-populated');
             fixture.state.beach = progress(BEACH_QUEST);
             await evaluate(
-                `localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify(fixture))});true`
+                `localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify(fixture))});true`
             );
             await send('Input.dispatchKeyEvent', {
                 type: 'keyDown',
@@ -442,9 +450,10 @@ try {
     await wait(`document.querySelector('#startup-status')?.hidden`);
     assert.equal(await evaluate('document.querySelector("#forest-entry").classList.contains("forest-fallback")'), true);
     await shot('14-fallback');
+    await evaluate(forestSignInExpression());
     await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
-    record('Failed scenery loading retains a working guest entry action');
+    record('Failed scenery loading retains a working Supabase sign-in form');
 } catch (error) {
     failure = error;
     console.error(error);

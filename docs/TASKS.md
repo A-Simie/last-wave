@@ -2,6 +2,12 @@
 
 Current scope (2026-12-03). Episode Two pairs players automatically, starts on physical floor 5 and descends to ground floor 1 for the two-player surge. See [FIVE_FLOOR_HOSPITAL_HANDOFF.md](FIVE_FLOOR_HOSPITAL_HANDOFF.md) for the story route.
 
+## Shift-to-run in movement prompts (2026-12-03)
+
+- The café movement lesson, courtyard Guide, shared Controls panel, and evacuation HUD explain holding Shift to run alongside WASD. The Controls panel identifies the mouse click as pointer capture. The README covers the shortcut in both episodes. [Kiro implementation plan](../.kiro/specs/entry-and-episode-01/tasks.md#tasks)
+- On Node 26.8.2, scoped ESLint passed, and `node --test tests/dialogue.test.mjs tests/street-entry.test.mjs tests/wave.test.mjs` passed 31/31. The commercial Vite build passed with `--outDir verification.local/shift-control-copy-build`, and all four desktop prompts were found in its bundles. `node scripts/kiro-workflow.mjs verify` passed TypeScript and stopped at an import-order error in the account checkpoint test.
+- The isolated muted Chrome process exited at launch with code 2147483651. The next browser check is to read the new café lesson and shared Controls text in a signed-in run.
+
 ## Hosted ward recovery, autosave and keyboard controls (2026-12-03)
 
 - Render initially returned HTTP 200 for a reservation and HTTP 401 on the upgrade. The deployed origin setting expected one exact origin. Setting `ALLOWED_ORIGIN=https://last-wave-ecru.vercel.app` restored a 101 upgrade, and two isolated clients with that origin received snapshots in the same hosted room as 017 and 018. The later screenshot showed a reconnect HTTP 522 with `Retry-After: 120`. Colyseus also uses 522 for a room that has been disposed. The response body and Render event logs distinguish expiry from an edge-to-origin timeout. `/health` subsequently returned 200. The original room and the cause of the reported disconnect were not inspected.

@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 
-import { Client } from '@colyseus/sdk';
-
 import { floorCodes } from '../src/episodes/episode-02/hospitalFloors.ts';
 import {
     PAIR_PROPS,
@@ -12,8 +10,13 @@ import {
 } from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
 
+import { verificationWardClient } from './verification-account.mjs';
+
 const wardUrl = process.env.WARD_URL ?? 'ws://127.0.0.1:2567';
-const client = new Client(wardUrl);
+const [client, partnerClient] = await Promise.all([
+    verificationWardClient(wardUrl, 'A'),
+    verificationWardClient(wardUrl, 'B')
+]);
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const wait = async (condition, label, timeout = 15000) => {
     const start = Date.now();
@@ -118,7 +121,7 @@ try {
     await wait(() => waiting.view, 'replacement waiting seat');
     assert.equal(waiting.view.partnerOnline, false);
     assert.equal(waiting.view.self.role, '017');
-    peers.push(attach(await new Client(wardUrl).joinOrCreate('hospital')));
+    peers.push(attach(await partnerClient.joinOrCreate('hospital')));
     await wait(() => peers.every((p) => p.view?.partnerOnline), 'paired state');
     assert.equal(peers[0].room.roomId, peers[1].room.roomId);
     assert.notEqual(peers[0].view.self.role, peers[1].view.self.role);
@@ -131,7 +134,7 @@ try {
     const token = p.room.reconnectionToken;
     p.room.connection.close();
     await wait(() => !peers[1].view.partnerOnline, 'disconnect propagated');
-    const otherSearch = attach(await new Client(wardUrl).joinOrCreate('hospital'));
+    const otherSearch = attach(await partnerClient.joinOrCreate('hospital'));
     try {
         await wait(() => otherSearch.view, 'other search waiting');
         assert.notEqual(otherSearch.room.roomId, peers[1].room.roomId);

@@ -16,7 +16,7 @@ export const openForestEntrance = async (
     characters: ForestCharacters,
     enter: () => void,
     prepare: () => Promise<void>,
-    authentication?: ForestAuthentication
+    authentication: ForestAuthentication
 ) => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // The intro plays on every load unless the visitor chose Always skip (or the OS requests reduced motion).
@@ -53,10 +53,12 @@ export const openForestEntrance = async (
         },
         authentication
     );
-    void authentication?.ready?.then(() => ui.setAccountState(authentication.signedIn?.() ?? false));
+    void authentication.ready?.then(() => {
+        if (!destroyed && !entering) ui.setAccountState(authentication.signedIn());
+    });
     ui.root.append(audio.ambience, audio.dialogue);
     const beginEntry = async () => {
-        if (destroyed || entering) return;
+        if (destroyed || entering || !authentication.signedIn()) return;
         entering = true;
         ui.setEntering(true);
         try {
@@ -64,6 +66,10 @@ export const openForestEntrance = async (
             await loginLoading;
             await prepare();
             if (destroyed) return;
+            if (!authentication.signedIn()) {
+                ui.setAccountState(false);
+                return;
+            }
             scene?.destroy();
             scene = undefined;
             enter();

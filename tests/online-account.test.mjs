@@ -51,7 +51,7 @@ test('registration waits for provider email confirmation when no session is issu
     assert.equal(account.signedIn, false);
 });
 
-test('transient provider outages preserve a cached signed-in session for local play', async () => {
+test('a stored session remains inactive while Supabase is unavailable', async () => {
     const storage = createStorage();
     storage.setItem(
         'last-wave.account-session.v1',
@@ -66,9 +66,30 @@ test('transient provider outages preserve a cached signed-in session for local p
         }
     });
 
-    assert.equal(await account.restore(), true);
-    assert.equal(account.signedIn, true);
+    assert.equal(await account.restore(), false);
+    assert.equal(account.signedIn, false);
+    assert.equal(account.accountId, null);
+    await assert.rejects(account.wardCredentials(), /sign in/i);
     assert.ok(storage.getItem('last-wave.account-session.v1'));
+});
+
+test('restore validates the stored bearer and activates the identity supplied by Supabase', async () => {
+    const storage = createStorage();
+    storage.setItem('last-wave.account-session.v1', JSON.stringify({ ...tokens, expires_at: Date.now() + 120_000 }));
+    const account = new OnlineAccount({
+        url: 'https://project.example.test',
+        publicKey: 'publishable-key',
+        storage,
+        fetcher: async (url, init) => {
+            assert.equal(url, 'https://project.example.test/auth/v1/user');
+            assert.equal(init.headers.get('Authorization'), 'Bearer user-access-token');
+            return Response.json(tokens.user);
+        }
+    });
+    assert.equal(account.accountId, null);
+    assert.equal(await account.restore(), true);
+    assert.equal(account.accountId, 'user-1');
+    assert.deepEqual(await account.wardCredentials(), { accountId: 'user-1', accessToken: 'user-access-token' });
 });
 
 test('authenticated cloud checkpoints use owner-bound REST and RPC requests', async () => {

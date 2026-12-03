@@ -7,6 +7,8 @@ import { ENTRY_QUEST } from '../src/episodes/episode-01/entry.ts';
 import { OPENING_QUEST, STARTER_BAG } from '../src/episodes/episode-01/opening.ts';
 import { RESTAURANTS } from '../src/episodes/episode-01/restaurantLayout.ts';
 
+import { checkpointFixtureFetch, checkpointKeyExpression, forestSignInExpression } from './verification-account.mjs';
+
 const url = process.env.GAME_URL ?? 'http://127.0.0.1:5183/';
 const port = process.env.CDP_PORT ?? '9223';
 const output = new URL('../verification.local/neighborhood/', import.meta.url);
@@ -95,6 +97,7 @@ try {
         'utf8'
     );
     await send('Page.addScriptToEvaluateOnNewDocument', { source: hook });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: checkpointFixtureFetch });
     await send('Page.addScriptToEvaluateOnNewDocument', {
         source: "localStorage.setItem('last-wave.intro-skip.v1','always');"
     });
@@ -111,6 +114,7 @@ try {
     record(
         `Forest dressing: ${halloween.pumpkins} pumpkins, ${halloween.skeletons} skeletons, ${halloween.webs} imported webs`
     );
+    await evaluate(forestSignInExpression());
     await click('[data-forest-form] [type=submit]');
     await wait(`!!${app}.root.findByName('foundation-scene')`);
     const progress = (quest, count = quest.objectives.length) => ({
@@ -132,7 +136,7 @@ try {
             wave: 'before-wave'
         }
     };
-    await evaluate(`localStorage.setItem('last-wave.checkpoint',${JSON.stringify(JSON.stringify(fixture))});true`);
+    await evaluate(`localStorage.setItem(${checkpointKeyExpression},${JSON.stringify(JSON.stringify(fixture))});true`);
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'p', code: 'KeyP', windowsVirtualKeyCode: 80 });
     await click('[data-load]');

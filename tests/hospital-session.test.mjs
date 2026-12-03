@@ -17,7 +17,7 @@ after(async () => vite.close());
 const PROPERTY_SEED = 0x5eedc004;
 
 class TestRoom {
-    connection = { isOpen: true, close() {} };
+    connection = { isOpen: true, close: () => undefined };
     reconnection = { enabled: false };
     reconnectionToken = 'property-reconnection-token';
     handlers = new Map();
@@ -48,8 +48,12 @@ class TestRoom {
     send(type, data) {
         this.sent.push({ type, data });
     }
-    async leave() {}
+    async leave() {
+        return undefined;
+    }
 }
+
+const authorize = async () => ({ accountId: 'player-a', accessToken: 'verified-test-token' });
 
 const floorRecord = (floor = 0) => ({
     floor,
@@ -104,7 +108,7 @@ const attach = async (session, room) => {
 };
 
 test('Property 1: Bug Condition - regressing ward views are ignored while equal revisions remain live', async (t) => {
-    const session = new HospitalSession();
+    const session = new HospitalSession(authorize);
     const room = new TestRoom();
     t.after(() => session.destroy());
     await attach(session, room);
@@ -119,19 +123,19 @@ test('Property 1: Bug Condition - regressing ward views are ignored while equal 
         room.emit('ward', wardView(revision, position));
         if (revision === 5) latestEqualPosition = position;
         if (session.view.progressRevision < 5)
-            counterexamples.push({ index: i, incomingRevision: revision, acceptedRevision: session.view.progressRevision });
+            counterexamples.push({
+                index: i,
+                incomingRevision: revision,
+                acceptedRevision: session.view.progressRevision
+            });
     }
 
-    assert.deepEqual(
-        counterexamples,
-        [],
-        `seed=${PROPERTY_SEED} counterexamples=${JSON.stringify(counterexamples)}`
-    );
+    assert.deepEqual(counterexamples, [], `seed=${PROPERTY_SEED} counterexamples=${JSON.stringify(counterexamples)}`);
     assert.deepEqual(session.view.self.position, latestEqualPosition);
 });
 
 test('Property 1: Bug Condition - success replies wait for their authoritative progress revision', async (t) => {
-    const session = new HospitalSession();
+    const session = new HospitalSession(authorize);
     const room = new TestRoom();
     const replies = [];
     session.onReply = (action, text) => replies.push({ action, text });
@@ -157,7 +161,7 @@ const PRESERVATION_SEED = 0x5eedc102;
 
 // **Validates: Requirements 3.4, 3.5, 3.7**
 test('Property 2: Preservation - equal-revision movement and partner views stay live while disconnect closes transient phone state', async (t) => {
-    const session = new HospitalSession();
+    const session = new HospitalSession(authorize);
     const room = new TestRoom();
     const phoneStates = [];
     session.onPhone = (type, data) => phoneStates.push({ type, data });

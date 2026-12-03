@@ -138,8 +138,7 @@ export const ENTRY_LESSONS: readonly EntryLesson[] = [
         id: 'move',
         title: 'A few steps toward the sea',
         text: 'Bag and phone packed. Try walking a few steps before we head out. Your friend will wait for you.',
-        desktop:
-            'Click the scene to play, then use WASD or the arrow keys to move. Hold Shift to sprint. Gamepad: left stick.',
+        desktop: 'Use WASD or the arrow keys to move. Hold Shift while moving to run. Gamepad: left stick.',
         touch: 'Drag on the left half of the scene to move. Drag farther to sprint.'
     },
     {

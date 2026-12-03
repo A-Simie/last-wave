@@ -72,8 +72,8 @@ export class GameHud {
                         <details class="controls-help">
                             <summary>Controls</summary>
                             <div class="controls-popover">
-                                <p class="desktop-controls">Click to play · <kbd>Esc</kbd> releases the mouse</p>
-                                <p class="desktop-controls"><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump</p>
+                                <p class="desktop-controls">Click to capture the mouse · <kbd>Esc</kbd> releases it</p>
+                                <p class="desktop-controls"><kbd>WASD</kbd> to move · Hold <kbd>Shift</kbd> to run · <kbd>Space</kbd> to jump</p>
                                 <p class="desktop-controls">Mouse to look · Scroll to zoom · <kbd>E</kbd> interact · <kbd>J</kbd> journal</p>
                                 <p class="touch-controls">Drag left to move, right to look. Drag farther to sprint. Double-tap right to jump.</p>
                                 <button type="button" data-reset>Restart the café</button>
@@ -299,7 +299,7 @@ export class GameHud {
                 this.questStatus.textContent = phase === 'separated' ? 'Separated · keep climbing' : 'Evacuate inland';
                 this.questObjective.textContent = 'Follow the green arrows along the boardwalk and up the dune path.';
                 this.questProgress.innerHTML =
-                    '<span class="desktop-controls">Click to play · WASD to move · Shift to sprint</span><span class="touch-controls">Drag left to move. Drag farther to sprint.</span>';
+                    '<span class="desktop-controls">WASD to move · Hold Shift to run</span><span class="touch-controls">Drag left to move. Drag farther to sprint.</span>';
             }
         }
         this.waveCaption.hidden = !running || !captions;

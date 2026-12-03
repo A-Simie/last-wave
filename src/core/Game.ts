@@ -38,6 +38,7 @@ import type { FoundationScene } from '../scenes/FoundationScene';
 import type { FoundationSnapshot } from '../scenes/FoundationState';
 import { createBeachArrivalSnapshot } from '../scenes/FoundationState';
 import { createPairedHospitalScene } from '../scenes/PairedHospitalScene';
+import { accountCheckpointStorage } from '../systems/accountCheckpointStorage';
 import { createEpisodeOneCheckpointWriter } from '../systems/EpisodeOneCheckpoint';
 import { SaveSystem, validateSaveState } from '../systems/SaveSystem';
 import { CheckpointPanel } from '../ui/CheckpointPanel';
@@ -91,10 +92,10 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
     app.systems.rigidbody!.gravity.set(0, -18, 0);
 
     const scenes = new SceneManager(app);
-    const saves = new SaveSystem(() => window.localStorage);
-    // Episode 2 keeps its own checkpoint slot, so nothing here can overwrite the Episode 1 save.
-    const hospitalSaves = new HospitalSaveSystem(() => window.localStorage);
     const onlineAccount = new OnlineAccount();
+    const checkpointStorage = () => accountCheckpointStorage(window.localStorage, onlineAccount.accountId);
+    const saves = new SaveSystem(checkpointStorage);
+    const hospitalSaves = new HospitalSaveSystem(checkpointStorage);
     const episodeOneCheckpoint = createEpisodeOneCheckpointWriter(saves, (save) =>
         onlineAccount.signedIn ? onlineAccount.saveCheckpoint(1, save) : null
     );
@@ -748,7 +749,7 @@ export const createGame = async (canvas: HTMLCanvasElement): Promise<AppBase> =>
         syncControls();
     };
     const networkPanel = new HospitalNetworkPanel(async (signal) => {
-        const session = new HospitalSession();
+        const session = new HospitalSession(() => onlineAccount.wardCredentials());
         const cancel = () => session.destroy();
         signal.addEventListener('abort', cancel, { once: true });
         session.onChange = () => networkPanel.feedback(session.status);

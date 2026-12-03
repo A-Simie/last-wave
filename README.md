@@ -21,7 +21,7 @@ Episode One was built mainly without `.kiro` specs, while Episode Two (the coope
 
 ### Play from the café to the blackout
 
-1. The forest opens automatically. If the browser blocks sound, choose **Play with sound** inside the forest, or **Watch muted**. Watch the 44-second voiced entrance or **Skip intro**. The timber sign then turns to reveal the sign-in board: register or sign in to load the café, then **Play story** to start the report. A development build with no Supabase project configured accepts any valid email and an eight-character password as a local preview that creates no account; a production build requires real sign-in. Reduced-motion visits and visitors who chose Always skip show the board directly; **Replay the entrance** is available when motion is enabled. City/beach assets load only after entry.
+1. The forest opens automatically. If the browser blocks sound, choose **Play with sound** or **Watch muted**. Watch the 44-second entrance or choose **Skip intro**. The timber sign reveals the sign-in board. Sign in with a Supabase account in local and hosted builds, then choose **Play story** in the café. If confirmation is enabled, confirm a new account by email before signing in. Reduced-motion visits and visitors who chose Always skip see the board directly.
 2. Watch the 15.4-second climate report presented by **Elizabeth Lee / Voice of America**. It advances to the conversation automatically; **Skip bulletin** advances immediately. Read the four friend replies using **Next**, then **Let’s go**. **Skip intro** or Esc also hands over to gameplay.
 3. **CC** starts enabled. **Sound** mutes both tracks and keeps subtitles readable; **Retry playback** recovers failed media. **Steady camera** removes camera motion and defaults to your system's reduced-motion preference.
 4. Your friend stands and walks outside. Approach the table until **Collect belongings** appears, then press E or tap it to take your bag and phone.
@@ -47,7 +47,7 @@ Click the scene to capture the mouse. Press **Esc** to release it.
 | Input                     | Action                                             |
 | ------------------------- | -------------------------------------------------- |
 | WASD / arrow keys         | Move relative to camera direction                  |
-| Shift                     | Sprint                                             |
+| Hold Shift while moving   | Run in either episode                              |
 | Space                     | Jump                                               |
 | Mouse                     | Orbit camera                                       |
 | Mouse wheel               | Zoom                                               |
@@ -103,7 +103,7 @@ pnpm install
 pnpm run dev
 ```
 
-The app opens at <http://localhost:5173>. The forest entrance plays, the timber sign turns to the sign-in board, and in a development build you can enter with any valid email and an eight-character password. No Supabase project, server or network is needed to play Episode One through to the blackout.
+The app opens at <http://localhost:5173>. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` before starting Vite and sign in with an account from that project. Episode One uses Supabase for account access and checkpoints. Episode Two also needs the room server.
 
 ## Quick start: the cooperative hospital
 
@@ -122,11 +122,12 @@ The client dials `ws://<page hostname>:2567` by default. Set `VITE_MULTIPLAYER_U
 
 ## Accounts and configuration
 
-Copy `.env.example` to `.env` and fill in what you need. Every value is optional for local play.
+Copy `.env.example` to `.env` and set the browser's Supabase URL and publishable or anon key. The local and deployed room servers must verify against the same project.
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | browser | Supabase Auth sign-in and owner-scoped cloud checkpoints. Publishable/anon key only; a service-role key must never appear here |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | room server | Set on Render to the same project and publishable or anon key. Local `pnpm server` can reuse the browser values from `.env` |
 | `VITE_MULTIPLAYER_URL` | browser, build time | Room server address when it is not the page host on 2567 |
 | `PORT`, `HOST`, `ALLOWED_ORIGIN` | room server | Listen address and comma-separated exact game origins for matchmaking and WebSockets |
 
@@ -135,7 +136,9 @@ On Render, set `ALLOWED_ORIGIN` to the browser game's origin, such as `http://lo
 
 With Supabase configured, apply `supabase/migrations/202612010001_player_checkpoints.sql` to the project first; it creates the checkpoint table, its row-level security policy and the two owner-scoped functions. Without it, sign-in works and cloud saves fail back to the local checkpoint.
 
-Local checkpoints always work and are written before any cloud call, so a network failure never costs progress.
+Checkpoints are written first to the verified account's browser slot and then synced online. The account's local copy provides recovery if checkpoint sync is unavailable. Browser-wide legacy slots are retained separately.
+
+Verification runners that sign in use `SUPABASE_TEST_EMAIL_A` and `SUPABASE_TEST_PASSWORD_A`. Multiplayer and `pnpm verify:supabase` also use the `B` credentials. Use dedicated existing test accounts with empty checkpoint slots for `pnpm verify:supabase`.
 
 ## Building
 
@@ -145,7 +148,7 @@ VITE_ASSET_POLICY=commercial pnpm run build  # substitutes or removes the five n
 pnpm run start                               # preview the build
 ```
 
-**Build with `VITE_ASSET_POLICY=commercial` for any public, contest or commercial distribution.** Five supplied models carry non-commercial licences, and that policy strips them from the output; see [asset licences](docs/ASSET_LICENSES.md). A production build also requires a configured Supabase project, because the development-only local preview is compiled out: without one, sign-in correctly refuses and there is no way into the game.
+**Build with `VITE_ASSET_POLICY=commercial` for any public, contest or commercial distribution.** That policy strips five non-commercial models from the output. All builds require a configured Supabase project and verified account for gameplay. [Asset licences](docs/ASSET_LICENSES.md)
 
 `dist/` uses relative paths, so it serves from any subfolder, including a GitHub Pages project site or an itch.io upload.
 
