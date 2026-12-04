@@ -23,7 +23,7 @@ Density pass over existing scenes, 2026-12-02. No new scene, mechanic or asset.
     - On Node v22.23.4: `node scripts/kiro-workflow.mjs verify` exit 0 with typecheck, repository ESLint and **169/169 tests** (162 before this pass plus 4 new); `vite build` exit 0; `VITE_ASSET_POLICY=commercial vite build` exit 0. Temporary output folders were deleted.
 - [ ] 6. Confirm visual density and frame cost on a physical device.
     - _Requirements: 4, 6_
-    - Static analysis and headless checks do not cover perceived density or thermals on a phone. Pair this with `../hospital-coop/tasks.md` task 9 and `../entry-and-episode-01/tasks.md` task 6 rather than claiming it separately.
+    - Capture frame timing and readability on a representative phone. [Shared validation checklist](../../../docs/TASKS.md#next-validation)
 - [ ] 7. Re-run the muted browser suites to capture the new counts in a screenshot pass.
     - _Requirements: 6_
     - `scripts/verify-kiro-ui.mjs` and `scripts/verify-beach-life.mjs` were not re-run in this pass; only tests and builds were.

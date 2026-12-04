@@ -3,12 +3,11 @@ import type { QuestDefinition } from '../../systems/QuestSystem.ts';
 
 /**
  * Episode 2 - South Ward story data. Pure data with no engine imports so tests can load it directly.
- * Wording follows docs/EPISODE_02_STORY_DRAFT.md (Act One, "Patient Unknown"). Hospital records are
- * unreliable evidence: every clue separates what was observed from what stays uncertain.
+ * Hospital records are unreliable evidence. Each clue separates observation from uncertainty.
  */
 export type ClueDefinition = {
     readonly id: string;
-    /** Position in the ten-clue casebook (this slice contains clues 1-3). */
+    /** Display order of the fixed story clues. */
     readonly number: number;
     readonly evidence?: 'wristband' | 'file' | 'recording';
     readonly title: string;

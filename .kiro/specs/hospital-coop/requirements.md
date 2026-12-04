@@ -68,7 +68,7 @@ This feature covers public pairing and the five-floor cooperative hospital.
 #### Acceptance Criteria
 
 1. WHEN a player holds Shift during Episode Two movement, THE SYSTEM SHALL increase movement speed and play the running animation within the authority budget.
-2. WHEN loading from caf? to beach, THE SYSTEM SHALL avoid synchronous mass rig construction. WHILE on the beach, THE SYSTEM SHALL preserve moving-character animation, logical crowd activity and smooth shared water heights.
+2. WHEN loading from café to beach, THE SYSTEM SHALL avoid synchronous mass rig construction. WHILE on the beach, THE SYSTEM SHALL preserve moving-character animation, logical crowd activity and smooth shared water heights.
 3. WHEN presenting route guidance, THE SYSTEM SHALL route around blocked solids.
 
 ### Requirement 8: Deployability and traceable evidence

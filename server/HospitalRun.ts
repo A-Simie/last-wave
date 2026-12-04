@@ -189,9 +189,10 @@ export class HospitalRun {
                 p.recording = true;
                 return 'Transfer record recovered. Timestamp predates the wave. Service keycard acquired.';
             case 'phone':
-                return p.file
-                    ? 'The receiver cracks into life. Someone is breathing on the other line.'
-                    : 'The line is dead. Find your wristband and restricted file first.';
+                if (p.file) return 'The receiver cracks into life. Someone is breathing on the other line.';
+                if (!p.band) return 'The line is dead. Check your wristband first.';
+                if (!p.tags) return 'The line is dead. Inspect the procedure-room toe tags.';
+                return 'The line is dead. Open the restricted file with the toe-tag sequence.';
             case 'gate':
                 if (!p.band || !p.file || !p.fuses || !p.recording)
                     return 'Complete your investigation before leaving isolation.';

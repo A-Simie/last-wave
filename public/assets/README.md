@@ -105,11 +105,11 @@ Prefer one coherent environment kit and matching character proportions. Marketpl
 6. Attach the visual character to its gameplay root, calibrate its feet/scale/facing, and use `AnimatedCharacter.ts` with inspected, path-compatible clips. Verify non-root joint motion in the browser. Keep physics roots unscaled and author colliders independently of visual detail.
 7. Arrange the café, add materials and lighting, connect the existing interaction/quest IDs, and verify camera clearance, pickup visibility, animation, loading/reset cleanup, and browser performance. Preload assets before committing scene replacement; the current scene builder is synchronous.
 
-See [the source-library notes](../../asset-library/README.md) for offline preparation commands. LW-S002 supplies the recoverable café/street-to-beach handoff, LW-S003 supplies exploration, and LW-S004 continues through evacuation to a recoverable blackout. Hardware performance and physical-device acceptance remain under LW-F002.
+See the [license register](../../docs/ASSET_LICENSES.md) for source records and model preparation. LW-S002 supplies the recoverable café/street-to-beach handoff, LW-S003 supplies exploration, and LW-S004 continues through evacuation to a recoverable blackout. Physical-device checks are tracked in [Verification](../../docs/TASKS.md#next-validation).
 
 ## Supplied models - LW-A004
 
-`models/` adds **37 self-contained GLBs / 41,764,596 bytes**. All 38 supplied filenames (including one byte-identical chair duplicate) are recorded in [ASSET_LICENSES](../../docs/ASSET_LICENSES.md). The generated catalogue is `src/data/newModels.ts`; preparation metadata/hashes are in `scripts/new-assets.prepared.json`. Tooling remains outside the project under `%TEMP%/lw-tools`; rebuild instructions are in `docs/LW-A004-HANDOFF.md`.
+`models/` adds **37 self-contained GLBs / 41,764,596 bytes**. All 38 supplied filenames (including one byte-identical chair duplicate) are recorded in [ASSET_LICENSES](../../docs/ASSET_LICENSES.md). The generated catalogue is `src/data/newModels.ts`; preparation metadata/hashes are in `scripts/new-assets.prepared.json`. See [model preparation](../../docs/ASSET_LICENSES.md#rebuild-prepared-models) for the offline toolchain.
 
 Full builds include every model. In PowerShell, set `$env:VITE_ASSET_POLICY='commercial'` before `pnpm build` to use licence-safe substitutes and automatically remove `vampireBat.glb`, `bus.glb`, `pickup.glb`, `yellowUmbrella.glb` and `goblet.glb` from output. Clear the environment variable before a full build. Source files remain untouched. The commercial output retains 32 models; credits retain the complete supplied-source attribution record.
 
@@ -125,4 +125,4 @@ The warning starts automatically three unpaused seconds after the three beach di
 
 Calm beach water now combines smooth swells, smaller ripples, traveling foam and a gentle three-minute cosmetic tide. Swimmers and boats share its height sampler. Strollers use continuous curved circuits with acceleration and yielding; moving visible characters retain locomotion animation. Two animated horses with riders, two wheeled quad bikes with riders and two fast boats patrol separate shore/offshore routes and leave during the warning. Horse, boat, wheels and prepared riding animation add four CC0 assets (570,880 bytes), supported in both asset policies.
 
-See `LW-S005-HANDOFF.md` for ownership, source links, reproduction, verification and remaining limits. No hospital scene, checkpoint version change or Git push is included.
+See the [license register](../../docs/ASSET_LICENSES.md#lw-s005-beach-activity-assets-2026-11-13) for sources and attribution.

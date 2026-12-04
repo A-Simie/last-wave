@@ -3,7 +3,7 @@ import { after, test } from 'node:test';
 
 import { createServer as createViteServer } from 'vite';
 
-import { HospitalRun } from '../server/HospitalRun.ts';
+import { HospitalRun } from '../../server/HospitalRun.ts';
 
 const vite = await createViteServer({
     root: process.cwd(),

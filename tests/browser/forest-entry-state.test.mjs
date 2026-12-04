@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { observeForestEntryInterleavings, observeForestPreservation } from '../scripts/verify-checkpoint-login.mjs';
+import { observeForestEntryInterleavings, observeForestPreservation } from '../../scripts/verify-checkpoint-login.mjs';
 
 const PROPERTY_SEED = 0x5eedc002;
 const PRESERVATION_SEED = 0x5eedc102;

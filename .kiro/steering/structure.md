@@ -11,6 +11,6 @@ inclusion: always
 - `server/`: Colyseus room, authoritative HospitalRun, movement and backend bridge.
 - `tests/`, `scripts/verify-*.mjs`: domain regressions and real browser/network acceptance.
 
-Track active work in `.kiro/specs/hospital-coop/tasks.md`. Before marking a verification task complete, record the exact command, result and material limits there or link its evidence in `docs/TASKS.md`. Keep `docs/AGENT_CONTEXT.md` current and update `docs/ARCHITECTURE.md` when contracts or ownership change.
+Track work in the matching `.kiro/specs/*/tasks.md`. Before marking verification complete, record the exact command, result, and material limits there or link its evidence in `docs/TASKS.md`. Keep `docs/AGENT_CONTEXT.md` current and update `docs/ARCHITECTURE.md` when contracts or ownership change.
 
-Before compaction or IDE takeover, rewrite the current section of `docs/ACTIVE_TAKEOVER_HANDOFF.md`: objective, accepted five-floor scope, changed files, checks actually completed, unresolved failures, active process ports and precise next actions. Historical notes must not override the current checkpoint. Never fabricate Kiro execution history or verification results. No automatic commit, push or public deployment.
+Before compaction or IDE takeover, record the current objective and next action in `docs/AGENT_CONTEXT.md` if work is unfinished. Use the current spec and verification log for evidence. Never fabricate Kiro execution history or verification results. No automatic commit, push or public deployment.

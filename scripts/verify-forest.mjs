@@ -220,12 +220,13 @@ try {
     );
     await click('[data-forest-password]');
     assert.equal(await evaluate('document.querySelector("#forest-password").type'), 'text');
-    await click('.forest-enter');
-    assert.match(await evaluate('document.querySelector("[data-forest-feedback]").textContent'), /not connected/);
+    assert.equal(await evaluate('document.querySelector("#forest-username").validity.typeMismatch'), true);
     assert.ok(await evaluate('!!document.querySelector("#forest-entry")'));
     await click('[data-forest-account]');
-    assert.match(await evaluate('document.querySelector("[data-forest-feedback]").textContent'), /Account creation/);
-    record('Password toggle and honest account boundary; no simulated authentication');
+    assert.match(await evaluate('document.querySelector(".forest-enter").textContent'), /CREATE ACCOUNT/);
+    await click('[data-forest-account]');
+    assert.match(await evaluate('document.querySelector(".forest-enter").textContent'), /SIGN IN/);
+    record('Email validation, password toggle, and registration and sign-in modes');
     await evaluate(`${app}.timeScale=1;true`);
     await click('[data-forest-sound]');
     await wait(`document.querySelector('[data-forest-sound]').getAttribute('aria-pressed')==='true'`);

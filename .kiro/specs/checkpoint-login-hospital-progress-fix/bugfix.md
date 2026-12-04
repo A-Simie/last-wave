@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This requirements-only phase of `.kiro build` defines the correction for missing automatic gameplay checkpoints, the post-authentication entry state, and lost or stale Episode Two hospital progress. It does not authorize code changes.
+This spec records the original defect conditions for automatic checkpoints, post-authentication entry, and Episode Two progress. The [implementation plan](tasks.md) records the shipped checkpoint and entry work and the follow-up ward progress contract.
 
 A **designated gameplay checkpoint** is a successfully committed, stable recovery boundary identified by the game's progression rules. It includes, at minimum, the validated beach entrance and the completed beach escape/blackout. A **durable hospital step** is accepted story progress: the wristband, toe-tag triangle evidence, restricted file, partner load chart, fuse balance, Camera 04 record, partner transfer strip, floor authorization and descent, optional room evidence, reunion, completed dual-circuit unlock, and escape. Movement samples, current phone or microphone presence, temporary lock cooldowns, and an incomplete circuit hold are transient rather than durable.
 

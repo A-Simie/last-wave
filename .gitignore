@@ -39,6 +39,7 @@ __pycache__/
 /supabase/.branches/
 /supabase/.temp/
 /.claude/settings.local.json
+/.kiro/specs/**/tasks.meta.json
 
 # Editor directories and files
 .vscode/*

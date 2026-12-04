@@ -208,6 +208,7 @@ export const createPairedHospitalScene = (
         hintCount++;
         const p = session.view!.self;
         if (!p.band) return 'Your number is attached to the bed. Check the wristband first.';
+        if (!p.file && p.tags) return 'Use the toe-tag sequence to open the restricted file.';
         if (!p.file)
             return hintCount < 3
                 ? 'The records cabinet has three digits. Someone left a note about toe tags in the procedure room.'
@@ -297,7 +298,8 @@ export const createPairedHospitalScene = (
                 run: () => {
                     if (action === 'phone') {
                         if (!session.view?.self.file) {
-                            interactions.say('No dial tone. Find your wristband and restricted file first.');
+                            emitMove(true);
+                            session.act('phone');
                             return;
                         }
                         emitMove();

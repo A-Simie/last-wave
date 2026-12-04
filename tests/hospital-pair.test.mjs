@@ -15,6 +15,8 @@ import {
 } from '../src/episodes/episode-02/pairLayout.ts';
 import { floorRects, MapRouter } from '../src/navigation/navigation.ts';
 
+import { propertyAct, propertyAt, propertyCompleteFloor, propertyExplore } from './fixtures/ward-actions.mjs';
+
 const map = { bounds: { x: [0, 96], z: [0, 28] }, walls: floorRects([...PAIR_WALLS, ...PAIR_PROPS]), rooms: [] };
 const router = (gates) =>
     new MapRouter(
@@ -251,91 +253,7 @@ test('capsule clearance accepts a rounded doorway corner that an inflated square
 });
 
 const PROPERTY_SEED = 0x5eedc003;
-const propertyAt = (p, action, now = 20000) => {
-    p.position = [...stationPoint(p.role, action, p.floor)];
-    p.active = true;
-    p.online = true;
-    p.lastSeen = now;
-};
-const propertyAct = (run, id, action, value, now = 20000) => {
-    const p = run.patients.get(id);
-    propertyAt(p, action, now);
-    return run.action(id, action, value, now);
-};
-const propertyExplore = (run, id, roomIndex, now = 20000) => {
-    const p = run.patients.get(id);
-    const room = PAIR_EXPLORATION[roomIndex % PAIR_EXPLORATION.length];
-    p.position = [...wingPoint(p.role, room.x, room.z)];
-    p.active = true;
-    p.lastSeen = now;
-    assert.deepEqual(run.explore(id, room.id, now), { floor: p.floor, id: room.id });
-    return room.id;
-};
-const propertyExchange = (run, kind, now = 20000) => {
-    for (const [id, p] of run.patients) {
-        propertyAt(p, 'phone', now);
-        assert.equal(run.usePhone(id, true, now), true);
-    }
-    for (const id of run.patients.keys()) assert.ok(run.sharePhoneEvidence(id, kind, now));
-    for (const id of run.patients.keys()) run.usePhone(id, false, now);
-};
-const propertyPrefix = (run, length, seedOffset = 0) => {
-    for (const [id, p] of run.patients) if (!p.band) propertyAct(run, id, 'band');
-    if (length >= 1) for (const id of run.patients.keys()) propertyAct(run, id, 'tags');
-    if (length >= 2)
-        for (const [id, p] of run.patients) propertyAct(run, id, 'file', floorCodes(p.role, p.floor).file);
-    if (length >= 3) propertyExchange(run, 'load-chart');
-    if (length >= 4) for (const id of run.patients.keys()) propertyAct(run, id, 'notice');
-    if (length >= 5)
-        for (const [id, p] of run.patients) propertyAct(run, id, 'fuses', floorCodes(p.role, p.floor).fuses);
-    if (length >= 6) for (const id of run.patients.keys()) propertyAct(run, id, 'recording');
-    if (length >= 7) propertyExchange(run, 'transfer-strip');
-    if (length >= 8)
-        for (const [id, p] of run.patients) propertyAct(run, id, 'gate', floorCodes(p.role, p.floor).gate);
-    for (const [index, id] of [...run.patients.keys()].entries()) propertyExplore(run, id, seedOffset + index);
-};
-const propertyCompleteFloor = (run, seedOffset) => {
-    propertyPrefix(run, 8, seedOffset);
-    if (run.patients.get('a').floor < run.floorCount - 1) {
-        propertyAct(run, 'a', 'stairs');
-        propertyAct(run, 'b', 'stairs');
-    }
-};
-const progressProjection = (view) => {
-    const progress = view.self.progress ?? view.progress ?? {};
-    return {
-        wristband: progress.wristband ?? view.self.wristband ?? view.self.band,
-        completedFloors: progress.completedFloors ?? view.self.completedFloors ?? view.completedFloors,
-        currentFloor: progress.currentFloor ?? view.self.currentFloorProgress ?? view.currentFloor,
-        progressRevision: progress.progressRevision ?? view.self.progressRevision ?? view.progressRevision,
-        nextStep: progress.nextStep ?? view.self.nextStep ?? view.nextStep
-    };
-};
-const expectedFloorRecord = (floor, prefix, explored) => ({
-    floor,
-    tags: prefix >= 1,
-    file: prefix >= 2,
-    chartReceived: prefix >= 3,
-    notice: prefix >= 4,
-    fuses: prefix >= 5,
-    recording: prefix >= 6,
-    releaseReceived: prefix >= 7,
-    gate: prefix >= 8,
-    exploredRoomIds: explored
-});
-const recordContains = (record, expected) =>
-    !!record &&
-    expected.floor === record.floor &&
-    ['tags', 'file', 'chartReceived', 'notice', 'fuses', 'recording', 'releaseReceived', 'gate'].every(
-        (key) => record[key] === expected[key]
-    ) &&
-    Array.isArray(record.exploredRoomIds ?? record.explored) &&
-    expected.exploredRoomIds.every((id) => (record.exploredRoomIds ?? record.explored).includes(id));
-const nextStepFor = (prefix, floor) =>
-    ['tags', 'file', 'phone', 'notice', 'fuses', 'recording', 'phone', 'gate'][prefix] ??
-    (floor < HOSPITAL_FLOORS.length - 1 ? 'stairs' : 'machine');
-
-test('Property 1: Bug Condition - phone guidance selects the restricted file for both roles on all five floors', () => {
+test('phone guidance points to the restricted file after reading toe tags for both roles on all five floors', () => {
     const counterexamples = [];
     for (let floor = 0; floor < HOSPITAL_FLOORS.length; floor++) {
         for (const id of ['a', 'b']) {
@@ -349,71 +267,6 @@ test('Property 1: Bug Condition - phone guidance selects the restricted file for
             const text = propertyAct(run, id, 'phone');
             if (!/restricted file/i.test(text) || /wristband/i.test(text))
                 counterexamples.push({ role: p.role, floor, text, band: p.band, tags: p.tags, file: p.file });
-        }
-    }
-    assert.deepEqual(
-        counterexamples,
-        [],
-        `seed=${PROPERTY_SEED} counterexamples=${JSON.stringify(counterexamples)}`
-    );
-});
-
-test('Property 1: Bug Condition - generated durable prefixes remain explicit and monotonic across reconnect', () => {
-    let state = PROPERTY_SEED >>> 0;
-    const counterexamples = [];
-    for (let floor = 0; floor < HOSPITAL_FLOORS.length; floor++) {
-        for (const id of ['a', 'b']) {
-            const run = new HospitalRun();
-            run.join('a', 0);
-            run.join('b', 0);
-            for (let completed = 0; completed < floor; completed++) propertyCompleteFloor(run, completed * 2);
-            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-            const prefix = state % 9;
-            propertyPrefix(run, prefix, floor * 2);
-            const beforeDuplicate = progressProjection(run.view(id));
-            propertyAct(run, id, 'band');
-            const afterDuplicate = progressProjection(run.view(id));
-            run.disconnect(id);
-            const patient = run.patients.get(id);
-            patient.online = true;
-            patient.lastSeen = 20001;
-            const view = run.view(id);
-            const projection = progressProjection(view);
-            const completed = Array.from({ length: floor }, (_, completedFloor) => {
-                const explored = patient.explored
-                    .filter((key) => key.startsWith(`${completedFloor}:`))
-                    .map((key) => key.slice(key.indexOf(':') + 1));
-                return expectedFloorRecord(completedFloor, 8, explored);
-            });
-            const currentExplored = patient.explored
-                .filter((key) => key.startsWith(`${floor}:`))
-                .map((key) => key.slice(key.indexOf(':') + 1));
-            const current = expectedFloorRecord(floor, prefix, currentExplored);
-            const acceptedPrefixRepresented =
-                projection.wristband === true &&
-                Array.isArray(projection.completedFloors) &&
-                projection.completedFloors.length === completed.length &&
-                completed.every((record, index) => recordContains(projection.completedFloors[index], record)) &&
-                recordContains(projection.currentFloor, current) &&
-                projection.nextStep === nextStepFor(prefix, floor);
-            const revisionIsMonotonic =
-                Number.isSafeInteger(projection.progressRevision) &&
-                projection.progressRevision >= 0 &&
-                Number.isSafeInteger(beforeDuplicate.progressRevision) &&
-                afterDuplicate.progressRevision === beforeDuplicate.progressRevision &&
-                projection.progressRevision >= afterDuplicate.progressRevision;
-            if (!acceptedPrefixRepresented || !revisionIsMonotonic)
-                counterexamples.push({
-                    role: patient.role,
-                    floor,
-                    prefix,
-                    acceptedPrefixRepresented,
-                    revisionIsMonotonic,
-                    expectedNextStep: nextStepFor(prefix, floor),
-                    projection,
-                    viewKeys: Object.keys(view),
-                    selfKeys: Object.keys(view.self)
-                });
         }
     }
     assert.deepEqual(

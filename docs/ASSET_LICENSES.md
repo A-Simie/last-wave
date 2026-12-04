@@ -125,7 +125,7 @@ Also check the Kiroween rules for anything they say about third-party asset lice
 
 ## 5. House/shop licence recheck - 2026-11-12
 
-Re-read all **eleven original street-building files** in the preserved supplied folder, checked each original SHA-256 against the preparation manifest, and confirmed embedded Sketchfab author/title/source/licence metadata identifies **CC BY 4.0** for all eleven. The precise set is **nine house assets plus two shops**; House of Lugin and House of Stoll contains two buildings within one asset. All eleven are instantiated across **24 mapped street blocks**, including new near-Tideline/approach placements documented in LW-A005-HANDOFF. They remain enabled in the commercial policy.
+Re-read all **eleven original street-building files** in the preserved supplied folder, checked each original SHA-256 against the preparation manifest, and confirmed embedded Sketchfab author/title/source/licence metadata identifies **CC BY 4.0** for all eleven. The precise set is **nine house assets plus two shops**; House of Lugin and House of Stoll contains two buildings within one asset. All eleven are used in the street layout and remain enabled in the commercial policy. The [architecture guide](ARCHITECTURE.md) maps scene ownership.
 
 This confirms the original download records, not a new online ownership review. Sketchfab model/API pages returned 403/inaccessible during the fresh online attempt. The existing register above provides each title, author, source and modification note; generated in-game credits retain them. CC BY 4.0 permits adaptation and commercial reuse subject to attribution, licence links and change notices: [official licence deed](https://creativecommons.org/licenses/by/4.0/).
 
@@ -173,3 +173,13 @@ The Episode Two South Ward ships **23 GLBs and eight JPEG texture maps**, totali
 Selection note: the user-recommended [Old hospital bed](https://sketchfab.com/3d-models/old-hospital-bed-pbrgr-3b2ccb0cc5fc4dda8c929300ccd3d49c) page confirms CC Attribution, but Sketchfab's official download requires an authenticated account and no source file was supplied. The referenced free heyheythere sampler URL returned 404 while the parent page currently exposes the paid full pack. Neither source is deployed. The redesign instead uses the directly downloadable CC0 clinical set above, including individual components from the supplied operating-theatre source.
 
 `scripts/hospital.prepared.json` records source/output SHA-256 hashes, byte sizes, model bounds, source URLs, authors, licences and texture download URLs. `scripts/prepare-hospital-assets.mjs` copies model bytes unchanged and reproducibly prepares the texture maps with the existing offline glTF/Sharp tools. Raw source packs and texture downloads remain in ignored `asset-library/`; prepared runtime files, the manifest, the preparation script and shipped credits stay versioned.
+
+## Rebuild prepared models
+
+A fresh clone includes prepared runtime models. To rebuild the supplied-model subset, restore the source models in the local `New FIles/` folder and install the offline tooling in a separate Node project.
+
+```sh
+npm install --save-exact @gltf-transform/core@4.5.1 @gltf-transform/extensions@4.5.1 @gltf-transform/functions@4.5.1 draco3dgltf@1.5.9 meshoptimizer@1.3.0 sharp@0.35.5
+```
+
+From the game repository, run `node scripts/prepare-new-assets.mjs <tool-project-path>`, then run `node scripts/generate-model-catalog.mjs` and `node scripts/generate-credits-section.mjs`. The preparation manifest records source and prepared hashes. After a commercial build, run `node scripts/verify-model-output.mjs dist commercial` to check packaged models.

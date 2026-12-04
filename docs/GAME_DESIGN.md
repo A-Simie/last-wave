@@ -1,19 +1,45 @@
-# Last Wave — Game design reference
+# Last Wave game design
 
-Last Wave is a browser-based, stylized third-person social-discovery game. Two strangers get to know one another through cooperative activities framed by a Halloween mystery. Social connection is the primary experience.
+Last Wave introduces two strangers through a mystery they solve together. The first episode can be played independently. The second automatically pairs two live players after the blackout.
 
-## Source of truth
+## Episode 01 · The day the ocean disappeared
 
-The full working design is [Last_Wave_Game_Design_Bible_and_Build_Tracker.docx](Last_Wave_Game_Design_Bible_and_Build_Tracker.docx), version 1.0, dated 2026-11-02. Preserve this source; this Markdown file is an entry point, not a replacement narrative/design specification.
+1. The forest intro crosses the wooden bridge and lowers the camera into a Halloween-decorated dungeon. A turning sign presents the Supabase sign-in form. Players can skip the intro, and reduced-motion and audio preferences apply.
+2. **Play story** starts the Tideline café opening, including Elizabeth Lee’s credited Voice of America footage and the reader-paced conversation with the player’s friend. Collect the bag and phone to start the movement, camera, and interaction lessons.
+3. Leave the café, ask for beach directions, and reach the entrance with the friend. Follow the officer’s directions, get both passes, and enter together through the queue.
+4. Explore the populated beach. Speak to the friend, collect the two included drinks, and observe the shoreline in any order. Three unpaused seconds after the last discovery, the wave warning starts.
+5. Follow the evacuation route inland and reach the blackout. The ending offers save/load, replay, return to the calm beach, and **Continue to Episode 2**. The committed beach arrival and completed blackout each write an automatic checkpoint.
 
-The selected implementation stack is PlayCanvas Engine, TypeScript, Vite, and pnpm. React is reserved for future game UI; Colyseus and NestJS/PostgreSQL are later realtime/persistence work. These choices supersede the draft document's earlier engine-evaluation wording.
+The café, city, and beach are continuous authored play spaces. The city includes open restaurant interiors and moving street traffic. The beach includes walkers, swimmers, horses, quad bikes, and passing boats.
 
-## Active milestone
+## Episode 02 · A voice through the static
 
-LW-UI001 adds an automatically opened, voiced forest/login presentation before the café. Two unidentified figures encounter eyes and a bat scare before the login board appears. The presentation adds atmosphere without establishing canonical character identities or advancing episode progress. The 44-second sequence supports sound activation/muted viewing, skip, replay and reduced motion. The primary sign-in action loads the café after online authentication; without configured account service entry stays disabled and setup guidance appears. The revised scenery, camera/acting, synchronized scare and doorway correction are recorded in [TASKS.md](TASKS.md); narrative boundaries are in [EPISODE_01.md](EPISODE_01.md).
+**Continue to Episode 2** starts an automatic public search. The room assigns patient 017 and 018 to opposite wings on physical Floor 5. The route descends through Floors 4, 3, and 2 to ground Floor 1.
 
-The existing foundation area hosts **The Last Normal Day** in a furnished cinematic café: animated seated friends and patrons, four table-centered fans, a voiced Elizabeth Lee / VOA report, music, reader-paced friend dialogue, protected bag/phone acquisition, optional conversations, and a friend walking outside before pickup. An open avenue adds shops/houses, pedestrians, suited commuters, sun umbrellas, moving cars and drivers. Pumpkin/bat/web branding introduces the Halloween identity. The source bulletin and four friend lines remain authored in `opening.ts`; the TV footage has its own credited, matching transcript. Optional reminder/attendant/handoff copy is implementation draft content. Imported GLBs and project-created artwork/geometry supply the visuals.
+On each floor:
 
-The foundation's movement, camera, collision, guide tutorial, signal-check quest, and clue journal remain available. Manual version-5 checkpoints include all four quests, collected items, the Tideline/beach-arrival area and a before-wave/after-blackout boundary; loading validates and rebuilds the destination. Versions 1–4 migrate in memory against historical geometry. Reset/reload starts fresh gameplay while retaining the checkpoint for explicit loading. The forest loads automatically with two shared rigs; successful sign-in prepares the remaining game assets. **Play story** gates café media, including unplayed checkpoints. Beach ambience starts on committed entry or explicit beach loading; wave synthesis starts on **Continue story**. Background/focus loss pauses gameplay, rendering and media. See [TASKS.md](TASKS.md) for acceptance evidence and [ARCHITECTURE.md](ARCHITECTURE.md) for ownership.
+1. Review the procedure tags and open the restricted patient file. The first wristband identifies the player’s role.
+2. Both players use the corridor phones and pass the load charts. Each Casebook receives the register for its own patient.
+3. In Maintenance, isolate the ward lights and balance the fuses by sorting the received ratings. Review Camera 04 to recover the partner’s transfer strip.
+4. Return to the phones and pass both strips. Each player applies the authorization they received and uses their own stairs.
 
-The implemented LW-S002 continuation runs through successful movement/look/interaction lessons → pedestrian directions → large beach entrance → cinematic officer directions → protected passes/queue → recoverable black loading → both characters at the white-sand/boardwalk arrival. LW-S003 supplies three free-order moments—friend conversation, included citrus waters and shoreline observation—among umbrellas, loungers, beachgoers and swimmers. LW-S004 expands the city/beach, adds licensed Porsche traffic and relaxed rigged locomotion, then continues on explicit input through retreat/birds/crowd/wave warning → playable evacuation → separation → fall/blinking blackout → black loading. The segment ends with manual save, replay and calm-beach recovery. Narrative continuity and the separate hospital continuation are in [EPISODE_01.md](EPISODE_01.md); the checked roadmap is in [TASKS.md](TASKS.md).
+Players first see each other in the ground-floor surge room. The exit releases after both hold separate contacts simultaneously for six seconds. The room cancels an incomplete hold when either participant releases, pauses, or drops.
+
+Voice requires explicit microphone consent. Text and evidence work while the microphone is off. Replacing a receiver or losing focus stops microphone capture. A temporary network drop can be recovered from the radio while the room’s two-minute reservation is valid.
+
+## Controls and recovery
+
+| Input | Action |
+| --- | --- |
+| WASD / arrows | Move relative to the camera |
+| Hold Shift while moving | Run |
+| Space | Jump |
+| Mouse / wheel | Look and zoom |
+| E | Interact with the visible prompt |
+| J / M / P | Casebook, area map, or checkpoint menu |
+| Escape | Close a dialog or release the mouse |
+| Touch | Drag left to move, drag farther to run, drag right to look, double-tap right to jump |
+
+Click the scene to capture the mouse for camera control. Closing the final gameplay dialog returns keyboard focus to the canvas. Text fields and open dialogs receive input while active. Captions, mute, and reduced-motion controls are available through the interface.
+
+The Episode One checkpoint supports older save formats and safely projects mid-evacuation saves to before the warning. Episode Two uses a separate save format. Rejoining a live ward restores its in-memory state while the reservation exists. [Architecture](ARCHITECTURE.md)

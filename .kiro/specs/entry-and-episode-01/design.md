@@ -2,7 +2,7 @@
 
 ## Overview
 
-This feature covers the forest sign-in, caf? opening, city, beach and Episode One handoff.
+This feature covers the forest sign-in, café opening, city, beach and Episode One handoff.
 
 ## Entry (`src/entry/`)
 

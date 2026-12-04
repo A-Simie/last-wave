@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { HOSPITAL_SAVE_STORAGE_KEY } from '../src/episodes/episode-02/HospitalState.ts';
-import { SAVE_STORAGE_KEY } from '../src/systems/SaveSystem.ts';
 import { accountCheckpointStorage } from '../src/systems/accountCheckpointStorage.ts';
+import { SAVE_STORAGE_KEY } from '../src/systems/SaveSystem.ts';
 
 test('verified accounts have separate local episode slots and leave legacy bytes intact', () => {
     const values = new Map([

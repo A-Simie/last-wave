@@ -169,8 +169,10 @@ try {
     await click('[data-forest-password]');
     assert.equal(await evaluate(`document.querySelector('#forest-password').type`), 'text');
     await click('[data-forest-account]');
-    assert.ok(await evaluate(`document.querySelector('[data-forest-feedback]').textContent.includes('not connected')`));
-    record('Projected HTML form retains focus, password toggle and truthful account feedback');
+    assert.match(await evaluate(`document.querySelector('.forest-enter').textContent`), /CREATE ACCOUNT/);
+    await click('[data-forest-account]');
+    assert.match(await evaluate(`document.querySelector('.forest-enter').textContent`), /SIGN IN/);
+    record('Projected HTML form retains focus, password toggle and account modes');
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await advance(0);
     await shot('portrait-login');

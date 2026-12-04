@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This feature covers the forest sign-in, caf? opening, city, beach and Episode One handoff.
+This feature covers the forest sign-in, café opening, city, beach and Episode One handoff.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ This feature covers the forest sign-in, caf? opening, city, beach and Episode On
 
 ### Requirement 3: Tideline opening and control lessons
 
-**User Story:** As a player, I want to learn the controls in the caf?, so that I can explore the city.
+**User Story:** As a player, I want to learn the controls in the café, so that I can explore the city.
 
 #### Acceptance Criteria
 
@@ -37,7 +37,7 @@ This feature covers the forest sign-in, caf? opening, city, beach and Episode On
 
 ### Requirement 4: Seafront Avenue and beach admission
 
-**User Story:** As a player, I want a clear route from the caf? to the beach, so that I can discover the neighborhood along the way.
+**User Story:** As a player, I want a clear route from the café to the beach, so that I can discover the neighborhood along the way.
 
 #### Acceptance Criteria
 
