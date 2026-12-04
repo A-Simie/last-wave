@@ -2,9 +2,9 @@
 
 <img alt="Last Wave — An Autumn Mystery" src="public/assets/last-wave-logo.svg" width="360">
 
-**Two strangers wake up on opposite sides of a haunted hospital. Each holds the clue the other needs. They meet face to face only after they’ve learned to work together.**
+**Last Wave is a 3D browser game about getting to know a stranger by playing together.**
 
-Last Wave is a third-person browser mystery built solo for **Kiroween 2026**. It begins with a quiet afternoon at the coast and ends with two players holding separate contacts to open the same door.
+Built solo for **Kiroween 2026**, the story begins with a quiet afternoon at the coast. After the blackout, the game pairs two players and places them in opposite wings of a haunted hospital. They trade clues through corridor phones and meet face to face on the ground floor, after they’ve learned how to work together.
 
 **[Play Last Wave](https://last-wave-ecru.vercel.app/)** · **[Trace a feature through Kiro](.kiro/README.md#trace-the-ward-phone-feature)** · [Read the code](#read-the-code) · [Verification](docs/TASKS.md)
 
@@ -14,12 +14,12 @@ Last Wave is a third-person browser mystery built solo for **Kiroween 2026**. It
 
 ## What makes Last Wave different
 
-The first thing one stranger can say to the other is **“I found your load chart.”** The game gives them a shared problem and something worth saying before it shows them each other’s face.
+A multiplayer lobby puts strangers in the same room. I wanted the game they played together to help them get to know each other. In Last Wave, you might start with **“I found your load chart.”** As you work through the hospital, you learn how your partner explains a clue, asks for help, or checks that you’re ready to take the next step.
 
-- **Meet through play.** Episode Two starts a public search automatically. Two eligible players join one room and wake up in separate wings. There’s no invitation step or room code to share.
+- **Meet through play.** Episode Two starts a public search automatically. Two players join one room and wake up in separate wings, each with a different part of the investigation.
 - **Each clue belongs to someone else.** The file you recover contains your partner’s load chart. Their chart unlocks your next step. On every floor, evidence has to cross the ward through the game’s phones.
 - **Communication is part of the setting.** Both players walk to a handset. They can trade clues and type through the receiver, or enable live voice. The evidence button works with the microphone off.
-- **The ending pays off the premise.** The partner who was only a number, message, or voice becomes visible on Floor 1. Both players have to hold their contacts for six uninterrupted seconds to release the exit.
+- **Meet the person on the other end of the line.** The partner you’ve been solving puzzles with finally steps into view on Floor 1. Both players have to hold their contacts for six uninterrupted seconds to release the exit.
 
 ## Two complete episodes
 

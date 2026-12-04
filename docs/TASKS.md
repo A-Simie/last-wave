@@ -21,6 +21,7 @@
 
 ## Submission review (2026-12-04)
 
+- Updated the README and contributor context to explain how two strangers get to know each other through play. TypeScript (`tsc --noEmit`), ESLint, and the commercial Vite build to `verification.local/social-story-build` passed. The link check covered 41 Markdown documents. The existing gameplay verification and follow-up checks are recorded below.
 - Put the live game and the Kiro ward-phone walkthrough at the top of the README. The walkthrough connects the spec, server and browser implementation, tests, and hooks.
 - Removed the duplicate forest scare runner and dated evidence outputs. The [gallery](evidence/README.md) links four gameplay captures and the scoped WebRTC result. Dedicated forest, scene, co-op, media, and Supabase runners still provide reproducible checks.
 - The phone and radio now direct players to the restricted file after they inspect the toe tags. The release test exercises the phone hint for both roles on all five floors.
